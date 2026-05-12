@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model NodeEnrollmentToken {
+  id           String   @id @default(cuid())
+  label        String
+  city         String
+  countryCode  String   @db.VarChar(2)
+  countryName  String
+  tokenHash    String   @unique
+  tokenPreview String
+  expiresAt    DateTime
+  redeemedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([countryCode, city])
+  @@index([expiresAt])
+}
+
+model VpnNode {
+  id               String   @id
+  city             String
+  countryCode      String   @db.VarChar(2)
+  countryName      String
+  hostname         String
+  publicIp         String
+  engine           String
+  agentVersion     String
+  availableSlots   Int      @default(0)
+  connectedClients Int      @default(0)
+  enrolledAt       DateTime @default(now())
+  lastSeenAt       DateTime @default(now())
+  nodeTokenHash    String
+  machineFingerprint String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([countryCode, city])
+  @@index([lastSeenAt])
+  @@index([machineFingerprint])
+}

@@ -1,0 +1,1013 @@
+.\biome.json format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - {␍
+     2    │ - ··"$schema":·"https://biomejs.dev/schemas/1.9.4/schema.json",␍
+     3    │ - ··"files":·{␍
+     4    │ - ····"ignore":·["**/dist",·"**/.next",·"**/node_modules"]␍
+     5    │ - ··},␍
+     6    │ - ··"formatter":·{␍
+     7    │ - ····"enabled":·true,␍
+     8    │ - ····"indentStyle":·"space",␍
+     9    │ - ····"lineWidth":·100␍
+    10    │ - ··},␍
+    11    │ - ··"organizeImports":·{␍
+    12    │ - ····"enabled":·true␍
+    13    │ - ··},␍
+    14    │ - ··"linter":·{␍
+    15    │ - ····"enabled":·true,␍
+    16    │ - ····"rules":·{␍
+    17    │ - ······"recommended":·true␍
+    18    │ - ····}␍
+    19    │ - ··}␍
+    20    │ - }␍
+        1 │ + {
+        2 │ + ··"$schema":·"https://biomejs.dev/schemas/1.9.4/schema.json",
+        3 │ + ··"files":·{
+        4 │ + ····"ignore":·["**/dist",·"**/.next",·"**/node_modules"]
+        5 │ + ··},
+        6 │ + ··"formatter":·{
+        7 │ + ····"enabled":·true,
+        8 │ + ····"indentStyle":·"space",
+        9 │ + ····"lineWidth":·100
+       10 │ + ··},
+       11 │ + ··"organizeImports":·{
+       12 │ + ····"enabled":·true
+       13 │ + ··},
+       14 │ + ··"linter":·{
+       15 │ + ····"enabled":·true,
+       16 │ + ····"rules":·{
+       17 │ + ······"recommended":·true
+       18 │ + ····}
+       19 │ + ··}
+       20 │ + }
+    21 21 │   
+  
+
+.\apps\web\next-env.d.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    1   │ - ///·<reference·types="next"·/>␍
+    2   │ - ///·<reference·types="next/image-types/global"·/>␍
+    3   │ - ///·<reference·path="./.next/types/routes.d.ts"·/>␍
+    4   │ - ␍
+    5   │ - //·NOTE:·This·file·should·not·be·edited␍
+    6   │ - //·see·https://nextjs.org/docs/app/api-reference/config/typescript·for·more·information.␍
+      1 │ + ///·<reference·types="next"·/>
+      2 │ + ///·<reference·types="next/image-types/global"·/>
+      3 │ + ///·<reference·path="./.next/types/routes.d.ts"·/>
+      4 │ + 
+      5 │ + //·NOTE:·This·file·should·not·be·edited
+      6 │ + //·see·https://nextjs.org/docs/app/api-reference/config/typescript·for·more·information.
+    7 7 │   
+  
+
+.\apps\web\next.config.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    1   │ - import·type·{·NextConfig·}·from·"next";␍
+    2   │ - ␍
+    3   │ - const·nextConfig:·NextConfig·=·{␍
+    4   │ - ··reactStrictMode:·true,␍
+    5   │ - };␍
+    6   │ - ␍
+    7   │ - export·default·nextConfig;␍
+      1 │ + import·type·{·NextConfig·}·from·"next";
+      2 │ + 
+      3 │ + const·nextConfig:·NextConfig·=·{
+      4 │ + ··reactStrictMode:·true,
+      5 │ + };
+      6 │ + 
+      7 │ + export·default·nextConfig;
+    8 8 │   
+  
+
+.\apps\api\src\modules\auth\route.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+    1   │ - import·type·{·FastifyPluginAsync·}·from·"fastify";␍
+    2   │ - ␍
+    3   │ - export·const·registerAuthRoutes:·FastifyPluginAsync·=·async·(app)·=>·{␍
+    4   │ - ··app.post("/sign-in",·async·()·=>·({␍
+    5   │ - ····message:·"Attach·your·auth·provider·here·before·issuing·sessions·or·VPN·credentials.",␍
+    6   │ - ··}));␍
+    7   │ - };␍
+      1 │ + import·type·{·FastifyPluginAsync·}·from·"fastify";
+      2 │ + 
+      3 │ + export·const·registerAuthRoutes:·FastifyPluginAsync·=·async·(app)·=>·{
+      4 │ + ··app.post("/sign-in",·async·()·=>·({
+      5 │ + ····message:·"Attach·your·auth·provider·here·before·issuing·sessions·or·VPN·credentials.",
+      6 │ + ··}));
+      7 │ + };
+    8 8 │   
+  
+
+.\apps\api\src\modules\billing\route.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·type·{·FastifyPluginAsync·}·from·"fastify";␍
+     2    │ - ␍
+     3    │ - export·const·registerBillingRoutes:·FastifyPluginAsync·=·async·(app)·=>·{␍
+     4    │ - ··app.get("/providers",·async·()·=>·({␍
+     5    │ - ····providers:·[␍
+     6    │ - ······{␍
+     7    │ - ········name:·"BTCPay·Server",␍
+     8    │ - ········enabled:·false,␍
+     9    │ - ········purpose:·"Self-hosted·Bitcoin·invoice·creation·and·webhook·settlement",␍
+    10    │ - ······},␍
+    11    │ - ····],␍
+    12    │ - ··}));␍
+    13    │ - ␍
+    14    │ - ··app.post("/webhooks/btcpay",·async·()·=>·({␍
+    15    │ - ····accepted:·true,␍
+    16    │ - ····nextStep:·"Verify·the·signature,·settle·the·invoice,·then·enable·service·access.",␍
+    17    │ - ··}));␍
+    18    │ - };␍
+        1 │ + import·type·{·FastifyPluginAsync·}·from·"fastify";
+        2 │ + 
+        3 │ + export·const·registerBillingRoutes:·FastifyPluginAsync·=·async·(app)·=>·{
+        4 │ + ··app.get("/providers",·async·()·=>·({
+        5 │ + ····providers:·[
+        6 │ + ······{
+        7 │ + ········name:·"BTCPay·Server",
+        8 │ + ········enabled:·false,
+        9 │ + ········purpose:·"Self-hosted·Bitcoin·invoice·creation·and·webhook·settlement",
+       10 │ + ······},
+       11 │ + ····],
+       12 │ + ··}));
+       13 │ + 
+       14 │ + ··app.post("/webhooks/btcpay",·async·()·=>·({
+       15 │ + ····accepted:·true,
+       16 │ + ····nextStep:·"Verify·the·signature,·settle·the·invoice,·then·enable·service·access.",
+       17 │ + ··}));
+       18 │ + };
+    19 19 │   
+  
+
+.\apps\web\src\app\sign-in\page.tsx format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - export·default·function·SignInPage()·{␍
+     2    │ - ··return·(␍
+     3    │ - ····<main·className="sign-in-shell">␍
+     4    │ - ······<section·className="page-header·panel">␍
+     5    │ - ········<span·className="eyebrow">Customer·access</span>␍
+     6    │ - ········<h1>Sign·in</h1>␍
+     7    │ - ········<p>␍
+     8    │ - ··········This·page·is·the·entry·point·for·customer·sessions.·The·next·step·will·be·wiring·this␍
+     9    │ - ··········into·your·real·auth·provider·and·entitlement·checks.␍
+    10    │ - ········</p>␍
+    11    │ - ······</section>␍
+    12    │ - ␍
+    13    │ - ······<section·className="form-card">␍
+    14    │ - ········<h1>Account·access</h1>␍
+    15    │ - ········<form·className="form-grid">␍
+    16    │ - ··········<div·className="field">␍
+    17    │ - ············<label·htmlFor="email">Email</label>␍
+    18    │ - ············<input·id="email"·name="email"·placeholder="client@example.com"·type="email"·/>␍
+    19    │ - ··········</div>␍
+    20    │ - ··········<div·className="field">␍
+    21    │ - ············<label·htmlFor="password">Password</label>␍
+    22    │ - ············<input·id="password"·name="password"·placeholder="Password"·type="password"·/>␍
+    23    │ - ··········</div>␍
+    24    │ - ··········<button·className="button·primary"·type="submit">␍
+    25    │ - ············Sign·in␍
+    26    │ - ··········</button>␍
+    27    │ - ········</form>␍
+    28    │ - ········<p·className="note">␍
+    29    │ - ··········Recommended·production·path:·add·passkeys·or·TOTP·and·validate·an·active·paid·plan␍
+    30    │ - ··········before·issuing·VPN·config·material.␍
+    31    │ - ········</p>␍
+    32    │ - ······</section>␍
+    33    │ - ····</main>␍
+    34    │ - ··);␍
+    35    │ - }␍
+        1 │ + export·default·function·SignInPage()·{
+        2 │ + ··return·(
+        3 │ + ····<main·className="sign-in-shell">
+        4 │ + ······<section·className="page-header·panel">
+        5 │ + ········<span·className="eyebrow">Customer·access</span>
+        6 │ + ········<h1>Sign·in</h1>
+        7 │ + ········<p>
+        8 │ + ··········This·page·is·the·entry·point·for·customer·sessions.·The·next·step·will·be·wiring·this·into
+        9 │ + ··········your·real·auth·provider·and·entitlement·checks.
+       10 │ + ········</p>
+       11 │ + ······</section>
+       12 │ + 
+       13 │ + ······<section·className="form-card">
+       14 │ + ········<h1>Account·access</h1>
+       15 │ + ········<form·className="form-grid">
+       16 │ + ··········<div·className="field">
+       17 │ + ············<label·htmlFor="email">Email</label>
+       18 │ + ············<input·id="email"·name="email"·placeholder="client@example.com"·type="email"·/>
+       19 │ + ··········</div>
+       20 │ + ··········<div·className="field">
+       21 │ + ············<label·htmlFor="password">Password</label>
+       22 │ + ············<input·id="password"·name="password"·placeholder="Password"·type="password"·/>
+       23 │ + ··········</div>
+       24 │ + ··········<button·className="button·primary"·type="submit">
+       25 │ + ············Sign·in
+       26 │ + ··········</button>
+       27 │ + ········</form>
+       28 │ + ········<p·className="note">
+       29 │ + ··········Recommended·production·path:·add·passkeys·or·TOTP·and·validate·an·active·paid·plan·before
+       30 │ + ··········issuing·VPN·config·material.
+       31 │ + ········</p>
+       32 │ + ······</section>
+       33 │ + ····</main>
+       34 │ + ··);
+       35 │ + }
+    36 36 │   
+  
+
+.\apps\web\src\app\layout.tsx format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·type·{·Metadata·}·from·"next";␍
+     2    │ - import·Link·from·"next/link";␍
+     3    │ - ␍
+     4    │ - import·"./globals.css";␍
+     5    │ - ␍
+     6    │ - export·const·metadata:·Metadata·=·{␍
+     7    │ - ··title:·"Dei·Patrous·VPN",␍
+     8    │ - ··description:·"Customer·and·operator·control·plane·for·a·VPN·provider.",␍
+     9    │ - };␍
+    10    │ - ␍
+    11    │ - export·default·function·RootLayout({·children·}:·Readonly<{·children:·React.ReactNode·}>)·{␍
+    12    │ - ··return·(␍
+    13    │ - ····<html·lang="en">␍
+    14    │ - ······<body>␍
+    15    │ - ········<div·className="shell">␍
+    16    │ - ··········<header·className="nav">␍
+    17    │ - ············<Link·className="brand"·href="/">␍
+    18    │ - ··············Dei·Patrous·VPN␍
+    19    │ - ············</Link>␍
+    20    │ - ············<nav·className="nav-links">␍
+    21    │ - ··············<Link·href="/dashboard">Dashboard</Link>␍
+    22    │ - ··············<Link·href="/sign-in">Sign·in</Link>␍
+    23    │ - ············</nav>␍
+    24    │ - ··········</header>␍
+    25    │ - ··········{children}␍
+    26    │ - ········</div>␍
+    27    │ - ······</body>␍
+    28    │ - ····</html>␍
+    29    │ - ··);␍
+    30    │ - }␍
+        1 │ + import·type·{·Metadata·}·from·"next";
+        2 │ + import·Link·from·"next/link";
+        3 │ + 
+        4 │ + import·"./globals.css";
+        5 │ + 
+        6 │ + export·const·metadata:·Metadata·=·{
+        7 │ + ··title:·"Dei·Patrous·VPN",
+        8 │ + ··description:·"Customer·and·operator·control·plane·for·a·VPN·provider.",
+        9 │ + };
+       10 │ + 
+       11 │ + export·default·function·RootLayout({·children·}:·Readonly<{·children:·React.ReactNode·}>)·{
+       12 │ + ··return·(
+       13 │ + ····<html·lang="en">
+       14 │ + ······<body>
+       15 │ + ········<div·className="shell">
+       16 │ + ··········<header·className="nav">
+       17 │ + ············<Link·className="brand"·href="/">
+       18 │ + ··············Dei·Patrous·VPN
+       19 │ + ············</Link>
+       20 │ + ············<nav·className="nav-links">
+       21 │ + ··············<Link·href="/dashboard">Dashboard</Link>
+       22 │ + ··············<Link·href="/sign-in">Sign·in</Link>
+       23 │ + ············</nav>
+       24 │ + ··········</header>
+       25 │ + ··········{children}
+       26 │ + ········</div>
+       27 │ + ······</body>
+       28 │ + ····</html>
+       29 │ + ··);
+       30 │ + }
+    31 31 │   
+  
+
+.\apps\api\src\index.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·{·buildApp·}·from·"./app.js";␍
+     2    │ - import·{·env·}·from·"./lib/env.js";␍
+     3    │ - ␍
+     4    │ - const·app·=·await·buildApp();␍
+     5    │ - ␍
+     6    │ - try·{␍
+     7    │ - ··await·app.listen({␍
+     8    │ - ····port:·env.PORT,␍
+     9    │ - ····host:·"0.0.0.0",␍
+    10    │ - ··});␍
+    11    │ - }·catch·(error)·{␍
+    12    │ - ··app.log.error(error);␍
+    13    │ - ··process.exit(1);␍
+    14    │ - }␍
+        1 │ + import·{·buildApp·}·from·"./app.js";
+        2 │ + import·{·env·}·from·"./lib/env.js";
+        3 │ + 
+        4 │ + const·app·=·await·buildApp();
+        5 │ + 
+        6 │ + try·{
+        7 │ + ··await·app.listen({
+        8 │ + ····port:·env.PORT,
+        9 │ + ····host:·"0.0.0.0",
+       10 │ + ··});
+       11 │ + }·catch·(error)·{
+       12 │ + ··app.log.error(error);
+       13 │ + ··process.exit(1);
+       14 │ + }
+    15 15 │   
+  
+
+.\apps\web\tsconfig.json format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     2  2 │     "extends": "../../tsconfig.base.json",
+     3  3 │     "compilerOptions": {
+     4    │ - ····"lib":·[
+     5    │ - ······"DOM",
+     6    │ - ······"DOM.Iterable",
+     7    │ - ······"ES2022"
+     8    │ - ····],
+        4 │ + ····"lib":·["DOM",·"DOM.Iterable",·"ES2022"],
+     9  5 │       "module": "ESNext",
+    10  6 │       "moduleResolution": "Bundler",
+    ····· │ 
+    20 16 │       "noEmit": true
+    21 17 │     },
+    22    │ - ··"include":·[
+    23    │ - ····"next-env.d.ts",
+    24    │ - ····"src/**/*.ts",
+    25    │ - ····"src/**/*.tsx",
+    26    │ - ····".next/types/**/*.ts"
+    27    │ - ··],
+    28    │ - ··"exclude":·[
+    29    │ - ····"node_modules"
+    30    │ - ··]
+    31    │ - }␍
+       18 │ + ··"include":·["next-env.d.ts",·"src/**/*.ts",·"src/**/*.tsx",·".next/types/**/*.ts"],
+       19 │ + ··"exclude":·["node_modules"]
+       20 │ + }
+    32 21 │   
+  
+
+.\apps\api\src\modules\clients\route.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·type·{·FastifyPluginAsync·}·from·"fastify";␍
+     2    │ - ␍
+     3    │ - const·clients·=·[␍
+     4    │ - ··{·id:·"cli_001",·email:·"alice@example.com",·status:·"active",·region:·"Frankfurt"·},␍
+     5    │ - ··{·id:·"cli_002",·email:·"bob@example.com",·status:·"pending_payment",·region:·"Toronto"·},␍
+     6    │ - ];␍
+     7    │ - ␍
+     8    │ - export·const·registerClientRoutes:·FastifyPluginAsync·=·async·(app)·=>·{␍
+     9    │ - ··app.get("/",·async·()·=>·({·clients·}));␍
+    10    │ - };␍
+        1 │ + import·type·{·FastifyPluginAsync·}·from·"fastify";
+        2 │ + 
+        3 │ + const·clients·=·[
+        4 │ + ··{·id:·"cli_001",·email:·"alice@example.com",·status:·"active",·region:·"Frankfurt"·},
+        5 │ + ··{·id:·"cli_002",·email:·"bob@example.com",·status:·"pending_payment",·region:·"Toronto"·},
+        6 │ + ];
+        7 │ + 
+        8 │ + export·const·registerClientRoutes:·FastifyPluginAsync·=·async·(app)·=>·{
+        9 │ + ··app.get("/",·async·()·=>·({·clients·}));
+       10 │ + };
+    11 11 │   
+  
+
+.\apps\web\src\app\dashboard\page.tsx format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - const·vpnNodes·=·[␍
+     2    │ - ··{·region:·"Frankfurt",·ipPool:·"185.221.18.0/24",·status:·"Ready",·clients:·41·},␍
+     3    │ - ··{·region:·"Toronto",·ipPool:·"64.44.98.0/24",·status:·"Provisioning",·clients:·12·},␍
+     4    │ - ··{·region:·"Singapore",·ipPool:·"103.141.21.0/24",·status:·"Ready",·clients:·19·},␍
+     5    │ - ];␍
+     6    │ - ␍
+     7    │ - export·default·function·DashboardPage()·{␍
+     8    │ - ··return·(␍
+     9    │ - ····<main·className="panel·dashboard-shell">␍
+    10    │ - ······<section·className="page-header">␍
+    11    │ - ········<span·className="eyebrow">Back·office</span>␍
+    12    │ - ········<h1>Operator·dashboard</h1>␍
+    13    │ - ········<p>␍
+    14    │ - ··········The·first·version·should·answer·three·questions·quickly:·who·paid,·who·can·connect,␍
+    15    │ - ··········and·which·node·or·IP·inventory·still·has·room.␍
+    16    │ - ········</p>␍
+    17    │ - ······</section>␍
+    18    │ - ␍
+    19    │ - ······<section·className="metrics-grid">␍
+    20    │ - ········<article·className="metric">␍
+    21    │ - ··········<h2>Active·clients</h2>␍
+    22    │ - ··········<strong>72</strong>␍
+    23    │ - ··········<p>Customers·with·an·enabled·entitlement·and·at·least·one·assigned·region.</p>␍
+    24    │ - ········</article>␍
+    25    │ - ········<article·className="metric">␍
+    26    │ - ··········<h2>Pending·invoices</h2>␍
+    27    │ - ··········<strong>14</strong>␍
+    28    │ - ··········<p>Bitcoin·invoices·awaiting·chain·confirmation·or·webhook·reconciliation.</p>␍
+    29    │ - ········</article>␍
+    30    │ - ········<article·className="metric">␍
+    31    │ - ··········<h2>Available·exit·IPs</h2>␍
+    32    │ - ··········<strong>184</strong>␍
+    33    │ - ··········<p>IPs·currently·unassigned·across·gateway·pools·for·new·customers.</p>␍
+    34    │ - ········</article>␍
+    35    │ - ······</section>␍
+    36    │ - ␍
+    37    │ - ······<section·className="card">␍
+    38    │ - ········<h2>VPN·node·inventory</h2>␍
+    39    │ - ········<table·className="table">␍
+    40    │ - ··········<thead>␍
+    41    │ - ············<tr>␍
+    42    │ - ··············<th>Region</th>␍
+    43    │ - ··············<th>IP·pool</th>␍
+    44    │ - ··············<th>Status</th>␍
+    45    │ - ··············<th>Clients</th>␍
+    46    │ - ············</tr>␍
+    47    │ - ··········</thead>␍
+    48    │ - ··········<tbody>␍
+    49    │ - ············{vpnNodes.map((node)·=>·(␍
+    50    │ - ··············<tr·key={node.region}>␍
+    51    │ - ················<td>{node.region}</td>␍
+    52    │ - ················<td>{node.ipPool}</td>␍
+    53    │ - ················<td>␍
+    54    │ - ··················<span·className="status">{node.status}</span>␍
+    55    │ - ················</td>␍
+    56    │ - ················<td>{node.clients}</td>␍
+    57    │ - ··············</tr>␍
+    58    │ - ············))}␍
+    59    │ - ··········</tbody>␍
+    60    │ - ········</table>␍
+    61    │ - ······</section>␍
+    62    │ - ····</main>␍
+    63    │ - ··);␍
+    64    │ - }␍
+        1 │ + const·vpnNodes·=·[
+        2 │ + ··{·region:·"Frankfurt",·ipPool:·"185.221.18.0/24",·status:·"Ready",·clients:·41·},
+        3 │ + ··{·region:·"Toronto",·ipPool:·"64.44.98.0/24",·status:·"Provisioning",·clients:·12·},
+        4 │ + ··{·region:·"Singapore",·ipPool:·"103.141.21.0/24",·status:·"Ready",·clients:·19·},
+        5 │ + ];
+        6 │ + 
+        7 │ + export·default·function·DashboardPage()·{
+        8 │ + ··return·(
+        9 │ + ····<main·className="panel·dashboard-shell">
+       10 │ + ······<section·className="page-header">
+       11 │ + ········<span·className="eyebrow">Back·office</span>
+       12 │ + ········<h1>Operator·dashboard</h1>
+       13 │ + ········<p>
+       14 │ + ··········The·first·version·should·answer·three·questions·quickly:·who·paid,·who·can·connect,·and
+       15 │ + ··········which·node·or·IP·inventory·still·has·room.
+       16 │ + ········</p>
+       17 │ + ······</section>
+       18 │ + 
+       19 │ + ······<section·className="metrics-grid">
+       20 │ + ········<article·className="metric">
+       21 │ + ··········<h2>Active·clients</h2>
+       22 │ + ··········<strong>72</strong>
+       23 │ + ··········<p>Customers·with·an·enabled·entitlement·and·at·least·one·assigned·region.</p>
+       24 │ + ········</article>
+       25 │ + ········<article·className="metric">
+       26 │ + ··········<h2>Pending·invoices</h2>
+       27 │ + ··········<strong>14</strong>
+       28 │ + ··········<p>Bitcoin·invoices·awaiting·chain·confirmation·or·webhook·reconciliation.</p>
+       29 │ + ········</article>
+       30 │ + ········<article·className="metric">
+       31 │ + ··········<h2>Available·exit·IPs</h2>
+       32 │ + ··········<strong>184</strong>
+       33 │ + ··········<p>IPs·currently·unassigned·across·gateway·pools·for·new·customers.</p>
+       34 │ + ········</article>
+       35 │ + ······</section>
+       36 │ + 
+       37 │ + ······<section·className="card">
+       38 │ + ········<h2>VPN·node·inventory</h2>
+       39 │ + ········<table·className="table">
+       40 │ + ··········<thead>
+       41 │ + ············<tr>
+       42 │ + ··············<th>Region</th>
+       43 │ + ··············<th>IP·pool</th>
+       44 │ + ··············<th>Status</th>
+       45 │ + ··············<th>Clients</th>
+       46 │ + ············</tr>
+       47 │ + ··········</thead>
+       48 │ + ··········<tbody>
+       49 │ + ············{vpnNodes.map((node)·=>·(
+       50 │ + ··············<tr·key={node.region}>
+       51 │ + ················<td>{node.region}</td>
+       52 │ + ················<td>{node.ipPool}</td>
+       53 │ + ················<td>
+       54 │ + ··················<span·className="status">{node.status}</span>
+       55 │ + ················</td>
+       56 │ + ················<td>{node.clients}</td>
+       57 │ + ··············</tr>
+       58 │ + ············))}
+       59 │ + ··········</tbody>
+       60 │ + ········</table>
+       61 │ + ······</section>
+       62 │ + ····</main>
+       63 │ + ··);
+       64 │ + }
+    65 65 │   
+  
+
+.\apps\web\src\app\page.tsx format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·Link·from·"next/link";␍
+     2    │ - ␍
+     3    │ - const·highlights·=·[␍
+     4    │ - ··{␍
+     5    │ - ····title:·"Clients·and·access",␍
+     6    │ - ····body:·"Track·sign-ins,·subscription·state,·assigned·regions,·and·active·devices·from·a·single·control·surface.",␍
+     7    │ - ··},␍
+     8    │ - ··{␍
+     9    │ - ····title:·"Bitcoin·billing",␍
+    10    │ - ····body:·"Design·the·payment·layer·around·BTCPay·Server·so·invoices,·webhooks,·and·reconciliation·stay·under·your·control.",␍
+    11    │ - ··},␍
+    12    │ - ··{␍
+    13    │ - ····title:·"VPN·inventory",␍
+    14    │ - ····body:·"Model·gateways,·exit·IP·pools,·and·client·entitlements·before·you·automate·provisioning·across·nodes.",␍
+    15    │ - ··},␍
+    16    │ - ];␍
+    17    │ - ␍
+    18    │ - const·stackCards·=·[␍
+    19    │ - ··{·label:·"Dashboard",·detail:·"Next.js·App·Router·with·TypeScript"·},␍
+    20    │ - ··{·label:·"API",·detail:·"Fastify·for·auth,·billing,·and·inventory"·},␍
+    21    │ - ··{·label:·"State",·detail:·"Postgres·for·records·and·Redis·for·sessions"·},␍
+    22    │ - ];␍
+    23    │ - ␍
+    24    │ - export·default·function·HomePage()·{␍
+    25    │ - ··return·(␍
+    26    │ - ····<main>␍
+    27    │ - ······<section·className="hero">␍
+    28    │ - ········<div·className="panel·hero-copy">␍
+    29    │ - ··········<span·className="eyebrow">VPN·control·plane·scaffold</span>␍
+    30    │ - ··········<h1>Build·the·provider,·not·just·the·landing·page.</h1>␍
+    31    │ - ··········<p>␍
+    32    │ - ············This·starter·focuses·on·the·systems·you·will·actually·need:·customer·identity,␍
+    33    │ - ············subscription·status,·Bitcoin·settlement·hooks,·and·the·inventory·view·for·VPN·nodes␍
+    34    │ - ············and·IP·assignments.␍
+    35    │ - ··········</p>␍
+    36    │ - ··········<div·className="hero-actions">␍
+    37    │ - ············<Link·className="button·primary"·href="/dashboard">␍
+    38    │ - ··············Open·dashboard␍
+    39    │ - ············</Link>␍
+    40    │ - ············<Link·className="button"·href="/sign-in">␍
+    41    │ - ··············Review·sign-in·flow␍
+    42    │ - ············</Link>␍
+    43    │ - ··········</div>␍
+    44    │ - ········</div>␍
+    45    │ - ␍
+    46    │ - ········<aside·className="panel·hero-stack">␍
+    47    │ - ··········{stackCards.map((card)·=>·(␍
+    48    │ - ············<div·className="stack-card"·key={card.label}>␍
+    49    │ - ··············<h2>{card.label}</h2>␍
+    50    │ - ··············<p>{card.detail}</p>␍
+    51    │ - ············</div>␍
+    52    │ - ··········))}␍
+    53    │ - ········</aside>␍
+    54    │ - ······</section>␍
+    55    │ - ␍
+    56    │ - ······<section·className="section-grid">␍
+    57    │ - ········{highlights.map((item)·=>·(␍
+    58    │ - ··········<article·className="card"·key={item.title}>␍
+    59    │ - ············<h2>{item.title}</h2>␍
+    60    │ - ············<p>{item.body}</p>␍
+    61    │ - ··········</article>␍
+    62    │ - ········))}␍
+    63    │ - ······</section>␍
+    64    │ - ····</main>␍
+    65    │ - ··);␍
+    66    │ - }␍
+        1 │ + import·Link·from·"next/link";
+        2 │ + 
+        3 │ + const·highlights·=·[
+        4 │ + ··{
+        5 │ + ····title:·"Clients·and·access",
+        6 │ + ····body:·"Track·sign-ins,·subscription·state,·assigned·regions,·and·active·devices·from·a·single·control·surface.",
+        7 │ + ··},
+        8 │ + ··{
+        9 │ + ····title:·"Bitcoin·billing",
+       10 │ + ····body:·"Design·the·payment·layer·around·BTCPay·Server·so·invoices,·webhooks,·and·reconciliation·stay·under·your·control.",
+       11 │ + ··},
+       12 │ + ··{
+       13 │ + ····title:·"VPN·inventory",
+       14 │ + ····body:·"Model·gateways,·exit·IP·pools,·and·client·entitlements·before·you·automate·provisioning·across·nodes.",
+       15 │ + ··},
+       16 │ + ];
+       17 │ + 
+       18 │ + const·stackCards·=·[
+       19 │ + ··{·label:·"Dashboard",·detail:·"Next.js·App·Router·with·TypeScript"·},
+       20 │ + ··{·label:·"API",·detail:·"Fastify·for·auth,·billing,·and·inventory"·},
+       21 │ + ··{·label:·"State",·detail:·"Postgres·for·records·and·Redis·for·sessions"·},
+       22 │ + ];
+       23 │ + 
+       24 │ + export·default·function·HomePage()·{
+       25 │ + ··return·(
+       26 │ + ····<main>
+       27 │ + ······<section·className="hero">
+       28 │ + ········<div·className="panel·hero-copy">
+       29 │ + ··········<span·className="eyebrow">VPN·control·plane·scaffold</span>
+       30 │ + ··········<h1>Build·the·provider,·not·just·the·landing·page.</h1>
+       31 │ + ··········<p>
+       32 │ + ············This·starter·focuses·on·the·systems·you·will·actually·need:·customer·identity,
+       33 │ + ············subscription·status,·Bitcoin·settlement·hooks,·and·the·inventory·view·for·VPN·nodes·and
+       34 │ + ············IP·assignments.
+       35 │ + ··········</p>
+       36 │ + ··········<div·className="hero-actions">
+       37 │ + ············<Link·className="button·primary"·href="/dashboard">
+       38 │ + ··············Open·dashboard
+       39 │ + ············</Link>
+       40 │ + ············<Link·className="button"·href="/sign-in">
+       41 │ + ··············Review·sign-in·flow
+       42 │ + ············</Link>
+       43 │ + ··········</div>
+       44 │ + ········</div>
+       45 │ + 
+       46 │ + ········<aside·className="panel·hero-stack">
+       47 │ + ··········{stackCards.map((card)·=>·(
+       48 │ + ············<div·className="stack-card"·key={card.label}>
+       49 │ + ··············<h2>{card.label}</h2>
+       50 │ + ··············<p>{card.detail}</p>
+       51 │ + ············</div>
+       52 │ + ··········))}
+       53 │ + ········</aside>
+       54 │ + ······</section>
+       55 │ + 
+       56 │ + ······<section·className="section-grid">
+       57 │ + ········{highlights.map((item)·=>·(
+       58 │ + ··········<article·className="card"·key={item.title}>
+       59 │ + ············<h2>{item.title}</h2>
+       60 │ + ············<p>{item.body}</p>
+       61 │ + ··········</article>
+       62 │ + ········))}
+       63 │ + ······</section>
+       64 │ + ····</main>
+       65 │ + ··);
+       66 │ + }
+    67 67 │   
+  
+
+.\apps\api\src\modules\health\route.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·type·{·FastifyPluginAsync·}·from·"fastify";␍
+     2    │ - ␍
+     3    │ - export·const·registerHealthRoutes:·FastifyPluginAsync·=·async·(app)·=>·{␍
+     4    │ - ··app.get("/",·async·()·=>·({␍
+     5    │ - ····service:·"dei-patrous-api",␍
+     6    │ - ····status:·"ok",␍
+     7    │ - ····timestamp:·new·Date().toISOString(),␍
+     8    │ - ··}));␍
+     9    │ - };␍
+        1 │ + import·type·{·FastifyPluginAsync·}·from·"fastify";
+        2 │ + 
+        3 │ + export·const·registerHealthRoutes:·FastifyPluginAsync·=·async·(app)·=>·{
+        4 │ + ··app.get("/",·async·()·=>·({
+        5 │ + ····service:·"dei-patrous-api",
+        6 │ + ····status:·"ok",
+        7 │ + ····timestamp:·new·Date().toISOString(),
+        8 │ + ··}));
+        9 │ + };
+    10 10 │   
+  
+
+.\apps\api\tsconfig.json format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - {␍
+     2    │ - ··"extends":·"../../tsconfig.base.json",␍
+     3    │ - ··"compilerOptions":·{␍
+     4    │ - ····"module":·"NodeNext",␍
+     5    │ - ····"moduleResolution":·"NodeNext",␍
+     6    │ - ····"lib":·["ES2022"],␍
+     7    │ - ····"rootDir":·"src",␍
+     8    │ - ····"outDir":·"dist",␍
+     9    │ - ····"types":·["node"]␍
+    10    │ - ··},␍
+    11    │ - ··"include":·["src/**/*.ts"]␍
+    12    │ - }␍
+        1 │ + {
+        2 │ + ··"extends":·"../../tsconfig.base.json",
+        3 │ + ··"compilerOptions":·{
+        4 │ + ····"module":·"NodeNext",
+        5 │ + ····"moduleResolution":·"NodeNext",
+        6 │ + ····"lib":·["ES2022"],
+        7 │ + ····"rootDir":·"src",
+        8 │ + ····"outDir":·"dist",
+        9 │ + ····"types":·["node"]
+       10 │ + ··},
+       11 │ + ··"include":·["src/**/*.ts"]
+       12 │ + }
+    13 13 │   
+  
+
+.\apps\api\src\app.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·cors·from·"@fastify/cors";␍
+     2    │ - import·sensible·from·"@fastify/sensible";␍
+     3    │ - import·Fastify·from·"fastify";␍
+     4    │ - ␍
+     5    │ - import·{·env·}·from·"./lib/env.js";␍
+     6    │ - import·{·registerAuthRoutes·}·from·"./modules/auth/route.js";␍
+     7    │ - import·{·registerBillingRoutes·}·from·"./modules/billing/route.js";␍
+     8    │ - import·{·registerClientRoutes·}·from·"./modules/clients/route.js";␍
+     9    │ - import·{·registerHealthRoutes·}·from·"./modules/health/route.js";␍
+    10    │ - import·{·registerVpnRoutes·}·from·"./modules/vpn/route.js";␍
+    11    │ - ␍
+    12    │ - export·async·function·buildApp()·{␍
+    13    │ - ··const·app·=·Fastify({·logger:·true·});␍
+    14    │ - ␍
+    15    │ - ··await·app.register(cors,·{␍
+    16    │ - ····origin:·env.APP_ORIGIN,␍
+    17    │ - ····credentials:·true,␍
+    18    │ - ··});␍
+    19    │ - ··await·app.register(sensible);␍
+    20    │ - ␍
+    21    │ - ··await·app.register(registerHealthRoutes,·{·prefix:·"/health"·});␍
+    22    │ - ··await·app.register(registerAuthRoutes,·{·prefix:·"/auth"·});␍
+    23    │ - ··await·app.register(registerClientRoutes,·{·prefix:·"/clients"·});␍
+    24    │ - ··await·app.register(registerBillingRoutes,·{·prefix:·"/billing"·});␍
+    25    │ - ··await·app.register(registerVpnRoutes,·{·prefix:·"/vpn"·});␍
+    26    │ - ␍
+    27    │ - ··return·app;␍
+    28    │ - }␍
+        1 │ + import·cors·from·"@fastify/cors";
+        2 │ + import·sensible·from·"@fastify/sensible";
+        3 │ + import·Fastify·from·"fastify";
+        4 │ + 
+        5 │ + import·{·env·}·from·"./lib/env.js";
+        6 │ + import·{·registerAuthRoutes·}·from·"./modules/auth/route.js";
+        7 │ + import·{·registerBillingRoutes·}·from·"./modules/billing/route.js";
+        8 │ + import·{·registerClientRoutes·}·from·"./modules/clients/route.js";
+        9 │ + import·{·registerHealthRoutes·}·from·"./modules/health/route.js";
+       10 │ + import·{·registerVpnRoutes·}·from·"./modules/vpn/route.js";
+       11 │ + 
+       12 │ + export·async·function·buildApp()·{
+       13 │ + ··const·app·=·Fastify({·logger:·true·});
+       14 │ + 
+       15 │ + ··await·app.register(cors,·{
+       16 │ + ····origin:·env.APP_ORIGIN,
+       17 │ + ····credentials:·true,
+       18 │ + ··});
+       19 │ + ··await·app.register(sensible);
+       20 │ + 
+       21 │ + ··await·app.register(registerHealthRoutes,·{·prefix:·"/health"·});
+       22 │ + ··await·app.register(registerAuthRoutes,·{·prefix:·"/auth"·});
+       23 │ + ··await·app.register(registerClientRoutes,·{·prefix:·"/clients"·});
+       24 │ + ··await·app.register(registerBillingRoutes,·{·prefix:·"/billing"·});
+       25 │ + ··await·app.register(registerVpnRoutes,·{·prefix:·"/vpn"·});
+       26 │ + 
+       27 │ + ··return·app;
+       28 │ + }
+    29 29 │   
+  
+
+.\apps\api\src\modules\vpn\route.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·type·{·FastifyPluginAsync·}·from·"fastify";␍
+     2    │ - ␍
+     3    │ - const·nodes·=·[␍
+     4    │ - ··{·id:·"node_fra_1",·region:·"Frankfurt",·status:·"ready",·availableIps:·84·},␍
+     5    │ - ··{·id:·"node_yyz_1",·region:·"Toronto",·status:·"provisioning",·availableIps:·32·},␍
+     6    │ - ··{·id:·"node_sin_1",·region:·"Singapore",·status:·"ready",·availableIps:·68·},␍
+     7    │ - ];␍
+     8    │ - ␍
+     9    │ - export·const·registerVpnRoutes:·FastifyPluginAsync·=·async·(app)·=>·{␍
+    10    │ - ··app.get("/nodes",·async·()·=>·({·nodes·}));␍
+    11    │ - };␍
+        1 │ + import·type·{·FastifyPluginAsync·}·from·"fastify";
+        2 │ + 
+        3 │ + const·nodes·=·[
+        4 │ + ··{·id:·"node_fra_1",·region:·"Frankfurt",·status:·"ready",·availableIps:·84·},
+        5 │ + ··{·id:·"node_yyz_1",·region:·"Toronto",·status:·"provisioning",·availableIps:·32·},
+        6 │ + ··{·id:·"node_sin_1",·region:·"Singapore",·status:·"ready",·availableIps:·68·},
+        7 │ + ];
+        8 │ + 
+        9 │ + export·const·registerVpnRoutes:·FastifyPluginAsync·=·async·(app)·=>·{
+       10 │ + ··app.get("/nodes",·async·()·=>·({·nodes·}));
+       11 │ + };
+    12 12 │   
+  
+
+.\apps\api\src\lib\env.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+     1    │ - import·{·z·}·from·"zod";␍
+     2    │ - ␍
+     3    │ - const·envSchema·=·z.object({␍
+     4    │ - ··NODE_ENV:·z.enum(["development",·"test",·"production"]).default("development"),␍
+     5    │ - ··PORT:·z.coerce.number().int().positive().default(4000),␍
+     6    │ - ··APP_ORIGIN:·z.string().url().default("http://localhost:3000"),␍
+     7    │ - ··BTCPAY_SERVER_URL:·z.string().url().optional(),␍
+     8    │ - });␍
+     9    │ - ␍
+    10    │ - export·const·env·=·envSchema.parse({␍
+    11    │ - ··NODE_ENV:·process.env.NODE_ENV,␍
+    12    │ - ··PORT:·process.env.PORT,␍
+    13    │ - ··APP_ORIGIN:·process.env.APP_ORIGIN,␍
+    14    │ - ··BTCPAY_SERVER_URL:·process.env.BTCPAY_SERVER_URL,␍
+    15    │ - });␍
+        1 │ + import·{·z·}·from·"zod";
+        2 │ + 
+        3 │ + const·envSchema·=·z.object({
+        4 │ + ··NODE_ENV:·z.enum(["development",·"test",·"production"]).default("development"),
+        5 │ + ··PORT:·z.coerce.number().int().positive().default(4000),
+        6 │ + ··APP_ORIGIN:·z.string().url().default("http://localhost:3000"),
+        7 │ + ··BTCPAY_SERVER_URL:·z.string().url().optional(),
+        8 │ + });
+        9 │ + 
+       10 │ + export·const·env·=·envSchema.parse({
+       11 │ + ··NODE_ENV:·process.env.NODE_ENV,
+       12 │ + ··PORT:·process.env.PORT,
+       13 │ + ··APP_ORIGIN:·process.env.APP_ORIGIN,
+       14 │ + ··BTCPAY_SERVER_URL:·process.env.BTCPAY_SERVER_URL,
+       15 │ + });
+    16 16 │   
+  
+
+.\apps\web\src\app\globals.css format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+  
+      1     │ - :root·{␍
+      2     │ - ··color-scheme:·light;␍
+      3     │ - ··--background:·#f4efe7;␍
+      4     │ - ··--panel:·rgba(255,·255,·255,·0.78);␍
+      5     │ - ··--panel-border:·rgba(40,·34,·24,·0.12);␍
+      6     │ - ··--text:·#1f1a14;␍
+      7     │ - ··--muted:·#6b6257;␍
+      8     │ - ··--accent:·#c05f2d;␍
+      9     │ - ··--accent-strong:·#8e3816;␍
+     10     │ - ··--shadow:·0·24px·60px·rgba(66,·42,·24,·0.12);␍
+     11     │ - }␍
+     12     │ - ␍
+     13     │ - *·{␍
+     14     │ - ··box-sizing:·border-box;␍
+     15     │ - }␍
+     16     │ - ␍
+     17     │ - html,␍
+     18     │ - body·{␍
+     19     │ - ··margin:·0;␍
+     20     │ - ··min-height:·100%;␍
+     21     │ - ··background:␍
+     22     │ - ····radial-gradient(circle·at·top·left,·rgba(192,·95,·45,·0.16),·transparent·30%),␍
+     23     │ - ····radial-gradient(circle·at·bottom·right,·rgba(31,·26,·20,·0.1),·transparent·28%),␍
+     24     │ - ····var(--background);␍
+     25     │ - ··color:·var(--text);␍
+     26     │ - ··font-family:·Georgia,·"Times·New·Roman",·serif;␍
+     27     │ - }␍
+     28     │ - ␍
+     29     │ - body·{␍
+     30     │ - ··min-height:·100vh;␍
+     31     │ - }␍
+     32     │ - ␍
+     33     │ - a·{␍
+     34     │ - ··color:·inherit;␍
+     35     │ - ··text-decoration:·none;␍
+     36     │ - }␍
+     37     │ - ␍
+     38     │ - .shell·{␍
+     39     │ - ··width:·min(1120px,·calc(100%·-·32px));␍
+     40     │ - ··margin:·0·auto;␍
+     41     │ - ··padding:·32px·0·56px;␍
+     42     │ - }␍
+     43     │ - ␍
+     44     │ - .nav·{␍
+     45     │ - ··display:·flex;␍
+     46     │ - ··justify-content:·space-between;␍
+     47     │ - ··align-items:·center;␍
+     48     │ - ··gap:·16px;␍
+     49     │ - ··margin-bottom:·32px;␍
+     50     │ - }␍
+     51     │ - ␍
+     52     │ - .brand·{␍
+     53     │ - ··font-size:·1.1rem;␍
+     54     │ - ··font-weight:·700;␍
+     55     │ - ··letter-spacing:·0.06em;␍
+     56     │ - ··text-transform:·uppercase;␍
+     57     │ - }␍
+     58     │ - ␍
+     59     │ - .nav-links·{␍
+     60     │ - ··display:·flex;␍
+     61     │ - ··gap:·12px;␍
+     62     │ - ··flex-wrap:·wrap;␍
+     63     │ - }␍
+     64     │ - ␍
+     65     │ - .nav-links·a,␍
+     66     │ - .button·{␍
+     67     │ - ··border:·1px·solid·var(--panel-border);␍
+     68     │ - ··border-radius:·999px;␍
+     69     │ - ··padding:·10px·16px;␍
+     70     │ - ··background:·rgba(255,·255,·255,·0.55);␍
+     71     │ - ··transition:␍
+     72     │ - ····transform·160ms·ease,␍
+     73     │ - ····border-color·160ms·ease,␍
+     74     │ - ····background·160ms·ease;␍
+     75     │ - }␍
+     76     │ - ␍
+     77     │ - .nav-links·a:hover,␍
+     78     │ - .button:hover·{␍
+     79     │ - ··transform:·translateY(-1px);␍
+     80     │ - ··border-color:·rgba(192,·95,·45,·0.45);␍
+     81     │ - ··background:·rgba(255,·255,·255,·0.82);␍
+     82     │ - }␍
+     83     │ - ␍
+     84     │ - .hero·{␍
+     85     │ - ··display:·grid;␍
+     86     │ - ··grid-template-columns:·minmax(0,·1.4fr)·minmax(320px,·0.9fr);␍
+     87     │ - ··gap:·24px;␍
+     88     │ - ··align-items:·stretch;␍
+     89     │ - ··margin-bottom:·24px;␍
+     90     │ - }␍
+     91     │ - ␍
+     92     │ - .panel·{␍
+     93     │ - ··background:·var(--panel);␍
+     94     │ - ··backdrop-filter:·blur(20px);␍
+     95     │ - ··border:·1px·solid·var(--panel-border);␍
+     96     │ - ··border-radius:·28px;␍
+     97     │ - ··box-shadow:·var(--shadow);␍
+     98     │ - }␍
+     99     │ - ␍
+    100     │ - .hero-copy·{␍
+    101     │ - ··padding:·36px;␍
+    102     │ - }␍
+    103     │ - ␍
+    104     │ - .eyebrow·{␍
+    105     │ - ··display:·inline-flex;␍
+    106     │ - ··border-radius:·999px;␍
+    107     │ - ··padding:·8px·12px;␍
+    108     │ - ··margin-bottom:·18px;␍
+    109     │ - ··background:·rgba(192,·95,·45,·0.12);␍
+    110     │ - ··color:·var(--accent-strong);␍
+    111     │ - ··font-size:·0.85rem;␍
+    112     │ - ··letter-spacing:·0.08em;␍
+    113     │ - ··text-transform:·uppercase;␍
+    114     │ - }␍
+    115     │ - ␍
+    116     │ - .hero·h1,␍
+    117     │ - .page-header·h1·{␍
+    118     │ - ··margin:·0;␍
+    119     │ - ··font-size:·clamp(2.6rem,·5vw,·4.8rem);␍
+    120     │ - ··line-height:·0.95;␍
+    121     │ - }␍
+    122     │ - ␍
+    123     │ - .hero·p,␍
+    124     │ - .page-header·p,␍
+    125     │ - .card·p,␍
+    126     │ - .metric·p·{␍
+    127     │ - ··color:·var(--muted);␍
+    128     │ - }␍
+    129     │ - ␍
+    130     │ - .hero-actions·{␍
+    131     │ - ··display:·flex;␍
+    132     │ - ··gap:·12px;␍
+    133     │ - ··flex-wrap:·wrap;␍
+    134     │ - ··margin-top:·24px;␍
+    135     │ - }␍
+    136     │ - ␍
+    137     │ - .button.primary·{␍
+    138     │ - ··background:·var(--accent);␍
+    139     │ - ··color:·#fff8f4;␍
+    140     │ - ··border-color:·transparent;␍
+    141     │ - }␍
+    142     │ - ␍
+    143     │ - .button.primary:hover·{␍
+    144     │ - ··background:·var(--accent-strong);␍
+    145     │ - }␍
+    146     │ - ␍
+    147     │ - .hero-stack·{␍
+    148     │ - ··padding:·28px;␍
+    149     │ - ··display:·grid;␍
+    150     │ - ··gap:·16px;␍
+  385 more lines truncated
+  
+
+Checked 22 files in 5ms. No fixes applied.
+Found 18 errors.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.
+  
+
