@@ -25,14 +25,14 @@ This split keeps the web experience fast while leaving the API free to grow into
 The repository can now be tested end-to-end with Docker Compose:
 
 - `postgres` and `redis` run with healthchecks and persistent volumes
-- `api-migrate` applies the Prisma schema to Postgres before the API starts
+- `api` applies the Prisma schema on startup before serving traffic
 - `api` runs the Fastify control plane on port `4000`
 - `web` runs the Next.js dashboard on port `3000`
 
 Start the stack with:
 
 ```bash
-docker compose up --build
+docker compose up --build --remove-orphans
 ```
 
 Then open `http://localhost:3000` for the dashboard and `http://localhost:4000/health` for the API health endpoint.
@@ -116,7 +116,7 @@ docker compose up -d postgres redis
 To run the full stack in containers instead:
 
 ```bash
-docker compose up --build
+docker compose up --build --remove-orphans
 ```
 
 To run the apps independently:

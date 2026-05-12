@@ -33,18 +33,6 @@ services:
       retries: 10
       start_period: 5s
 
-  api-migrate:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dei_patrous}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: "no"
-    command: ["npm", "run", "db:push", "--workspace", "@dei-patrous/api"]
-
   api:
     build:
       context: .
@@ -67,10 +55,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      api-migrate:
-        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
+    command: ["npm", "run", "start:docker", "--workspace", "@dei-patrous/api"]
     healthcheck:
       test:
         [
