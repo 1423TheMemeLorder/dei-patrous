@@ -1,7 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
+import { ActionExternalLink, ActionLink, TableActions } from "../components/TableActions";
 
 type Client = {
   id: string;
@@ -47,6 +49,10 @@ function formatDate(iso: string) {
 }
 
 export default function ClientsView({ clients }: { clients: Client[] }) {
+  const searchParams = useSearchParams();
+  const searchQuery = searchParams.get("search") ?? "";
+  const planQuery = searchParams.get("plan") ?? "";
+  const statusQuery = searchParams.get("status") ?? "";
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -68,6 +74,9 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
     });
   }, [clients, search, planFilter, statusFilter]);
 
+  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
+  useEffect(() => { setPlanFilter(planQuery); }, [planQuery]);
+  useEffect(() => { setStatusFilter(statusQuery); }, [statusQuery]);
   useEffect(() => { setPage(1); }, [search, planFilter, statusFilter]);
 
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -174,6 +183,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                     <th className="col-md">Region</th>
                     <th className="col-lg">Devices</th>
                     <th className="col-md">Joined</th>
+                    <th className="tbl-actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -201,6 +211,13 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                         </td>
                         <td className="col-lg">{c.devices}</td>
                         <td className="col-md"><span className="d-ago">{formatDate(c.joinedAt)}</span></td>
+                        <td className="tbl-actions-col">
+                          <TableActions>
+                            <ActionLink href={`/dashboard/activity?search=${encodeURIComponent(c.email)}`} label="Activity" />
+                            <ActionLink href={`/dashboard/billing?search=${encodeURIComponent(c.email)}`} label="Billing" />
+                            <ActionExternalLink href={`mailto:${c.email}`} label="Email" />
+                          </TableActions>
+                        </td>
                       </tr>
                     );
                   })}

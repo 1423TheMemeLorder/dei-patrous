@@ -1,7 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
+import { ActionLink, CopyActionButton, TableActions } from "../components/TableActions";
 
 type ActivityEvent = {
   id: string;
@@ -37,6 +39,10 @@ function displayMessage(msg: string) {
 }
 
 export default function ActivityView({ events }: { events: ActivityEvent[] }) {
+  const searchParams = useSearchParams();
+  const searchQuery = searchParams.get("search") ?? "";
+  const typeQuery = searchParams.get("type") ?? "";
+  const severityQuery = searchParams.get("severity") ?? "";
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState("");
@@ -63,6 +69,9 @@ export default function ActivityView({ events }: { events: ActivityEvent[] }) {
     });
   }, [events, search, typeFilter, severityFilter]);
 
+  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
+  useEffect(() => { setTypeFilter(typeQuery); }, [typeQuery]);
+  useEffect(() => { setSeverityFilter(severityQuery); }, [severityQuery]);
   useEffect(() => { setPage(1); }, [search, typeFilter, severityFilter]);
 
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -176,6 +185,7 @@ export default function ActivityView({ events }: { events: ActivityEvent[] }) {
                     <th className="col-lg">Node</th>
                     <th className="col-lg">Client</th>
                     <th className="col-xl">Source IP</th>
+                    <th className="tbl-actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -189,6 +199,21 @@ export default function ActivityView({ events }: { events: ActivityEvent[] }) {
                       <td className="col-lg">{e.nodeLabel ? <span className="d-ip">{e.nodeLabel}</span> : <span className="d-subtle-dash">—</span>}</td>
                       <td className="col-lg">{e.clientEmail ? <span className="d-muted-text">{e.clientEmail}</span> : <span className="d-subtle-dash">—</span>}</td>
                       <td className="col-xl">{e.sourceIp ? <span className="d-ip">{e.sourceIp}</span> : <span className="d-subtle-dash">—</span>}</td>
+                      <td className="tbl-actions-col">
+                        {e.nodeLabel || e.clientEmail || e.sourceIp ? (
+                          <TableActions>
+                            {e.nodeLabel && (
+                              <ActionLink href={`/dashboard/vpn-nodes?search=${encodeURIComponent(e.nodeLabel)}`} label="Node" />
+                            )}
+                            {e.clientEmail && (
+                              <ActionLink href={`/dashboard/clients?search=${encodeURIComponent(e.clientEmail)}`} label="Client" />
+                            )}
+                            {e.sourceIp && <CopyActionButton value={e.sourceIp} label="IP" />}
+                          </TableActions>
+                        ) : (
+                          <span className="d-subtle-dash">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

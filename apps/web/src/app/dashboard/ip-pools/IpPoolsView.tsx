@@ -1,7 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
+import { ActionLink, CopyActionButton, TableActions } from "../components/TableActions";
 
 type IpPool = {
   id: string;
@@ -41,6 +43,10 @@ function IpBar({ assigned, total }: { assigned: number; total: number }) {
 }
 
 export default function IpPoolsView({ pools }: { pools: IpPool[] }) {
+  const searchParams = useSearchParams();
+  const searchQuery = searchParams.get("search") ?? "";
+  const statusQuery = searchParams.get("status") ?? "";
+  const regionQuery = searchParams.get("region") ?? "";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [regionFilter, setRegionFilter] = useState("");
@@ -69,6 +75,9 @@ export default function IpPoolsView({ pools }: { pools: IpPool[] }) {
     });
   }, [pools, search, statusFilter, regionFilter]);
 
+  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
+  useEffect(() => { setStatusFilter(statusQuery); }, [statusQuery]);
+  useEffect(() => { setRegionFilter(regionQuery); }, [regionQuery]);
   useEffect(() => { setPage(1); }, [search, statusFilter, regionFilter]);
 
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -173,6 +182,7 @@ export default function IpPoolsView({ pools }: { pools: IpPool[] }) {
                     <th>Region</th>
                     <th>Status</th>
                     <th>Utilisation</th>
+                    <th className="tbl-actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -190,6 +200,13 @@ export default function IpPoolsView({ pools }: { pools: IpPool[] }) {
                       </td>
                       <td><span className={`d-badge ${statusBadge(p.status)}`}>{p.status}</span></td>
                       <td><IpBar assigned={p.assignedIps} total={p.totalIps} /></td>
+                      <td className="tbl-actions-col">
+                        <TableActions>
+                          <ActionLink href={`/dashboard/vpn-nodes?search=${encodeURIComponent(p.region)}`} label="Nodes" />
+                          <ActionLink href={`/dashboard/clients?search=${encodeURIComponent(p.region)}`} label="Clients" />
+                          <CopyActionButton value={p.cidr} label="CIDR" />
+                        </TableActions>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

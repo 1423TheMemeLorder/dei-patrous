@@ -1,7 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
+import { ActionExternalLink, ActionLink, CopyActionButton, TableActions } from "../components/TableActions";
 
 type Invoice = {
   id: string;
@@ -62,6 +64,10 @@ function ConfDots({ count }: { count: number }) {
 }
 
 export default function BillingView({ invoices }: { invoices: Invoice[] }) {
+  const searchParams = useSearchParams();
+  const searchQuery = searchParams.get("search") ?? "";
+  const statusQuery = searchParams.get("status") ?? "";
+  const planQuery = searchParams.get("plan") ?? "";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [planFilter, setPlanFilter] = useState("");
@@ -86,6 +92,9 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
     });
   }, [invoices, search, statusFilter, planFilter]);
 
+  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
+  useEffect(() => { setStatusFilter(statusQuery); }, [statusQuery]);
+  useEffect(() => { setPlanFilter(planQuery); }, [planQuery]);
   useEffect(() => { setPage(1); }, [search, statusFilter, planFilter]);
 
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -211,6 +220,7 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
                     <th className="col-md">Confirmations</th>
                     <th className="col-md">Settled</th>
                     <th className="col-lg">Created</th>
+                    <th className="tbl-actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -230,6 +240,13 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
                       <td className="col-md"><ConfDots count={inv.confirmations} /></td>
                       <td className="col-md"><span className="d-ago">{formatDate(inv.settledAt)}</span></td>
                       <td className="col-lg"><span className="d-ago">{formatDate(inv.createdAt)}</span></td>
+                      <td className="tbl-actions-col">
+                        <TableActions>
+                          <ActionLink href={`/dashboard/clients?search=${encodeURIComponent(inv.clientEmail)}`} label="Client" />
+                          <ActionExternalLink href={`mailto:${inv.clientEmail}`} label="Email" />
+                          <CopyActionButton value={inv.btcpayId} label="ID" />
+                        </TableActions>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,7 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
+import { ActionLink, CopyActionButton, TableActions } from "../components/TableActions";
 
 type VpnNode = {
   agentVersion: string;
@@ -10,6 +12,7 @@ type VpnNode = {
   connectedClients: number;
   countryCode: string;
   countryName: string;
+  hostname?: string;
   id: string;
   lastSeenAt: string;
   publicIp: string;
@@ -106,6 +109,9 @@ function AddNodeModal({ onClose }: { onClose: () => void }) {
 }
 
 export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
+  const searchParams = useSearchParams();
+  const searchQuery = searchParams.get("search") ?? "";
+  const statusQuery = searchParams.get("status") ?? "";
   const [modalOpen, setModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -125,12 +131,15 @@ export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
         !q ||
         n.city.toLowerCase().includes(q) ||
         n.countryName.toLowerCase().includes(q) ||
+        (n.hostname?.toLowerCase().includes(q) ?? false) ||
         n.publicIp.toLowerCase().includes(q);
       const matchStatus = !statusFilter || n.status === statusFilter;
       return matchSearch && matchStatus;
     });
   }, [nodes, search, statusFilter]);
 
+  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
+  useEffect(() => { setStatusFilter(statusQuery); }, [statusQuery]);
   useEffect(() => { setPage(1); }, [search, statusFilter]);
 
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -259,6 +268,7 @@ export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
                     <th>Capacity</th>
                     <th className="col-lg">Agent</th>
                     <th className="col-md">Last seen</th>
+                    <th className="tbl-actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -285,6 +295,15 @@ export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
                       <td><SlotBar used={node.connectedClients} free={node.availableSlots} /></td>
                       <td className="col-lg"><span className="d-ver">v{node.agentVersion}</span></td>
                       <td className="col-md"><span className="d-ago">{timeAgo(node.lastSeenAt)}</span></td>
+                      <td className="tbl-actions-col">
+                        <TableActions>
+                          <ActionLink
+                            href={`/dashboard/activity?search=${encodeURIComponent(node.hostname ?? node.publicIp)}`}
+                            label="Activity"
+                          />
+                          <CopyActionButton value={node.publicIp} label="IP" />
+                        </TableActions>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
