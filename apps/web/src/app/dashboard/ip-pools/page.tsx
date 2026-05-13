@@ -1,3 +1,5 @@
+import { apiFetchJson } from "../../_lib/auth";
+
 import IpPoolsView from "./IpPoolsView";
 
 export const dynamic = "force-dynamic";
@@ -16,15 +18,8 @@ type IpPool = {
 };
 
 async function getPools(): Promise<IpPool[]> {
-  const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:4000";
-  try {
-    const res = await fetch(`${apiBaseUrl}/ip-pools`, { cache: "no-store" });
-    if (!res.ok) return [];
-    const payload = (await res.json()) as { pools: IpPool[] };
-    return payload.pools;
-  } catch {
-    return [];
-  }
+  const payload = await apiFetchJson<{ pools: IpPool[] }>("/ip-pools", { pools: [] });
+  return payload.pools;
 }
 
 export default async function IpPoolsPage() {

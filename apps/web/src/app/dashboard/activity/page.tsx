@@ -1,3 +1,5 @@
+import { apiFetchJson } from "../../_lib/auth";
+
 import ActivityView from "./ActivityView";
 
 export const dynamic = "force-dynamic";
@@ -14,15 +16,8 @@ type ActivityEvent = {
 };
 
 async function getEvents(): Promise<ActivityEvent[]> {
-  const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:4000";
-  try {
-    const res = await fetch(`${apiBaseUrl}/activity`, { cache: "no-store" });
-    if (!res.ok) return [];
-    const payload = (await res.json()) as { events: ActivityEvent[] };
-    return payload.events;
-  } catch {
-    return [];
-  }
+  const payload = await apiFetchJson<{ events: ActivityEvent[] }>("/activity", { events: [] });
+  return payload.events;
 }
 
 export default async function ActivityPage() {

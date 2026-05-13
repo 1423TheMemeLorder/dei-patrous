@@ -267,6 +267,48 @@ button {
   color: var(--muted);
 }
 
+.notice-error {
+  color: #a11c1c;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.portal-hero {
+  display: grid;
+  gap: 14px;
+}
+
+.portal-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.portal-grid {
+  grid-template-columns: 1.2fr 0.9fr;
+}
+
+.portal-section {
+  display: grid;
+  gap: 18px;
+}
+
+.portal-inline {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.portal-device-form {
+  display: grid;
+  gap: 14px;
+}
+
+.portal-table strong {
+  display: block;
+}
+
 @media (max-width: 900px) {
   .hero,
   .section-grid,
@@ -280,6 +322,11 @@ button {
   .dashboard-shell,
   .sign-in-shell {
     padding: 24px;
+  }
+
+  .portal-inline,
+  .portal-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -366,6 +413,12 @@ button {
   height: 22px;
   color: var(--d-accent-text);
   flex-shrink: 0;
+}
+
+.dash-brand-sub {
+  color: var(--d-muted);
+  font-size: 0.72rem;
+  margin-top: 2px;
 }
 
 .dash-nav-label {

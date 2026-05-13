@@ -1,6 +1,7 @@
 import type { Invoice, Prisma, PrismaClient } from "@prisma/client";
 
 import { logActivityEvent } from "../activity/log-event.js";
+import { syncClientDeviceEntitlements } from "../clients/device-service.js";
 
 type DbClient = Prisma.TransactionClient | PrismaClient;
 
@@ -51,6 +52,7 @@ export async function reconcileExpiredClientAccess(db: DbClient) {
       where: { id: client.id },
       data: { status: "suspended" },
     });
+    await syncClientDeviceEntitlements(db, client.id, false);
 
     await logActivityEvent(db, {
       clientEmail: client.email,
@@ -120,6 +122,8 @@ export async function provisionClientAccessFromInvoice(
     severity: "info",
     type: "admin",
   });
+
+  await syncClientDeviceEntitlements(db, client.id, true);
 
   return updatedInvoice;
 }

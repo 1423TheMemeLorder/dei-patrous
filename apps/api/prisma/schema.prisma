@@ -31,6 +31,7 @@ model VpnNode {
   countryName      String
   hostname         String
   publicIp         String
+  listenPort       Int      @default(51820)
   engine           String
   agentVersion     String
   adminState       String   @default("active")
@@ -43,12 +44,14 @@ model VpnNode {
   latencyMs        Int?
   packetLossPct    Float?
   handshakeAgeSeconds Int?
+  wireguardPublicKey String?
   enrolledAt       DateTime @default(now())
   lastSeenAt       DateTime @default(now())
   nodeTokenHash    String
   machineFingerprint String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  devices          ClientDevice[]
 
   @@index([countryCode, city])
   @@index([lastSeenAt])
@@ -70,10 +73,44 @@ model Client {
   joinedAt  DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  account   Account?
+  deviceEnrollments ClientDevice[]
 
   @@index([plan])
   @@index([status])
   @@index([accessEndsAt])
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  role         String
+  passwordHash String
+  clientId     String?       @unique
+  lastSignedInAt DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  client       Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  devices      ClientDevice[]
+  sessions     AuthSession[]
+
+  @@index([role])
+}
+
+model AuthSession {
+  id         String   @id @default(cuid())
+  accountId  String
+  role       String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@index([role])
 }
 
 model ActivityEvent {
@@ -103,9 +140,38 @@ model IpPool {
   totalIps    Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  devices     ClientDevice[]
 
   @@index([countryCode])
   @@index([status])
+}
+
+model ClientDevice {
+  id               String   @id @default(cuid())
+  clientId         String
+  accountId        String?
+  nodeId           String?
+  poolId           String?
+  name             String
+  platform         String
+  publicKey        String
+  ipv4Address      String   @unique
+  dnsServer        String   @default("1.1.1.1")
+  status           String   @default("active")
+  lastConfigIssuedAt DateTime?
+  lastSeenAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  account          Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  node             VpnNode? @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  pool             IpPool?  @relation(fields: [poolId], references: [id], onDelete: SetNull)
+
+  @@unique([clientId, publicKey])
+  @@index([accountId])
+  @@index([clientId, status])
+  @@index([nodeId, status])
+  @@index([poolId, status])
 }
 
 model Invoice {

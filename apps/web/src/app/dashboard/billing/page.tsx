@@ -1,8 +1,8 @@
+import { apiFetchJson } from "../../_lib/auth";
+
 import BillingView from "./BillingView";
 
 export const dynamic = "force-dynamic";
-
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000";
 
 type Invoice = {
   id: string;
@@ -20,14 +20,8 @@ type Invoice = {
 };
 
 async function getInvoices(): Promise<Invoice[]> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/billing/invoices`, { cache: "no-store" });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { invoices?: Invoice[] };
-    return data.invoices ?? [];
-  } catch {
-    return [];
-  }
+  const payload = await apiFetchJson<{ invoices?: Invoice[] }>("/billing/invoices", { invoices: [] });
+  return payload.invoices ?? [];
 }
 
 export default async function BillingPage() {

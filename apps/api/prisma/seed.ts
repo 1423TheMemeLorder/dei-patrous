@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, scryptSync } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -9,9 +9,29 @@ const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
 const futureDays = (d: number) => new Date(now.getTime() + d * 86_400_000);
 const addDays = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000);
+const DEFAULT_ADMIN_EMAIL = "ops@dei-patrous.local";
+const DEFAULT_ADMIN_PASSWORD = "Admin!2026";
+const DEFAULT_CUSTOMER_PASSWORD = "Client!2026";
 
 function fakeHash(label: string) {
   return createHash("sha256").update(label).digest("hex");
+}
+
+function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("base64url");
+  const digest = scryptSync(password, salt, 64).toString("base64url");
+  return `scrypt:${salt}:${digest}`;
+}
+
+function generateWireGuardPublicKey() {
+  const { publicKey } = generateKeyPairSync("x25519");
+  const jwk = publicKey.export({ format: "jwk" }) as { x?: string };
+
+  if (!jwk.x) {
+    throw new Error("Failed to export node WireGuard public key.");
+  }
+
+  return Buffer.from(jwk.x, "base64url").toString("base64");
 }
 
 async function main() {
@@ -33,10 +53,12 @@ async function main() {
       cpuLoadPct: Number(Math.min(96, 18 + n.connectedClients * 0.68).toFixed(1)),
       handshakeAgeSeconds: n.id === "node_ca_tor_01" ? 420 : 24 + n.connectedClients,
       latencyMs: n.id === "node_ca_tor_01" ? 184 : n.id === "node_jp_tyo_01" ? 86 : 18 + Math.round(n.connectedClients / 3),
+      listenPort: 51820,
       memoryUsedPct: Number(Math.min(94, 26 + n.connectedClients * 0.54).toFixed(1)),
       packetLossPct: n.id === "node_ca_tor_01" ? 1.8 : n.id === "node_jp_tyo_01" ? 0.6 : 0.1,
       rxMbps: Number((5 + n.connectedClients * 0.42).toFixed(1)),
       txMbps: Number((2.5 + n.connectedClients * 0.24).toFixed(1)),
+      wireguardPublicKey: generateWireGuardPublicKey(),
     };
 
     await prisma.vpnNode.upsert({
@@ -186,6 +208,48 @@ async function main() {
     }
   }
   console.log(`Seeded ${invoices.length} invoices`);
+
+  // ── Accounts ──────────────────────────────────────────────
+  const seededClients = await prisma.client.findMany({
+    orderBy: { email: "asc" },
+  });
+
+  await prisma.account.upsert({
+    where: { email: DEFAULT_ADMIN_EMAIL },
+    update: {
+      name: "Operations",
+      passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
+      role: "admin",
+      updatedAt: now,
+    },
+    create: {
+      email: DEFAULT_ADMIN_EMAIL,
+      name: "Operations",
+      passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
+      role: "admin",
+    },
+  });
+
+  for (const client of seededClients) {
+    await prisma.account.upsert({
+      where: { email: client.email },
+      update: {
+        clientId: client.id,
+        name: client.name,
+        passwordHash: hashPassword(DEFAULT_CUSTOMER_PASSWORD),
+        role: "customer",
+        updatedAt: now,
+      },
+      create: {
+        clientId: client.id,
+        email: client.email,
+        name: client.name,
+        passwordHash: hashPassword(DEFAULT_CUSTOMER_PASSWORD),
+        role: "customer",
+      },
+    });
+  }
+  console.log(`Seeded ${seededClients.length + 1} accounts`);
 }
 
 main()

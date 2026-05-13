@@ -19,6 +19,7 @@ const envSchema = z.object({
   AGENT_HEARTBEAT_SECONDS: z.coerce.number().int().positive().default(30),
   AGENT_HOSTNAME: z.string().default(hostname()),
   AGENT_MACHINE_SECRET_FILE: z.string().default("/var/lib/dei-patrous-node-agent/machine-secret"),
+  AGENT_LISTEN_PORT: z.coerce.number().int().positive().max(65535).default(51820),
   AGENT_PUBLIC_IP: z.string().ip(),
   AGENT_STATE_DIR: z.string().default("/var/lib/dei-patrous-node-agent"),
   AGENT_TELEMETRY_HANDSHAKE_AGE_SECONDS: z.coerce.number().int().nonnegative().optional(),
@@ -26,6 +27,7 @@ const envSchema = z.object({
   AGENT_TELEMETRY_PACKET_LOSS_PCT: z.coerce.number().min(0).max(100).optional(),
   AGENT_TELEMETRY_RX_MBPS: z.coerce.number().nonnegative().optional(),
   AGENT_TELEMETRY_TX_MBPS: z.coerce.number().nonnegative().optional(),
+  AGENT_WIREGUARD_PUBLIC_KEY: z.string().min(32).optional(),
   CONTROL_PLANE_URL: z.string().url(),
 });
 
@@ -165,8 +167,10 @@ async function main() {
       engineVersion: env.AGENT_ENGINE_VERSION,
       enrollmentToken: env.AGENT_ENROLLMENT_TOKEN,
       hostname: env.AGENT_HOSTNAME,
+      listenPort: env.AGENT_LISTEN_PORT,
       machineFingerprint,
       publicIp: env.AGENT_PUBLIC_IP,
+      wireguardPublicKey: env.AGENT_WIREGUARD_PUBLIC_KEY,
     });
 
     credentials = {

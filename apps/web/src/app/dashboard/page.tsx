@@ -1,8 +1,8 @@
 ﻿import Link from "next/link";
 
-export const dynamic = "force-dynamic";
+import { apiFetchJson } from "../_lib/auth";
 
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000";
+export const dynamic = "force-dynamic";
 
 type VpnNode = {
   agentVersion: string;
@@ -68,13 +68,7 @@ type ActivityEvent = {
 };
 
 async function fetchPayload<T>(path: string, fallback: T): Promise<T> {
-  try {
-    const response = await fetch(`${API_BASE_URL}${path}`, { cache: "no-store" });
-    if (!response.ok) return fallback;
-    return (await response.json()) as T;
-  } catch {
-    return fallback;
-  }
+  return apiFetchJson(path, fallback);
 }
 
 function flagEmoji(cc: string): string {

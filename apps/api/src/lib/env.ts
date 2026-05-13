@@ -7,6 +7,7 @@ const envSchema = z.object({
   CONTROL_PLANE_PUBLIC_URL: z.string().url().default("http://localhost:4000"),
   DATABASE_URL: z.string().min(1),
   BTCPAY_SERVER_URL: z.string().url().optional(),
+  SESSION_TTL_HOURS: z.coerce.number().int().positive().default(336),
   NODE_STALE_AFTER_SECONDS: z.coerce.number().int().positive().default(90),
 });
 
@@ -17,5 +18,6 @@ export const env = envSchema.parse({
   CONTROL_PLANE_PUBLIC_URL: process.env.CONTROL_PLANE_PUBLIC_URL,
   DATABASE_URL: process.env.DATABASE_URL,
   BTCPAY_SERVER_URL: process.env.BTCPAY_SERVER_URL,
+  SESSION_TTL_HOURS: process.env.SESSION_TTL_HOURS,
   NODE_STALE_AFTER_SECONDS: process.env.NODE_STALE_AFTER_SECONDS,
 });

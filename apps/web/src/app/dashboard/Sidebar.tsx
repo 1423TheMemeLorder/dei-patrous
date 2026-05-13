@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import SignOutButton from "../components/SignOutButton";
+
 const NAV_ITEMS = [
   {
     label: "Control plane",
@@ -86,7 +88,7 @@ const NAV_ITEMS = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ operatorName }: { operatorName: string }) {
   const pathname = usePathname();
 
   function isActive(href: string, exact: boolean) {
@@ -103,7 +105,10 @@ export default function Sidebar() {
           <line x1="2" y1="8.5" x2="22" y2="8.5" />
           <line x1="2" y1="15.5" x2="22" y2="15.5" />
         </svg>
-        <span>Dei Patrous</span>
+        <div>
+          <span>Dei Patrous</span>
+          <div className="dash-brand-sub">{operatorName}</div>
+        </div>
       </div>
 
       {NAV_ITEMS.map((section) => (
@@ -125,14 +130,14 @@ export default function Sidebar() {
       <div className="dash-sidebar-spacer" />
 
       {/* Sign out */}
-      <Link href="/sign-in" className="dash-nav-item" style={{ marginBottom: 8 }}>
+      <SignOutButton className="dash-nav-item" style={{ marginBottom: 8 } as React.CSSProperties}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
           <polyline points="16 17 21 12 16 7" />
           <line x1="21" y1="12" x2="9" y2="12" />
         </svg>
         <span>Sign out</span>
-      </Link>
+      </SignOutButton>
 
       <div className="dash-sidebar-footer">
         <div className="dash-sys-dot" />

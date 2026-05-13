@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
 import { logActivityEvent } from "../activity/log-event.js";
+import { AuthError, requireRole } from "../auth/session.js";
 import { prisma } from "../../lib/prisma.js";
 
 const poolParamsSchema = z.object({
@@ -13,7 +14,15 @@ const poolActionSchema = z.object({
 });
 
 export const registerIpPoolRoutes: FastifyPluginAsync = async (app) => {
-  app.get("/", async () => {
+  app.get("/", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     const pools = await prisma.ipPool.findMany({
       orderBy: [{ countryCode: "asc" }, { name: "asc" }],
     });
@@ -21,6 +30,14 @@ export const registerIpPoolRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.post("/:poolId/actions", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     const { poolId } = poolParamsSchema.parse(request.params);
     const payload = poolActionSchema.parse(request.body);
 

@@ -2,11 +2,14 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
 import { logActivityEvent } from "../activity/log-event.js";
+import { AuthError, requireRole } from "../auth/session.js";
+import { listDesiredPeersForNode } from "../clients/device-service.js";
 import { prisma } from "../../lib/prisma.js";
 import { env } from "../../lib/env.js";
 import { buildInstallerScript } from "./install-script.js";
 import { readNodeAgentBundle } from "./node-agent-bundle.js";
 import {
+  authenticateNode,
   heartbeatNode,
   issueEnrollmentToken,
   listEnrollmentTokens,
@@ -31,8 +34,10 @@ const agentRegisterSchema = z.object({
   engineVersion: z.string().min(1).max(120).default("unknown"),
   enrollmentToken: z.string().min(20),
   hostname: z.string().min(2).max(255),
+  listenPort: z.coerce.number().int().positive().max(65535).default(51820),
   machineFingerprint: z.string().min(16).max(128).optional(),
   publicIp: z.string().ip(),
+  wireguardPublicKey: z.string().min(32).max(80).optional(),
 });
 
 const heartbeatSchema = z.object({
@@ -66,10 +71,33 @@ const installerRequestSchema = z.object({
   label: z.string().min(2).max(120),
 });
 
+const desiredPeersSchema = z.object({
+  nodeId: z.string().min(1),
+  nodeToken: z.string().min(20),
+});
+
 export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
-  app.get("/nodes", async () => ({ nodes: await listNodes() }));
+  app.get("/nodes", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
+    return { nodes: await listNodes() };
+  });
 
   app.post("/nodes/:nodeId/actions", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     const { nodeId } = nodeActionParamsSchema.parse(request.params);
     const payload = nodeActionSchema.parse(request.body);
 
@@ -109,9 +137,27 @@ export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
     return { node: updatedNode };
   });
 
-  app.get("/enrollment-tokens", async () => ({ tokens: await listEnrollmentTokens() }));
+  app.get("/enrollment-tokens", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
+    return { tokens: await listEnrollmentTokens() };
+  });
 
   app.get("/node-agent/bundle", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     try {
       const bundle = await readNodeAgentBundle();
 
@@ -129,6 +175,14 @@ export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.post("/enrollment-tokens", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     const payload = enrollmentRequestSchema.parse(request.body);
     const token = await issueEnrollmentToken(payload);
 
@@ -148,6 +202,14 @@ export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.post("/installers/script", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     const payload = installerRequestSchema.parse(request.body);
     const token = await issueEnrollmentToken(payload);
     const script = buildInstallerScript({
@@ -216,6 +278,23 @@ export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
 
       return {
         error: error instanceof Error ? error.message : "Heartbeat failed.",
+      };
+    }
+  });
+
+  app.post("/agents/desired-peers", async (request, reply) => {
+    try {
+      const payload = desiredPeersSchema.parse(request.body);
+      await authenticateNode(payload);
+
+      return {
+        peers: await listDesiredPeersForNode(prisma, payload.nodeId),
+      };
+    } catch (error) {
+      reply.code(400);
+
+      return {
+        error: error instanceof Error ? error.message : "Peer export failed.",
       };
     }
   });

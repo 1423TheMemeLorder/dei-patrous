@@ -32,6 +32,7 @@ type NodeRecord = {
   handshakeAgeSeconds: number | null;
   lastSeenAt: string;
   latencyMs: number | null;
+  listenPort: number;
   memoryUsedPct: number | null;
   nodeTokenHash: string;
   packetLossPct: number | null;
@@ -39,6 +40,7 @@ type NodeRecord = {
   rxMbps: number | null;
   status: "online" | "stale";
   txMbps: number | null;
+  wireguardPublicKey: string | null;
 };
 
 type IssueEnrollmentTokenInput = {
@@ -58,8 +60,10 @@ type RegisterNodeInput = {
   engineVersion: string;
   enrollmentToken: string;
   hostname: string;
+  listenPort: number;
   machineFingerprint?: string | undefined;
   publicIp: string;
+  wireguardPublicKey?: string | undefined;
 };
 
 type HeartbeatInput = {
@@ -118,11 +122,13 @@ function toNodeRecord(node: {
   handshakeAgeSeconds: number | null;
   lastSeenAt: Date;
   latencyMs: number | null;
+  listenPort: number;
   memoryUsedPct: number | null;
   packetLossPct: number | null;
   publicIp: string;
   rxMbps: number | null;
   txMbps: number | null;
+  wireguardPublicKey: string | null;
 }): NodeRecord {
   return {
     agentVersion: node.agentVersion,
@@ -140,6 +146,7 @@ function toNodeRecord(node: {
     handshakeAgeSeconds: node.handshakeAgeSeconds,
     lastSeenAt: node.lastSeenAt.toISOString(),
     latencyMs: node.latencyMs,
+    listenPort: node.listenPort,
     memoryUsedPct: node.memoryUsedPct,
     nodeTokenHash: "",
     packetLossPct: node.packetLossPct,
@@ -147,6 +154,7 @@ function toNodeRecord(node: {
     rxMbps: node.rxMbps,
     status: Date.now() - node.lastSeenAt.getTime() > staleAfterMs ? "stale" : "online",
     txMbps: node.txMbps,
+    wireguardPublicKey: node.wireguardPublicKey,
   };
 }
 
@@ -174,12 +182,14 @@ export async function listNodes() {
       handshakeAgeSeconds: mapped.handshakeAgeSeconds,
       lastSeenAt: mapped.lastSeenAt,
       latencyMs: mapped.latencyMs,
+      listenPort: mapped.listenPort,
       memoryUsedPct: mapped.memoryUsedPct,
       packetLossPct: mapped.packetLossPct,
       publicIp: mapped.publicIp,
       rxMbps: mapped.rxMbps,
       status: mapped.status,
       txMbps: mapped.txMbps,
+      wireguardPublicKey: mapped.wireguardPublicKey,
     };
   });
 }
@@ -264,9 +274,11 @@ export async function registerNode(input: RegisterNodeInput) {
         hostname: input.hostname,
         id: nodeId,
         lastSeenAt: timestamp,
+        listenPort: input.listenPort,
         machineFingerprint: input.machineFingerprint ?? null,
         nodeTokenHash: hashSecret(nodeToken),
         publicIp: input.publicIp,
+        wireguardPublicKey: input.wireguardPublicKey ?? null,
       },
     });
 
@@ -294,17 +306,19 @@ export async function registerNode(input: RegisterNodeInput) {
       lastSeenAt: mapped.lastSeenAt,
       nodeToken,
       latencyMs: mapped.latencyMs,
+      listenPort: mapped.listenPort,
       memoryUsedPct: mapped.memoryUsedPct,
       packetLossPct: mapped.packetLossPct,
       publicIp: mapped.publicIp,
       rxMbps: mapped.rxMbps,
       status: mapped.status,
       txMbps: mapped.txMbps,
+      wireguardPublicKey: mapped.wireguardPublicKey,
     };
   });
 }
 
-export async function heartbeatNode(input: HeartbeatInput) {
+export async function authenticateNode(input: { nodeId: string; nodeToken: string }) {
   const node = await prisma.vpnNode.findUnique({
     where: { id: input.nodeId },
   });
@@ -316,6 +330,12 @@ export async function heartbeatNode(input: HeartbeatInput) {
   if (!hashesMatch(node.nodeTokenHash, hashSecret(input.nodeToken))) {
     throw new Error("Invalid node token.");
   }
+
+  return node;
+}
+
+export async function heartbeatNode(input: HeartbeatInput) {
+  const node = await authenticateNode({ nodeId: input.nodeId, nodeToken: input.nodeToken });
 
   const updatedNode = await prisma.vpnNode.update({
     where: { id: node.id },
@@ -351,11 +371,13 @@ export async function heartbeatNode(input: HeartbeatInput) {
     handshakeAgeSeconds: mapped.handshakeAgeSeconds,
     lastSeenAt: mapped.lastSeenAt,
     latencyMs: mapped.latencyMs,
+    listenPort: mapped.listenPort,
     memoryUsedPct: mapped.memoryUsedPct,
     packetLossPct: mapped.packetLossPct,
     publicIp: mapped.publicIp,
     rxMbps: mapped.rxMbps,
     status: mapped.status,
     txMbps: mapped.txMbps,
+    wireguardPublicKey: mapped.wireguardPublicKey,
   };
 }

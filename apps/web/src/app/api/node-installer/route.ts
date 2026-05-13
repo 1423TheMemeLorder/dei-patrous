@@ -1,3 +1,7 @@
+import { cookies } from "next/headers";
+
+import { SESSION_COOKIE_NAME } from "../../_lib/auth";
+
 const defaultPayload = {
   city: "Frankfurt",
   countryCode: "DE",
@@ -8,6 +12,7 @@ const defaultPayload = {
 
 export async function GET(request: Request) {
   const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:4000";
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const url = new URL(request.url);
 
   const payload = {
@@ -21,6 +26,7 @@ export async function GET(request: Request) {
   const response = await fetch(`${apiBaseUrl}/vpn/installers/script`, {
     body: JSON.stringify(payload),
     headers: {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
       "content-type": "application/json",
     },
     method: "POST",

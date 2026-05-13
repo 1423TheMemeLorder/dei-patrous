@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
 import { logActivityEvent } from "../activity/log-event.js";
+import { AuthError, requireRole } from "../auth/session.js";
 import { expireInvoice, invalidateInvoice, provisionClientAccessFromInvoice, reconcileExpiredClientAccess, serializeInvoice } from "./lifecycle.js";
 import { prisma } from "../../lib/prisma.js";
 
@@ -26,7 +27,15 @@ const btcpayWebhookSchema = z
   .passthrough();
 
 export const registerBillingRoutes: FastifyPluginAsync = async (app) => {
-  app.get("/invoices", async () => {
+  app.get("/invoices", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     await reconcileExpiredClientAccess(prisma);
 
     const invoices = await prisma.invoice.findMany({
@@ -37,17 +46,35 @@ export const registerBillingRoutes: FastifyPluginAsync = async (app) => {
     };
   });
 
-  app.get("/providers", async () => ({
-    providers: [
-      {
-        name: "BTCPay Server",
-        enabled: false,
-        purpose: "Self-hosted Bitcoin invoice creation and webhook settlement",
-      },
-    ],
-  }));
+  app.get("/providers", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
+    return {
+      providers: [
+        {
+          name: "BTCPay Server",
+          enabled: false,
+          purpose: "Self-hosted Bitcoin invoice creation and webhook settlement",
+        },
+      ],
+    };
+  });
 
   app.post("/invoices/:invoiceId/actions", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
     const { invoiceId } = invoiceParamsSchema.parse(request.params);
     const payload = invoiceActionSchema.parse(request.body);
     const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
