@@ -132,7 +132,8 @@ async function saveNodeCredentials(credentials: NodeCredentials) {
 
 function collectHeartbeatSnapshot(): HeartbeatSnapshot {
   const cpuCount = Math.max(1, cpus().length);
-  const cpuLoadPct = round(Math.min(100, (loadavg()[0] / cpuCount) * 100));
+  const oneMinuteLoad = loadavg()[0] ?? 0;
+  const cpuLoadPct = round(Math.min(100, (oneMinuteLoad / cpuCount) * 100));
   const memoryUsedPct = round((1 - freemem() / totalmem()) * 100);
 
   return {

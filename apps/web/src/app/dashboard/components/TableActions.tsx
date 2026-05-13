@@ -71,12 +71,14 @@ export function MutationActionButton({
   confirmMessage,
   endpoint,
   label,
+  showResponseMessage,
 }: {
   body: Record<string, string | number | boolean | null | undefined>;
   busyLabel?: string;
   confirmMessage?: string;
   endpoint: string;
   label: string;
+  showResponseMessage?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -100,6 +102,25 @@ export function MutationActionButton({
       if (!response.ok) {
         const payload = await response.text();
         throw new Error(payload || "Action failed.");
+      }
+
+      if (showResponseMessage) {
+        const contentType = response.headers.get("content-type") ?? "";
+
+        if (contentType.includes("application/json")) {
+          const payload = (await response.json().catch(() => null)) as
+            | { message?: string; previewUrl?: string }
+            | null;
+
+          if (payload?.message || payload?.previewUrl) {
+            window.alert([payload.message, payload.previewUrl].filter(Boolean).join("\n\n"));
+          }
+        } else {
+          const text = await response.text();
+          if (text) {
+            window.alert(text);
+          }
+        }
       }
 
       router.refresh();

@@ -1,10 +1,12 @@
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
+import { env } from "../../lib/env.js";
 import { logActivityEvent } from "../activity/log-event.js";
 import { AuthError, requireRole } from "../auth/session.js";
+import { createOpaqueToken, hashOpaqueToken, hashPassword } from "../auth/security.js";
 import { issueClientDevice, listClientDevices, revokeClientDevice, syncClientDeviceEntitlements, getPlanDeviceLimit } from "./device-service.js";
-import { nextGraceAccessDate, reconcileExpiredClientAccess } from "../billing/lifecycle.js";
+import { nextGraceAccessDate, reconcileExpiredClientAccess, serializeInvoice } from "../billing/lifecycle.js";
 import { prisma } from "../../lib/prisma.js";
 
 const clientParamsSchema = z.object({
@@ -12,7 +14,7 @@ const clientParamsSchema = z.object({
 });
 
 const clientActionSchema = z.object({
-  action: z.enum(["suspend", "reactivate", "set-plan"]),
+  action: z.enum(["send-reset-email", "suspend", "reactivate", "set-plan"]),
   plan: z.enum(["free", "pro", "enterprise"]).optional(),
 });
 
@@ -28,6 +30,32 @@ const meDeviceParamsSchema = z.object({
 const meDeviceActionSchema = z.object({
   action: z.enum(["revoke"]),
 });
+
+function serializeActivityEvent(event: {
+  clientEmail: string | null;
+  createdAt: Date;
+  id: string;
+  message: string;
+  nodeLabel: string | null;
+  severity: string;
+  sourceIp: string | null;
+  type: string;
+}) {
+  return {
+    clientEmail: event.clientEmail,
+    createdAt: event.createdAt.toISOString(),
+    id: event.id,
+    message: event.message,
+    nodeLabel: event.nodeLabel,
+    severity: event.severity,
+    sourceIp: event.sourceIp,
+    type: event.type,
+  };
+}
+
+function addHours(date: Date, hours: number) {
+  return new Date(date.getTime() + hours * 3_600_000);
+}
 
 export const registerClientRoutes: FastifyPluginAsync = async (app) => {
   app.get("/", async (request, reply) => {
@@ -47,7 +75,7 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
     return { clients };
   });
 
-  app.post("/:clientId/actions", async (request, reply) => {
+  app.get("/:clientId/overview", async (request, reply) => {
     try {
       await requireRole(request, "admin");
     } catch (error) {
@@ -56,79 +84,262 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
       return { error: authError.message };
     }
 
-    const { clientId } = clientParamsSchema.parse(request.params);
-    const payload = clientActionSchema.parse(request.body);
+    await reconcileExpiredClientAccess(prisma);
 
-    const client = await prisma.client.findUnique({ where: { id: clientId } });
+    const { clientId } = clientParamsSchema.parse(request.params);
+    const client = await prisma.client.findUnique({
+      where: { id: clientId },
+      include: {
+        account: {
+          select: {
+            email: true,
+            lastSignedInAt: true,
+          },
+        },
+      },
+    });
 
     if (!client) {
       reply.code(404);
       return { error: "Client not found." };
     }
 
-    const updated = await prisma.$transaction(async (tx) => {
-      if (payload.action === "suspend") {
-        const suspended = await tx.client.update({
-          where: { id: client.id },
-          data: { status: "suspended" },
-        });
-        await syncClientDeviceEntitlements(tx, client.id, false);
+    const [transactions, recentEvents, devices, latestReset] = await Promise.all([
+      prisma.invoice.findMany({
+        where: { clientEmail: client.email },
+        orderBy: { createdAt: "desc" },
+        take: 12,
+      }),
+      prisma.activityEvent.findMany({
+        where: { clientEmail: client.email },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+      listClientDevices(prisma, client.id),
+      prisma.passwordResetRequest.findFirst({
+        where: {
+          account: {
+            clientId: client.id,
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
 
-        await logActivityEvent(tx, {
-          clientEmail: suspended.email,
-          message: `Client ${suspended.email} was suspended by an operator`,
-          severity: "warn",
-          type: "admin",
-        });
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 86_400_000);
+    const lastThirtyDays = recentEvents.filter((event) => event.createdAt >= thirtyDaysAgo);
+    const settledRevenue = transactions
+      .filter((invoice) => invoice.status === "settled")
+      .reduce((total, invoice) => total + invoice.amountUsd, 0);
+    const pendingRevenue = transactions
+      .filter((invoice) => invoice.status === "pending")
+      .reduce((total, invoice) => total + invoice.amountUsd, 0);
+    const activeDevices = devices.filter((device) => device.status === "active").length;
+    const connectionEvents = lastThirtyDays.filter((event) => event.type === "connection").length;
+    const disconnectEvents = lastThirtyDays.filter((event) => event.type === "disconnect").length;
+    const adminEvents = lastThirtyDays.filter((event) => event.type === "admin").length;
+    const exitRegions = Array.from(
+      new Set(
+        devices
+          .map((device) => (device.node ? `${device.node.countryCode}-${device.node.city}` : null))
+          .filter((value): value is string => Boolean(value)),
+      ),
+    );
 
-        return suspended;
+    return {
+      client: {
+        accessEndsAt: client.accessEndsAt?.toISOString() ?? null,
+        devices: client.devices,
+        email: client.email,
+        id: client.id,
+        joinedAt: client.joinedAt.toISOString(),
+        lastInvoiceBtcpayId: client.lastInvoiceBtcpayId,
+        lastPaidAt: client.lastPaidAt?.toISOString() ?? null,
+        name: client.name,
+        plan: client.plan,
+        region: client.region,
+        status: client.status,
+      },
+      devices,
+      events: recentEvents.map(serializeActivityEvent),
+      passwordReset: latestReset
+        ? {
+            consumedAt: latestReset.consumedAt?.toISOString() ?? null,
+            createdAt: latestReset.createdAt.toISOString(),
+            expiresAt: latestReset.expiresAt.toISOString(),
+            requestedByEmail: latestReset.requestedByEmail,
+          }
+        : null,
+      session: {
+        adminEvents30d: adminEvents,
+        connectionEvents30d: connectionEvents,
+        disconnectEvents30d: disconnectEvents,
+        exitRegions,
+        lastActivityAt: recentEvents[0]?.createdAt.toISOString() ?? null,
+        lastSignedInAt: client.account?.lastSignedInAt?.toISOString() ?? null,
+        registeredAccountEmail: client.account?.email ?? null,
+      },
+      transactions: transactions.map(serializeInvoice),
+      commercial: {
+        pendingRevenueUsd: Number(pendingRevenue.toFixed(2)),
+        settledRevenueUsd: Number(settledRevenue.toFixed(2)),
+        totalTransactions: transactions.length,
+      },
+      traffic: {
+        activeDevices,
+        provisionedDevices: devices.length,
+        suspendedDevices: devices.filter((device) => device.status === "disabled").length,
+      },
+    };
+  });
+
+  app.post("/:clientId/actions", async (request, reply) => {
+    try {
+      const session = await requireRole(request, "admin");
+
+      await reconcileExpiredClientAccess(prisma);
+
+      const { clientId } = clientParamsSchema.parse(request.params);
+      const payload = clientActionSchema.parse(request.body);
+
+      const client = await prisma.client.findUnique({ where: { id: clientId } });
+
+      if (!client) {
+        reply.code(404);
+        return { error: "Client not found." };
       }
 
-      if (payload.action === "reactivate") {
-        const reactivated = await tx.client.update({
+      if (payload.action === "send-reset-email") {
+        const previewToken = createOpaqueToken(32);
+        const expiresAt = addHours(new Date(), 24);
+
+        await prisma.$transaction(async (tx) => {
+          let account = await tx.account.findUnique({ where: { email: client.email } });
+
+          if (!account) {
+            account = await tx.account.create({
+              data: {
+                clientId: client.id,
+                email: client.email,
+                name: client.name,
+                passwordHash: hashPassword(createOpaqueToken(18)),
+                role: "customer",
+              },
+            });
+          } else if (!account.clientId) {
+            account = await tx.account.update({
+              where: { id: account.id },
+              data: {
+                clientId: client.id,
+                role: "customer",
+              },
+            });
+          }
+
+          await tx.passwordResetRequest.deleteMany({
+            where: {
+              accountId: account.id,
+              consumedAt: null,
+            },
+          });
+
+          await tx.passwordResetRequest.create({
+            data: {
+              accountId: account.id,
+              expiresAt,
+              requestedByEmail: session.account.email,
+              tokenHash: hashOpaqueToken(previewToken),
+            },
+          });
+
+          await logActivityEvent(tx, {
+            clientEmail: client.email,
+            message: `Password reset email queued for ${client.email}`,
+            severity: "info",
+            sourceIp: request.ip,
+            type: "admin",
+          });
+        });
+
+        return {
+          message: `Password reset email queued for ${client.email}.`,
+          previewUrl: `${env.APP_ORIGIN}/sign-in?reset=${previewToken}`,
+        };
+      }
+
+      const updated = await prisma.$transaction(async (tx) => {
+        if (payload.action === "suspend") {
+          const suspended = await tx.client.update({
+            where: { id: client.id },
+            data: { status: "suspended" },
+          });
+          await syncClientDeviceEntitlements(tx, client.id, false);
+
+          await logActivityEvent(tx, {
+            clientEmail: suspended.email,
+            message: `Client ${suspended.email} was suspended by an operator`,
+            severity: "warn",
+            type: "admin",
+          });
+
+          return suspended;
+        }
+
+        if (payload.action === "reactivate") {
+          const reactivated = await tx.client.update({
+            where: { id: client.id },
+            data: {
+              accessEndsAt: nextGraceAccessDate(client.plan, client.accessEndsAt),
+              status: "active",
+            },
+          });
+          await syncClientDeviceEntitlements(tx, client.id, true);
+
+          await logActivityEvent(tx, {
+            clientEmail: reactivated.email,
+            message: `Client ${reactivated.email} was reactivated by an operator`,
+            severity: "info",
+            type: "admin",
+          });
+
+          return reactivated;
+        }
+
+        if (!payload.plan) {
+          throw new Error("Plan is required for set-plan actions.");
+        }
+
+        const updatedClient = await tx.client.update({
           where: { id: client.id },
           data: {
-            accessEndsAt: nextGraceAccessDate(client.plan, client.accessEndsAt),
-            status: "active",
+            accessEndsAt: payload.plan === "free" ? null : nextGraceAccessDate(payload.plan, client.accessEndsAt),
+            plan: payload.plan,
+            status: payload.plan === "free" ? "active" : client.status,
           },
         });
-        await syncClientDeviceEntitlements(tx, client.id, true);
+        await syncClientDeviceEntitlements(tx, client.id, payload.plan !== "free" ? client.status === "active" : true);
 
         await logActivityEvent(tx, {
-          clientEmail: reactivated.email,
-          message: `Client ${reactivated.email} was reactivated by an operator`,
+          clientEmail: updatedClient.email,
+          message: `Client ${updatedClient.email} moved to the ${payload.plan} plan`,
           severity: "info",
           type: "admin",
         });
 
-        return reactivated;
-      }
-
-      if (!payload.plan) {
-        throw new Error("Plan is required for set-plan actions.");
-      }
-
-      const updatedClient = await tx.client.update({
-        where: { id: client.id },
-        data: {
-          accessEndsAt: payload.plan === "free" ? null : nextGraceAccessDate(payload.plan, client.accessEndsAt),
-          plan: payload.plan,
-          status: payload.plan === "free" ? "active" : client.status,
-        },
-      });
-      await syncClientDeviceEntitlements(tx, client.id, payload.plan !== "free" ? client.status === "active" : true);
-
-      await logActivityEvent(tx, {
-        clientEmail: updatedClient.email,
-        message: `Client ${updatedClient.email} moved to the ${payload.plan} plan`,
-        severity: "info",
-        type: "admin",
+        return updatedClient;
       });
 
-      return updatedClient;
-    });
+      return { client: updated };
+    } catch (error) {
+      const authError = error as AuthError;
+      if (authError?.statusCode) {
+        reply.code(authError.statusCode);
+        return { error: authError.message };
+      }
 
-    return { client: updated };
+      reply.code(400);
+      return { error: error instanceof Error ? error.message : "Client action failed." };
+    }
   });
 
   app.get("/me", async (request, reply) => {

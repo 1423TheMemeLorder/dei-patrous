@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
-import { ActionExternalLink, ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
+import { ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
 
 type Client = {
   accessEndsAt: string | null;
@@ -225,14 +225,22 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                         </td>
                         <td className="tbl-actions-col">
                           <TableActions>
+                            <ActionLink href={`/dashboard/clients/${c.id}`} label="View" />
+                            <ActionLink href={`/dashboard/clients/${c.id}#traffic`} label="Traffic" />
+                            <ActionLink href={`/dashboard/billing?search=${encodeURIComponent(c.email)}`} label="Txns" />
+                            <MutationActionButton
+                              body={{ action: "send-reset-email" }}
+                              busyLabel="Sending…"
+                              endpoint={`/api/admin/clients/${c.id}`}
+                              label="Reset email"
+                              showResponseMessage
+                            />
                             <MutationActionButton
                               body={{ action: c.status === "active" ? "suspend" : "reactivate" }}
                               busyLabel="Saving…"
                               endpoint={`/api/admin/clients/${c.id}`}
                               label={c.status === "active" ? "Suspend" : "Activate"}
                             />
-                            <ActionLink href={`/dashboard/billing?search=${encodeURIComponent(c.email)}`} label="Billing" />
-                            <ActionExternalLink href={`mailto:${c.email}`} label="Email" />
                           </TableActions>
                         </td>
                       </tr>

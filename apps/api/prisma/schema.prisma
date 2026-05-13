@@ -93,9 +93,25 @@ model Account {
   updatedAt    DateTime      @updatedAt
   client       Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
   devices      ClientDevice[]
+  passwordResetRequests PasswordResetRequest[]
   sessions     AuthSession[]
 
   @@index([role])
+}
+
+model PasswordResetRequest {
+  id                 String   @id @default(cuid())
+  accountId          String
+  tokenHash          String   @unique
+  expiresAt          DateTime
+  consumedAt         DateTime?
+  requestedByEmail   String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  account            Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([expiresAt])
 }
 
 model AuthSession {

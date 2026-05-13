@@ -5,11 +5,16 @@ import { prisma } from "../../lib/prisma.js";
 import { logActivityEvent } from "../activity/log-event.js";
 import { reconcileExpiredClientAccess } from "../billing/lifecycle.js";
 import { createSession, destroySession, getSessionFromRequest, serializeSession } from "./session.js";
-import { verifyPassword } from "./security.js";
+import { hashOpaqueToken, hashPassword, verifyPassword } from "./security.js";
 
 const signInSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
+});
+
+const consumePasswordResetSchema = z.object({
+  password: z.string().min(8),
+  token: z.string().min(24),
 });
 
 export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
@@ -68,6 +73,51 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
       session: serializeSession(session),
       token: created.token,
     };
+  });
+
+  app.post("/password-reset/consume", async (request, reply) => {
+    const payload = consumePasswordResetSchema.parse(request.body);
+    const resetRequest = await prisma.passwordResetRequest.findUnique({
+      where: { tokenHash: hashOpaqueToken(payload.token) },
+      include: {
+        account: {
+          include: {
+            client: true,
+          },
+        },
+      },
+    });
+
+    if (!resetRequest || resetRequest.consumedAt || resetRequest.expiresAt.getTime() <= Date.now()) {
+      reply.code(400);
+      return { error: "This password reset link is invalid or expired." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.account.update({
+        where: { id: resetRequest.accountId },
+        data: { passwordHash: hashPassword(payload.password) },
+      });
+
+      await tx.passwordResetRequest.update({
+        where: { id: resetRequest.id },
+        data: { consumedAt: new Date() },
+      });
+
+      await tx.authSession.deleteMany({
+        where: { accountId: resetRequest.accountId },
+      });
+
+      await logActivityEvent(tx, {
+        clientEmail: resetRequest.account.client?.email ?? null,
+        message: `${resetRequest.account.email} completed a password reset`,
+        severity: "info",
+        sourceIp: request.ip,
+        type: "auth",
+      });
+    });
+
+    return { ok: true, message: "Password updated. You can sign in with the new password now." };
   });
 
   app.post("/sign-out", async (request) => {
