@@ -1,6 +1,8 @@
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
+import { logActivityEvent } from "../activity/log-event.js";
+import { prisma } from "../../lib/prisma.js";
 import { env } from "../../lib/env.js";
 import { buildInstallerScript } from "./install-script.js";
 import { readNodeAgentBundle } from "./node-agent-bundle.js";
@@ -36,9 +38,24 @@ const agentRegisterSchema = z.object({
 const heartbeatSchema = z.object({
   availableSlots: z.coerce.number().int().nonnegative(),
   connectedClients: z.coerce.number().int().nonnegative(),
+  cpuLoadPct: z.coerce.number().min(0).max(100).optional(),
+  handshakeAgeSeconds: z.coerce.number().int().nonnegative().optional(),
+  latencyMs: z.coerce.number().int().nonnegative().optional(),
+  memoryUsedPct: z.coerce.number().min(0).max(100).optional(),
   nodeId: z.string().min(1),
   nodeToken: z.string().min(20),
+  packetLossPct: z.coerce.number().min(0).max(100).optional(),
   publicIp: z.string().ip().optional(),
+  rxMbps: z.coerce.number().nonnegative().optional(),
+  txMbps: z.coerce.number().nonnegative().optional(),
+});
+
+const nodeActionParamsSchema = z.object({
+  nodeId: z.string().min(1),
+});
+
+const nodeActionSchema = z.object({
+  action: z.enum(["activate", "maintenance", "drain", "disable"]),
 });
 
 const installerRequestSchema = z.object({
@@ -51,6 +68,46 @@ const installerRequestSchema = z.object({
 
 export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
   app.get("/nodes", async () => ({ nodes: await listNodes() }));
+
+  app.post("/nodes/:nodeId/actions", async (request, reply) => {
+    const { nodeId } = nodeActionParamsSchema.parse(request.params);
+    const payload = nodeActionSchema.parse(request.body);
+
+    const existingNode = await prisma.vpnNode.findUnique({ where: { id: nodeId } });
+
+    if (!existingNode) {
+      reply.code(404);
+      return { error: "Node not found." };
+    }
+
+    const adminState =
+      payload.action === "activate"
+        ? "active"
+        : payload.action === "maintenance"
+          ? "maintenance"
+          : payload.action === "drain"
+            ? "draining"
+            : "disabled";
+
+    const updatedNode = await prisma.$transaction(async (tx) => {
+      const updated = await tx.vpnNode.update({
+        where: { id: existingNode.id },
+        data: { adminState },
+      });
+
+      await logActivityEvent(tx, {
+        message: `Node ${updated.hostname} moved to ${adminState}`,
+        nodeLabel: `${updated.countryCode.toLowerCase()}-${updated.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+        severity: adminState === "disabled" ? "warn" : "info",
+        sourceIp: updated.publicIp,
+        type: "admin",
+      });
+
+      return updated;
+    });
+
+    return { node: updatedNode };
+  });
 
   app.get("/enrollment-tokens", async () => ({ tokens: await listEnrollmentTokens() }));
 
@@ -139,8 +196,15 @@ export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
         : {
             availableSlots: payload.availableSlots,
             connectedClients: payload.connectedClients,
+            cpuLoadPct: payload.cpuLoadPct,
+            handshakeAgeSeconds: payload.handshakeAgeSeconds,
+            latencyMs: payload.latencyMs,
+            memoryUsedPct: payload.memoryUsedPct,
             nodeId: payload.nodeId,
             nodeToken: payload.nodeToken,
+            packetLossPct: payload.packetLossPct,
+            rxMbps: payload.rxMbps,
+            txMbps: payload.txMbps,
           };
 
       return {

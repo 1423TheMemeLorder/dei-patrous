@@ -3,10 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
-import { ActionExternalLink, ActionLink, TableActions } from "../components/TableActions";
+import { ActionExternalLink, ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
 
 type Client = {
+  accessEndsAt: string | null;
   id: string;
+  lastInvoiceBtcpayId: string | null;
+  lastPaidAt: string | null;
   name: string;
   email: string;
   plan: string;
@@ -46,6 +49,10 @@ function statusBadge(status: string) {
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatOptionalDate(iso: string | null) {
+  return iso ? formatDate(iso) : "—";
 }
 
 export default function ClientsView({ clients }: { clients: Client[] }) {
@@ -182,7 +189,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                     <th>Status</th>
                     <th className="col-md">Region</th>
                     <th className="col-lg">Devices</th>
-                    <th className="col-md">Joined</th>
+                    <th className="col-md">Access</th>
                     <th className="tbl-actions-col">Actions</th>
                   </tr>
                 </thead>
@@ -210,10 +217,20 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                           </div>
                         </td>
                         <td className="col-lg">{c.devices}</td>
-                        <td className="col-md"><span className="d-ago">{formatDate(c.joinedAt)}</span></td>
+                        <td className="col-md">
+                          <div>
+                            <div className="d-ago">{formatOptionalDate(c.accessEndsAt)}</div>
+                            <div className="d-country">paid {formatOptionalDate(c.lastPaidAt)}</div>
+                          </div>
+                        </td>
                         <td className="tbl-actions-col">
                           <TableActions>
-                            <ActionLink href={`/dashboard/activity?search=${encodeURIComponent(c.email)}`} label="Activity" />
+                            <MutationActionButton
+                              body={{ action: c.status === "active" ? "suspend" : "reactivate" }}
+                              busyLabel="Saving…"
+                              endpoint={`/api/admin/clients/${c.id}`}
+                              label={c.status === "active" ? "Suspend" : "Activate"}
+                            />
                             <ActionLink href={`/dashboard/billing?search=${encodeURIComponent(c.email)}`} label="Billing" />
                             <ActionExternalLink href={`mailto:${c.email}`} label="Email" />
                           </TableActions>

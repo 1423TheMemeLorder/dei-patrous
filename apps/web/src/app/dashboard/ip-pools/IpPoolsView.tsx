@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
-import { ActionLink, CopyActionButton, TableActions } from "../components/TableActions";
+import { ActionLink, CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
 
 type IpPool = {
   id: string;
@@ -202,8 +202,13 @@ export default function IpPoolsView({ pools }: { pools: IpPool[] }) {
                       <td><IpBar assigned={p.assignedIps} total={p.totalIps} /></td>
                       <td className="tbl-actions-col">
                         <TableActions>
+                          <MutationActionButton
+                            body={{ action: p.status === "active" ? "reserve" : "activate" }}
+                            busyLabel="Saving…"
+                            endpoint={`/api/admin/ip-pools/${p.id}`}
+                            label={p.status === "active" ? "Reserve" : "Activate"}
+                          />
                           <ActionLink href={`/dashboard/vpn-nodes?search=${encodeURIComponent(p.region)}`} label="Nodes" />
-                          <ActionLink href={`/dashboard/clients?search=${encodeURIComponent(p.region)}`} label="Clients" />
                           <CopyActionButton value={p.cidr} label="CIDR" />
                         </TableActions>
                       </td>

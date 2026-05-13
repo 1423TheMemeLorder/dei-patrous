@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export function TableActions({ children }: { children: React.ReactNode }) {
@@ -60,6 +61,58 @@ export function CopyActionButton({ value, label, copiedLabel }: { value: string;
       type="button"
     >
       {copied ? copiedLabel ?? "Copied" : label}
+    </button>
+  );
+}
+
+export function MutationActionButton({
+  body,
+  busyLabel,
+  confirmMessage,
+  endpoint,
+  label,
+}: {
+  body: Record<string, string | number | boolean | null | undefined>;
+  busyLabel?: string;
+  confirmMessage?: string;
+  endpoint: string;
+  label: string;
+}) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+
+  async function handleMutation() {
+    if (confirmMessage && !window.confirm(confirmMessage)) {
+      return;
+    }
+
+    setPending(true);
+
+    try {
+      const response = await fetch(endpoint, {
+        body: JSON.stringify(body),
+        headers: {
+          "content-type": "application/json",
+        },
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        const payload = await response.text();
+        throw new Error(payload || "Action failed.");
+      }
+
+      router.refresh();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Action failed.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <button className="tbl-act-btn" disabled={pending} onClick={handleMutation} type="button">
+      {pending ? busyLabel ?? "Working…" : label}
     </button>
   );
 }

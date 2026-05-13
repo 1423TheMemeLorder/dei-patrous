@@ -3,7 +3,10 @@ import ClientsView from "./ClientsView";
 export const dynamic = "force-dynamic";
 
 type Client = {
+  accessEndsAt: string | null;
   id: string;
+  lastInvoiceBtcpayId: string | null;
+  lastPaidAt: string | null;
   name: string;
   email: string;
   plan: string;

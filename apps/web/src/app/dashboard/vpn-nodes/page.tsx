@@ -4,15 +4,24 @@ export const dynamic = "force-dynamic";
 
 type VpnNode = {
   agentVersion: string;
+  adminState: string;
   availableSlots: number;
   city: string;
   connectedClients: number;
   countryCode: string;
   countryName: string;
+  cpuLoadPct: number | null;
+  handshakeAgeSeconds: number | null;
+  hostname: string;
   id: string;
   lastSeenAt: string;
+  latencyMs: number | null;
+  memoryUsedPct: number | null;
+  packetLossPct: number | null;
   publicIp: string;
+  rxMbps: number | null;
   status: "online" | "stale";
+  txMbps: number | null;
 };
 
 async function getVpnNodes(): Promise<VpnNode[]> {

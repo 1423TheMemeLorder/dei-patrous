@@ -33,8 +33,16 @@ model VpnNode {
   publicIp         String
   engine           String
   agentVersion     String
+  adminState       String   @default("active")
   availableSlots   Int      @default(0)
   connectedClients Int      @default(0)
+  cpuLoadPct       Float?
+  memoryUsedPct    Float?
+  rxMbps           Float?
+  txMbps           Float?
+  latencyMs        Int?
+  packetLossPct    Float?
+  handshakeAgeSeconds Int?
   enrolledAt       DateTime @default(now())
   lastSeenAt       DateTime @default(now())
   nodeTokenHash    String
@@ -45,6 +53,7 @@ model VpnNode {
   @@index([countryCode, city])
   @@index([lastSeenAt])
   @@index([machineFingerprint])
+  @@index([adminState])
 }
 
 model Client {
@@ -55,12 +64,16 @@ model Client {
   status    String
   region    String
   devices   Int      @default(0)
+  accessEndsAt DateTime?
+  lastPaidAt DateTime?
+  lastInvoiceBtcpayId String?
   joinedAt  DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([plan])
   @@index([status])
+  @@index([accessEndsAt])
 }
 
 model ActivityEvent {
@@ -106,6 +119,7 @@ model Invoice {
   status         String
   confirmations  Int      @default(0)
   settledAt      DateTime?
+  provisionedAt  DateTime?
   expiresAt      DateTime
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

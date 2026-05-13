@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
-import { hostname } from "node:os";
+import { cpus, freemem, hostname, loadavg, totalmem } from "node:os";
 import { dirname } from "node:path";
 import { setInterval } from "node:timers";
 
@@ -9,6 +9,7 @@ import { z } from "zod";
 const envSchema = z.object({
   AGENT_AVAILABLE_SLOTS: z.coerce.number().int().nonnegative().default(200),
   AGENT_CITY: z.string().min(2),
+  AGENT_CONNECTED_CLIENTS: z.coerce.number().int().nonnegative().default(0),
   AGENT_CREDENTIALS_FILE: z.string().default("/var/lib/dei-patrous-node-agent/credentials.json"),
   AGENT_COUNTRY_CODE: z.string().trim().toUpperCase().length(2),
   AGENT_COUNTRY_NAME: z.string().min(2),
@@ -20,6 +21,11 @@ const envSchema = z.object({
   AGENT_MACHINE_SECRET_FILE: z.string().default("/var/lib/dei-patrous-node-agent/machine-secret"),
   AGENT_PUBLIC_IP: z.string().ip(),
   AGENT_STATE_DIR: z.string().default("/var/lib/dei-patrous-node-agent"),
+  AGENT_TELEMETRY_HANDSHAKE_AGE_SECONDS: z.coerce.number().int().nonnegative().optional(),
+  AGENT_TELEMETRY_LATENCY_MS: z.coerce.number().int().nonnegative().optional(),
+  AGENT_TELEMETRY_PACKET_LOSS_PCT: z.coerce.number().min(0).max(100).optional(),
+  AGENT_TELEMETRY_RX_MBPS: z.coerce.number().nonnegative().optional(),
+  AGENT_TELEMETRY_TX_MBPS: z.coerce.number().nonnegative().optional(),
   CONTROL_PLANE_URL: z.string().url(),
 });
 
@@ -41,7 +47,18 @@ type NodeCredentials = {
 type HeartbeatSnapshot = {
   availableSlots: number;
   connectedClients: number;
+  cpuLoadPct: number;
+  handshakeAgeSeconds?: number | undefined;
+  latencyMs?: number | undefined;
+  memoryUsedPct: number;
+  packetLossPct?: number | undefined;
+  rxMbps?: number | undefined;
+  txMbps?: number | undefined;
 };
+
+function round(value: number) {
+  return Number(value.toFixed(1));
+}
 
 async function postJson<TResponse>(path: string, body: Record<string, unknown>) {
   const response = await fetch(new URL(path, env.CONTROL_PLANE_URL), {
@@ -112,9 +129,20 @@ async function saveNodeCredentials(credentials: NodeCredentials) {
 }
 
 function collectHeartbeatSnapshot(): HeartbeatSnapshot {
+  const cpuCount = Math.max(1, cpus().length);
+  const cpuLoadPct = round(Math.min(100, (loadavg()[0] / cpuCount) * 100));
+  const memoryUsedPct = round((1 - freemem() / totalmem()) * 100);
+
   return {
     availableSlots: env.AGENT_AVAILABLE_SLOTS,
-    connectedClients: 0,
+    connectedClients: env.AGENT_CONNECTED_CLIENTS,
+    cpuLoadPct,
+    handshakeAgeSeconds: env.AGENT_TELEMETRY_HANDSHAKE_AGE_SECONDS,
+    latencyMs: env.AGENT_TELEMETRY_LATENCY_MS,
+    memoryUsedPct,
+    packetLossPct: env.AGENT_TELEMETRY_PACKET_LOSS_PCT,
+    rxMbps: env.AGENT_TELEMETRY_RX_MBPS,
+    txMbps: env.AGENT_TELEMETRY_TX_MBPS,
   };
 }
 

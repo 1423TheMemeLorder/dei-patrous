@@ -18,19 +18,27 @@ type EnrollmentTokenRecord = {
 
 type NodeRecord = {
   agentVersion: string;
+  adminState: string;
   availableSlots: number;
   city: string;
   connectedClients: number;
   countryCode: string;
   countryName: string;
+  cpuLoadPct: number | null;
   enrolledAt: string;
   engine: "wireguard";
   hostname: string;
   id: string;
+  handshakeAgeSeconds: number | null;
   lastSeenAt: string;
+  latencyMs: number | null;
+  memoryUsedPct: number | null;
   nodeTokenHash: string;
+  packetLossPct: number | null;
   publicIp: string;
+  rxMbps: number | null;
   status: "online" | "stale";
+  txMbps: number | null;
 };
 
 type IssueEnrollmentTokenInput = {
@@ -57,9 +65,16 @@ type RegisterNodeInput = {
 type HeartbeatInput = {
   availableSlots: number;
   connectedClients: number;
+  cpuLoadPct?: number | undefined;
+  handshakeAgeSeconds?: number | undefined;
+  latencyMs?: number | undefined;
+  memoryUsedPct?: number | undefined;
   nodeId: string;
   nodeToken: string;
+  packetLossPct?: number | undefined;
   publicIp?: string | undefined;
+  rxMbps?: number | undefined;
+  txMbps?: number | undefined;
 };
 
 const staleAfterMs = env.NODE_STALE_AFTER_SECONDS * 1000;
@@ -88,34 +103,50 @@ function redactToken(token: string) {
 }
 
 function toNodeRecord(node: {
+  adminState: string;
   agentVersion: string;
   availableSlots: number;
   city: string;
   connectedClients: number;
   countryCode: string;
   countryName: string;
+  cpuLoadPct: number | null;
   enrolledAt: Date;
   engine: string;
   hostname: string;
   id: string;
+  handshakeAgeSeconds: number | null;
   lastSeenAt: Date;
+  latencyMs: number | null;
+  memoryUsedPct: number | null;
+  packetLossPct: number | null;
   publicIp: string;
+  rxMbps: number | null;
+  txMbps: number | null;
 }): NodeRecord {
   return {
     agentVersion: node.agentVersion,
+    adminState: node.adminState,
     availableSlots: node.availableSlots,
     city: node.city,
     connectedClients: node.connectedClients,
     countryCode: node.countryCode,
     countryName: node.countryName,
+    cpuLoadPct: node.cpuLoadPct,
     enrolledAt: node.enrolledAt.toISOString(),
     engine: node.engine as "wireguard",
     hostname: node.hostname,
     id: node.id,
+    handshakeAgeSeconds: node.handshakeAgeSeconds,
     lastSeenAt: node.lastSeenAt.toISOString(),
+    latencyMs: node.latencyMs,
+    memoryUsedPct: node.memoryUsedPct,
     nodeTokenHash: "",
+    packetLossPct: node.packetLossPct,
     publicIp: node.publicIp,
+    rxMbps: node.rxMbps,
     status: Date.now() - node.lastSeenAt.getTime() > staleAfterMs ? "stale" : "online",
+    txMbps: node.txMbps,
   };
 }
 
@@ -129,18 +160,26 @@ export async function listNodes() {
 
     return {
       agentVersion: mapped.agentVersion,
+      adminState: mapped.adminState,
       availableSlots: mapped.availableSlots,
       city: mapped.city,
       connectedClients: mapped.connectedClients,
       countryCode: mapped.countryCode,
       countryName: mapped.countryName,
+      cpuLoadPct: mapped.cpuLoadPct,
       enrolledAt: mapped.enrolledAt,
       engine: mapped.engine,
       hostname: mapped.hostname,
       id: mapped.id,
+      handshakeAgeSeconds: mapped.handshakeAgeSeconds,
       lastSeenAt: mapped.lastSeenAt,
+      latencyMs: mapped.latencyMs,
+      memoryUsedPct: mapped.memoryUsedPct,
+      packetLossPct: mapped.packetLossPct,
       publicIp: mapped.publicIp,
+      rxMbps: mapped.rxMbps,
       status: mapped.status,
+      txMbps: mapped.txMbps,
     };
   });
 }
@@ -240,19 +279,27 @@ export async function registerNode(input: RegisterNodeInput) {
 
     return {
       agentVersion: mapped.agentVersion,
+      adminState: mapped.adminState,
       availableSlots: mapped.availableSlots,
       city: mapped.city,
       connectedClients: mapped.connectedClients,
       countryCode: mapped.countryCode,
       countryName: mapped.countryName,
+      cpuLoadPct: mapped.cpuLoadPct,
       enrolledAt: mapped.enrolledAt,
       engine: mapped.engine,
       hostname: mapped.hostname,
       id: mapped.id,
+      handshakeAgeSeconds: mapped.handshakeAgeSeconds,
       lastSeenAt: mapped.lastSeenAt,
       nodeToken,
+      latencyMs: mapped.latencyMs,
+      memoryUsedPct: mapped.memoryUsedPct,
+      packetLossPct: mapped.packetLossPct,
       publicIp: mapped.publicIp,
+      rxMbps: mapped.rxMbps,
       status: mapped.status,
+      txMbps: mapped.txMbps,
     };
   });
 }
@@ -275,25 +322,40 @@ export async function heartbeatNode(input: HeartbeatInput) {
     data: {
       availableSlots: input.availableSlots,
       connectedClients: input.connectedClients,
+      ...(input.cpuLoadPct !== undefined ? { cpuLoadPct: input.cpuLoadPct } : {}),
+      ...(input.handshakeAgeSeconds !== undefined ? { handshakeAgeSeconds: input.handshakeAgeSeconds } : {}),
       lastSeenAt: new Date(),
+      ...(input.latencyMs !== undefined ? { latencyMs: input.latencyMs } : {}),
+      ...(input.memoryUsedPct !== undefined ? { memoryUsedPct: input.memoryUsedPct } : {}),
+      ...(input.packetLossPct !== undefined ? { packetLossPct: input.packetLossPct } : {}),
       publicIp: input.publicIp ?? node.publicIp,
+      ...(input.rxMbps !== undefined ? { rxMbps: input.rxMbps } : {}),
+      ...(input.txMbps !== undefined ? { txMbps: input.txMbps } : {}),
     },
   });
   const mapped = toNodeRecord(updatedNode);
 
   return {
     agentVersion: mapped.agentVersion,
+    adminState: mapped.adminState,
     availableSlots: mapped.availableSlots,
     city: mapped.city,
     connectedClients: mapped.connectedClients,
     countryCode: mapped.countryCode,
     countryName: mapped.countryName,
+    cpuLoadPct: mapped.cpuLoadPct,
     enrolledAt: mapped.enrolledAt,
     engine: mapped.engine,
     hostname: mapped.hostname,
     id: mapped.id,
+    handshakeAgeSeconds: mapped.handshakeAgeSeconds,
     lastSeenAt: mapped.lastSeenAt,
+    latencyMs: mapped.latencyMs,
+    memoryUsedPct: mapped.memoryUsedPct,
+    packetLossPct: mapped.packetLossPct,
     publicIp: mapped.publicIp,
+    rxMbps: mapped.rxMbps,
     status: mapped.status,
+    txMbps: mapped.txMbps,
   };
 }

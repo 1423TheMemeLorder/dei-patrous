@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
-import { ActionExternalLink, ActionLink, CopyActionButton, TableActions } from "../components/TableActions";
+import { ActionExternalLink, ActionLink, CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
 
 type Invoice = {
   id: string;
@@ -242,9 +242,25 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
                       <td className="col-lg"><span className="d-ago">{formatDate(inv.createdAt)}</span></td>
                       <td className="tbl-actions-col">
                         <TableActions>
+                          {inv.status !== "settled" && (
+                            <MutationActionButton
+                              body={{ action: "settle", confirmations: 6 }}
+                              busyLabel="Settling…"
+                              endpoint={`/api/admin/invoices/${inv.id}`}
+                              label="Settle"
+                            />
+                          )}
+                          {inv.status !== "expired" && inv.status !== "settled" && (
+                            <MutationActionButton
+                              body={{ action: "expire" }}
+                              busyLabel="Expiring…"
+                              endpoint={`/api/admin/invoices/${inv.id}`}
+                              label="Expire"
+                            />
+                          )}
                           <ActionLink href={`/dashboard/clients?search=${encodeURIComponent(inv.clientEmail)}`} label="Client" />
                           <ActionExternalLink href={`mailto:${inv.clientEmail}`} label="Email" />
-                          <CopyActionButton value={inv.btcpayId} label="ID" />
+                          {inv.status === "settled" && <CopyActionButton value={inv.btcpayId} label="ID" />}
                         </TableActions>
                       </td>
                     </tr>

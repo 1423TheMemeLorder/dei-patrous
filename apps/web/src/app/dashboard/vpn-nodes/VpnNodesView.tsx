@@ -3,20 +3,28 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "../components/Pagination";
-import { ActionLink, CopyActionButton, TableActions } from "../components/TableActions";
+import { ActionLink, CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
 
 type VpnNode = {
   agentVersion: string;
+  adminState: string;
   availableSlots: number;
   city: string;
   connectedClients: number;
   countryCode: string;
   countryName: string;
+  cpuLoadPct: number | null;
+  handshakeAgeSeconds: number | null;
   hostname?: string;
   id: string;
   lastSeenAt: string;
+  latencyMs: number | null;
+  memoryUsedPct: number | null;
+  packetLossPct: number | null;
   publicIp: string;
+  rxMbps: number | null;
   status: "online" | "stale";
+  txMbps: number | null;
 };
 
 function flagEmoji(cc: string): string {
@@ -33,6 +41,14 @@ function timeAgo(iso: string): string {
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function pct(value: number | null) {
+  return value == null ? "—" : `${Math.round(value)}%`;
+}
+
+function mbps(value: number | null) {
+  return value == null ? "—" : `${value.toFixed(1)} Mbps`;
 }
 
 function SlotBar({ used, free }: { used: number; free: number }) {
@@ -266,6 +282,7 @@ export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
                     <th>Status</th>
                     <th className="col-lg">Clients</th>
                     <th>Capacity</th>
+                    <th className="col-xl">Health</th>
                     <th className="col-lg">Agent</th>
                     <th className="col-md">Last seen</th>
                     <th className="tbl-actions-col">Actions</th>
@@ -293,10 +310,29 @@ export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
                       </td>
                       <td className="col-lg">{node.connectedClients}</td>
                       <td><SlotBar used={node.connectedClients} free={node.availableSlots} /></td>
-                      <td className="col-lg"><span className="d-ver">v{node.agentVersion}</span></td>
+                      <td className="col-xl">
+                        <div>
+                          <div className="d-city">CPU {pct(node.cpuLoadPct)} · RAM {pct(node.memoryUsedPct)}</div>
+                          <div className="d-country">
+                            RTT {node.latencyMs == null ? "—" : `${node.latencyMs} ms`} · Loss {node.packetLossPct == null ? "—" : `${node.packetLossPct.toFixed(1)}%`} · {mbps(node.txMbps)} up
+                          </div>
+                        </div>
+                      </td>
+                      <td className="col-lg">
+                        <div>
+                          <div><span className="d-ver">v{node.agentVersion}</span></div>
+                          <div className="d-country">{node.adminState}</div>
+                        </div>
+                      </td>
                       <td className="col-md"><span className="d-ago">{timeAgo(node.lastSeenAt)}</span></td>
                       <td className="tbl-actions-col">
                         <TableActions>
+                          <MutationActionButton
+                            body={{ action: node.adminState === "active" ? "maintenance" : "activate" }}
+                            busyLabel="Saving…"
+                            endpoint={`/api/admin/nodes/${node.id}`}
+                            label={node.adminState === "active" ? "Maintain" : "Activate"}
+                          />
                           <ActionLink
                             href={`/dashboard/activity?search=${encodeURIComponent(node.hostname ?? node.publicIp)}`}
                             label="Activity"

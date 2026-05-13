@@ -7,6 +7,8 @@ const now = new Date();
 const minsAgo = (m: number) => new Date(now.getTime() - m * 60_000);
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
+const futureDays = (d: number) => new Date(now.getTime() + d * 86_400_000);
+const addDays = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000);
 
 function fakeHash(label: string) {
   return createHash("sha256").update(label).digest("hex");
@@ -26,10 +28,21 @@ async function main() {
   ];
 
   for (const n of nodes) {
+    const telemetry = {
+      adminState: n.id === "node_ca_tor_01" ? "maintenance" : n.id === "node_jp_tyo_01" ? "draining" : "active",
+      cpuLoadPct: Number(Math.min(96, 18 + n.connectedClients * 0.68).toFixed(1)),
+      handshakeAgeSeconds: n.id === "node_ca_tor_01" ? 420 : 24 + n.connectedClients,
+      latencyMs: n.id === "node_ca_tor_01" ? 184 : n.id === "node_jp_tyo_01" ? 86 : 18 + Math.round(n.connectedClients / 3),
+      memoryUsedPct: Number(Math.min(94, 26 + n.connectedClients * 0.54).toFixed(1)),
+      packetLossPct: n.id === "node_ca_tor_01" ? 1.8 : n.id === "node_jp_tyo_01" ? 0.6 : 0.1,
+      rxMbps: Number((5 + n.connectedClients * 0.42).toFixed(1)),
+      txMbps: Number((2.5 + n.connectedClients * 0.24).toFixed(1)),
+    };
+
     await prisma.vpnNode.upsert({
       where: { id: n.id },
-      update: { ...n, updatedAt: now },
-      create: { ...n, nodeTokenHash: fakeHash(n.id), enrolledAt: daysAgo(14), createdAt: daysAgo(14), updatedAt: now },
+      update: { ...n, ...telemetry, updatedAt: now },
+      create: { ...n, ...telemetry, nodeTokenHash: fakeHash(n.id), enrolledAt: daysAgo(14), createdAt: daysAgo(14), updatedAt: now },
     });
   }
   console.log(`Seeded ${nodes.length} VPN nodes`);
@@ -54,10 +67,15 @@ async function main() {
   ];
 
   for (const c of clients) {
+    const paidClient = c.plan !== "free";
+    const accessEndsAt =
+      !paidClient ? null : c.status === "active" ? futureDays(21) : c.status === "suspended" ? daysAgo(2) : null;
+    const lastPaidAt = paidClient && c.status === "active" ? daysAgo(9) : null;
+
     await prisma.client.upsert({
       where: { email: c.email },
-      update: { ...c, updatedAt: now },
-      create: { ...c, createdAt: c.joinedAt, updatedAt: now },
+      update: { ...c, accessEndsAt, lastInvoiceBtcpayId: null, lastPaidAt, updatedAt: now },
+      create: { ...c, accessEndsAt, createdAt: c.joinedAt, lastInvoiceBtcpayId: null, lastPaidAt, updatedAt: now },
     });
   }
   console.log(`Seeded ${clients.length} clients`);
@@ -149,9 +167,23 @@ async function main() {
   for (const inv of invoices) {
     await prisma.invoice.upsert({
       where: { btcpayId: inv.btcpayId },
-      update: { ...inv, updatedAt: now },
-      create: { ...inv, updatedAt: now },
+      update: { ...inv, provisionedAt: inv.status === "settled" ? inv.settledAt ?? now : null, updatedAt: now },
+      create: { ...inv, provisionedAt: inv.status === "settled" ? inv.settledAt ?? now : null, updatedAt: now },
     });
+
+    if (inv.status === "settled") {
+      await prisma.client.updateMany({
+        where: { email: inv.clientEmail },
+        data: {
+          accessEndsAt: addDays(inv.settledAt ?? now, 30),
+          lastInvoiceBtcpayId: inv.btcpayId,
+          lastPaidAt: inv.settledAt ?? now,
+          plan: inv.plan,
+          status: "active",
+          updatedAt: now,
+        },
+      });
+    }
   }
   console.log(`Seeded ${invoices.length} invoices`);
 }
