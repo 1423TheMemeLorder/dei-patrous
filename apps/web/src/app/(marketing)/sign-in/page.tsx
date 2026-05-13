@@ -20,18 +20,48 @@ export default async function SignInPage({
   }
 
   return (
-    <main className="sign-in-shell">
-      <section className="page-header panel">
-        <span className="eyebrow">Customer access</span>
-        <h1>{resetToken ? "Set a new password" : "Sign in"}</h1>
-        <p>
-          {resetToken
-            ? "This link lets a customer set a fresh password after an operator-triggered reset email."
-            : "Sign in now issues a real session and routes customers into the device portal while keeping operator access behind a separate admin role."}
-        </p>
-      </section>
+    <div className="signin-root">
+      <div className="signin-card">
+        {/* Header */}
+        <div className="signin-header">
+          <div className="signin-logo">
+            <div className="signin-logo-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5" />
+                <line x1="12" y1="2" x2="12" y2="22" />
+                <line x1="2" y1="8.5" x2="22" y2="8.5" />
+                <line x1="2" y1="15.5" x2="22" y2="15.5" />
+              </svg>
+            </div>
+            <span className="signin-logo-name">Dei Patrous</span>
+          </div>
 
-      {resetToken ? <ResetPasswordForm token={resetToken} /> : <SignInForm defaultRole={role} nextPath={nextPath} />}
-    </main>
+          <div className="signin-heading">
+            <h1>{resetToken ? "Set a new password" : "Welcome back"}</h1>
+            <p>
+              {resetToken
+                ? "Choose a new password for your account."
+                : "Sign in to access the control plane or customer portal."}
+            </p>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="signin-body">
+          {resetToken ? (
+            <ResetPasswordForm token={resetToken} />
+          ) : (
+            <SignInForm defaultRole={role} nextPath={nextPath} />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

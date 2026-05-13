@@ -188,7 +188,7 @@ export default function PortalView({
           <p className="note">No VPN configs have been issued yet.</p>
         ) : (
           <div className="dash-table-wrap">
-            <table className="table portal-table">
+            <table className="dash-table portal-table">
               <thead>
                 <tr>
                   <th>Device</th>
