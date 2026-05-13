@@ -100,95 +100,115 @@ export default function PortalView({
   }
 
   return (
-    <main className="dashboard-shell">
-      <section className="page-header panel portal-hero">
-        <span className="eyebrow">Customer portal</span>
-        <h1>{client.name}</h1>
-        <p>
-          Manage active VPN devices, download fresh WireGuard configs, and verify that your service access is still live.
-        </p>
-        <div className="portal-meta">
-          <span className="status">{client.status}</span>
-          <span className="status">{client.plan} plan</span>
-          <span className="status">{client.region}</span>
+    <main className="p-body">
+      {/* Header */}
+      <div className="p-header">
+        <span className="p-eyebrow">Customer portal</span>
+        <div className="p-header-top">
+          <div>
+            <h1>{client.name}</h1>
+            <p>Manage active VPN devices, download fresh WireGuard configs, and verify that your service access is still live.</p>
+          </div>
         </div>
-      </section>
+        <div className="p-header-badges">
+          <span className={`p-status ${client.status}`}>{client.status}</span>
+          <span className={`p-plan-badge ${client.plan}`}>{client.plan} plan</span>
+          <span className="p-status">{client.region}</span>
+        </div>
+      </div>
 
-      <section className="section-grid portal-grid">
-        <article className="card portal-section">
-          <div className="section-header">
+      {/* Stats + form row */}
+      <div className="p-grid">
+        {/* Left: service state */}
+        <div className="p-card">
+          <div className="p-card-head">
             <div>
               <h2>Service state</h2>
               <p>{client.email}</p>
             </div>
           </div>
-          <div className="inline-fields portal-inline">
-            <div className="metric">
-              <h2>Access</h2>
-              <strong>{client.status}</strong>
-              <p>Suspended accounts can sign in but cannot issue fresh VPN configs.</p>
+          <div className="p-stats">
+            <div className="p-stat">
+              <span className="p-stat-label">Access</span>
+              <span className="p-stat-value">{client.status}</span>
+              <span className="p-stat-note">Suspended accounts cannot issue fresh VPN configs.</span>
             </div>
-            <div className="metric">
-              <h2>Renews through</h2>
-              <strong>{client.accessEndsAt ? new Date(client.accessEndsAt).toLocaleDateString("en-GB") : "No expiry"}</strong>
-              <p>Current entitlement window for config issuance and peer export.</p>
+            <div className="p-stat">
+              <span className="p-stat-label">Renews through</span>
+              <span className="p-stat-value">{client.accessEndsAt ? new Date(client.accessEndsAt).toLocaleDateString("en-GB") : "No expiry"}</span>
+              <span className="p-stat-note">Current entitlement window for config issuance.</span>
             </div>
-            <div className="metric">
-              <h2>Provisioned devices</h2>
-              <strong>{devices.filter((device) => device.status !== "revoked").length}/{deviceLimit}</strong>
-              <p>Revoke old devices before you rotate or reissue if you hit your plan cap.</p>
+            <div className="p-stat">
+              <span className="p-stat-label">Provisioned</span>
+              <span className="p-stat-value">{devices.filter((device) => device.status !== "revoked").length}/{deviceLimit}</span>
+              <span className="p-stat-note">Revoke old devices before you hit your plan cap.</span>
             </div>
           </div>
-        </article>
+        </div>
 
-        <article className="card portal-section">
-          <div className="section-header">
+        {/* Right: issue form */}
+        <div className="p-card">
+          <div className="p-card-head">
             <div>
               <h2>Issue new device</h2>
               <p>Each download includes the private key once. Revoke and recreate to rotate.</p>
             </div>
           </div>
-          <div className="portal-device-form">
-            <div className="field">
-              <label htmlFor="device-name">Device name</label>
-              <input id="device-name" onChange={(event) => setName(event.target.value)} value={name} />
+          <div className="p-card-body">
+            <div className="p-form">
+              <div className="p-field">
+                <label htmlFor="device-name">Device name</label>
+                <input id="device-name" onChange={(event) => setName(event.target.value)} value={name} />
+              </div>
+              <div className="p-field">
+                <label htmlFor="device-platform">Platform</label>
+                <div className="p-select-wrap">
+                  <select
+                    id="device-platform"
+                    onChange={(event) => setPlatform(event.target.value)}
+                    value={platform}
+                  >
+                    <option value="macos">macOS</option>
+                    <option value="windows">Windows</option>
+                    <option value="ios">iOS</option>
+                    <option value="android">Android</option>
+                    <option value="linux">Linux</option>
+                    <option value="router">Router</option>
+                  </select>
+                </div>
+              </div>
+              {error ? <p className="p-note-error">{error}</p> : null}
+              <button className="p-btn primary" disabled={busy} onClick={issueDevice} type="button">
+                {busy ? "Issuing…" : "Issue and download config"}
+              </button>
             </div>
-            <div className="field">
-              <label htmlFor="device-platform">Platform</label>
-              <select
-                className="tbl-select"
-                id="device-platform"
-                onChange={(event) => setPlatform(event.target.value)}
-                value={platform}
-              >
-                <option value="macos">macOS</option>
-                <option value="windows">Windows</option>
-                <option value="ios">iOS</option>
-                <option value="android">Android</option>
-                <option value="linux">Linux</option>
-                <option value="router">Router</option>
-              </select>
-            </div>
-            {error ? <p className="note notice-error">{error}</p> : null}
-            <button className="button primary" disabled={busy} onClick={issueDevice} type="button">
-              {busy ? "Issuing…" : "Issue and download config"}
-            </button>
           </div>
-        </article>
-      </section>
+        </div>
+      </div>
 
-      <section className="card portal-section">
-        <div className="section-header">
+      {/* Device inventory */}
+      <div className="p-card">
+        <div className="p-card-head">
           <div>
             <h2>Device inventory</h2>
             <p>Revoked devices disappear from node peer exports and can no longer be used.</p>
           </div>
         </div>
         {devices.length === 0 ? (
-          <p className="note">No VPN configs have been issued yet.</p>
+          <div className="p-empty">
+            <div className="p-empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+            </div>
+            <strong>No devices yet</strong>
+            <p>Issue your first WireGuard config above to get connected.</p>
+          </div>
         ) : (
-          <div className="dash-table-wrap">
-            <table className="dash-table portal-table">
+          <div className="p-table-wrap">
+            <table className="p-table">
               <thead>
                 <tr>
                   <th>Device</th>
@@ -203,22 +223,22 @@ export default function PortalView({
                 {devices.map((device) => (
                   <tr key={device.id}>
                     <td>
-                      <strong>{device.name}</strong>
-                      <p className="note">{device.platform} · {device.publicKeyPreview}</p>
+                      <span className="p-table-strong">{device.name}</span>
+                      <span className="p-table-sub">{device.platform} · {device.publicKeyPreview}</span>
                     </td>
                     <td>
-                      <strong>{device.ipv4Address}</strong>
-                      <p className="note">{device.pool?.cidr ?? "No pool assigned"}</p>
+                      <span className="p-ip">{device.ipv4Address}</span>
+                      <span className="p-table-sub" style={{ display: "block", marginTop: 2, fontFamily: "inherit" }}>{device.pool?.cidr ?? "No pool assigned"}</span>
                     </td>
                     <td>
-                      <strong>{device.node?.hostname ?? "Unassigned"}</strong>
-                      <p className="note">{device.node ? `${device.node.countryCode}-${device.node.city} · ${device.node.publicIp}` : "Waiting for assignment"}</p>
+                      <span className="p-table-strong">{device.node?.hostname ?? "Unassigned"}</span>
+                      <span className="p-table-sub">{device.node ? `${device.node.countryCode}-${device.node.city} · ${device.node.publicIp}` : "Waiting for assignment"}</span>
                     </td>
                     <td>
-                      <strong>{formatDate(device.lastConfigIssuedAt)}</strong>
-                      <p className="note">created {formatDate(device.createdAt)}</p>
+                      <span className="p-table-strong">{formatDate(device.lastConfigIssuedAt)}</span>
+                      <span className="p-table-sub">created {formatDate(device.createdAt)}</span>
                     </td>
-                    <td><span className="status">{device.status}</span></td>
+                    <td><span className={`p-status ${device.status}`}>{device.status}</span></td>
                     <td>
                       <TableActions>
                         {device.status !== "revoked" ? (
@@ -238,7 +258,7 @@ export default function PortalView({
             </table>
           </div>
         )}
-      </section>
+      </div>
     </main>
   );
 }

@@ -7,10 +7,10 @@ export default async function PortalLayout({ children }: { children: React.React
   const session = await requireSession("customer", "/portal");
 
   return (
-    <div className="shell">
-      <header className="nav">
-        <Link className="brand" href="/portal">
-          <span className="brand-dot">
+    <div className="p-shell">
+      <header className="p-nav">
+        <Link className="p-brand" href="/portal">
+          <span className="p-brand-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5" />
               <line x1="12" y1="2" x2="12" y2="22" />
@@ -19,11 +19,10 @@ export default async function PortalLayout({ children }: { children: React.React
           </span>
           Dei Patrous
         </Link>
-        <nav className="nav-links">
-          <Link href="/portal">Portal</Link>
-          <span className="nav-user">{session.account.name}</span>
-          <SignOutButton className="button">Sign out</SignOutButton>
-        </nav>
+        <div className="p-nav-right">
+          <span className="p-nav-user">{session.account.name}</span>
+          <SignOutButton className="p-btn">Sign out</SignOutButton>
+        </div>
       </header>
       {children}
     </div>
