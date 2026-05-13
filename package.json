@@ -10,6 +10,7 @@
     "dev:web": "npm run dev --workspace @dei-patrous/web",
     "dev:api": "npm run dev --workspace @dei-patrous/api",
     "dev:node-agent": "npm run dev --workspace @dei-patrous/node-agent",
+    "db:push": "npm run db:push --workspace @dei-patrous/api",
     "docker:up": "docker compose up --build --remove-orphans",
     "docker:up:detached": "docker compose up --build -d --remove-orphans",
     "docker:down": "docker compose down",

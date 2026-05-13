@@ -18,21 +18,6 @@ services:
       retries: 10
       start_period: 10s
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1", "--loglevel", "warning"]
-    ports:
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 5s
-
   api:
     build:
       context: .
@@ -44,7 +29,6 @@ services:
       APP_ORIGIN: http://localhost:${WEB_PORT:-3000}
       CONTROL_PLANE_PUBLIC_URL: http://localhost:${API_PORT:-4000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-dei_patrous}
-      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-replace-me}
       NODE_STALE_AFTER_SECONDS: ${NODE_STALE_AFTER_SECONDS:-90}
       BTCPAY_SERVER_URL: ${BTCPAY_SERVER_URL:-https://btcpay.example.com}
@@ -52,8 +36,6 @@ services:
       BTCPAY_WEBHOOK_SECRET: ${BTCPAY_WEBHOOK_SECRET:-replace-me}
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
@@ -101,5 +83,4 @@ services:
 
 volumes:
   postgres-data:
-  redis-data:
 

@@ -29,7 +29,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <span>Overview</span>
         </Link>
 
-        <Link href="#" className="dash-nav-item">
+        <Link href="/dashboard/clients" className="dash-nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
@@ -39,7 +39,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <span>Clients</span>
         </Link>
 
-        <Link href="#" className="dash-nav-item">
+        <Link href="/dashboard/billing" className="dash-nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <rect x="1" y="4" width="22" height="16" rx="2" />
             <line x1="1" y1="10" x2="23" y2="10" />
@@ -49,7 +49,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <span className="dash-nav-label">Infrastructure</span>
 
-        <Link href="#" className="dash-nav-item">
+        <Link href="/dashboard/vpn-nodes" className="dash-nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <circle cx="12" cy="12" r="10" />
             <line x1="2" y1="12" x2="22" y2="12" />
@@ -58,14 +58,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <span>VPN Nodes</span>
         </Link>
 
-        <Link href="#" className="dash-nav-item">
+        <Link href="/dashboard/activity" className="dash-nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
           </svg>
           <span>Activity</span>
         </Link>
 
-        <Link href="#" className="dash-nav-item">
+        <Link href="/dashboard/ip-pools" className="dash-nav-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <circle cx="12" cy="12" r="3" />
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" />
