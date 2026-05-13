@@ -7,11 +7,10 @@ import SignInForm from "./SignInForm";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; reset?: string; role?: string }>;
+  searchParams: Promise<{ next?: string; reset?: string }>;
 }) {
   const params = await searchParams;
   const nextPath = params.next ?? "";
-  const role = params.role === "admin" ? "admin" : "customer";
   const resetToken = params.reset ?? "";
   const session = await getSession();
 
@@ -58,7 +57,7 @@ export default async function SignInPage({
           {resetToken ? (
             <ResetPasswordForm token={resetToken} />
           ) : (
-            <SignInForm defaultRole={role} nextPath={nextPath} />
+            <SignInForm nextPath={nextPath} />
           )}
         </div>
       </div>
