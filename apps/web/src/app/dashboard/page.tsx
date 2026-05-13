@@ -160,49 +160,6 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        {/* bootstrap form */}
-        <div className="dash-card">
-          <div className="dash-card-head">
-            <div>
-              <h2 className="dash-card-title">Bootstrap a new node</h2>
-              <p className="dash-card-desc">
-                Generate a one-time installer for a country server — installs WireGuard, locks down
-                permissions, and auto-enrolls the node into the control plane.
-              </p>
-            </div>
-          </div>
-          <div className="dash-card-body">
-            <form action="/api/node-installer" method="get">
-              <div className="dash-field-row">
-                <div className="dash-field">
-                  <label className="dash-label" htmlFor="countryCode">Country code</label>
-                  <input className="dash-input" defaultValue="DE" id="countryCode" name="countryCode" placeholder="DE" required />
-                </div>
-                <div className="dash-field">
-                  <label className="dash-label" htmlFor="countryName">Country name</label>
-                  <input className="dash-input" defaultValue="Germany" id="countryName" name="countryName" placeholder="Germany" required />
-                </div>
-                <div className="dash-field">
-                  <label className="dash-label" htmlFor="city">City</label>
-                  <input className="dash-input" defaultValue="Frankfurt" id="city" name="city" placeholder="Frankfurt" required />
-                </div>
-                <div className="dash-field">
-                  <label className="dash-label" htmlFor="label">Label</label>
-                  <input className="dash-input" defaultValue="Germany bootstrap node" id="label" name="label" placeholder="My node" required />
-                </div>
-              </div>
-              <button className="dash-btn primary" type="submit">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                Download installer script
-              </button>
-            </form>
-          </div>
-        </div>
-
         {/* node inventory */}
         <div className="dash-card">
           <div className="dash-card-head">

@@ -1,6 +1,21 @@
 import type { FastifyPluginAsync } from "fastify";
 
+import { prisma } from "../../lib/prisma.js";
+
 export const registerBillingRoutes: FastifyPluginAsync = async (app) => {
+  app.get("/invoices", async () => {
+    const invoices = await prisma.invoice.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    // BigInt is not JSON-serialisable — convert amountSats to a regular number
+    return {
+      invoices: invoices.map((inv) => ({
+        ...inv,
+        amountSats: Number(inv.amountSats),
+      })),
+    };
+  });
+
   app.get("/providers", async () => ({
     providers: [
       {

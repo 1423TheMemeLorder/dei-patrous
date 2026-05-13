@@ -3,10 +3,12 @@ import sensible from "@fastify/sensible";
 import Fastify from "fastify";
 
 import { env } from "./lib/env.js";
+import { registerActivityRoutes } from "./modules/activity/route.js";
 import { registerAuthRoutes } from "./modules/auth/route.js";
 import { registerBillingRoutes } from "./modules/billing/route.js";
 import { registerClientRoutes } from "./modules/clients/route.js";
 import { registerHealthRoutes } from "./modules/health/route.js";
+import { registerIpPoolRoutes } from "./modules/ip-pools/route.js";
 import { registerVpnRoutes } from "./modules/vpn/route.js";
 
 export async function buildApp() {
@@ -23,6 +25,8 @@ export async function buildApp() {
   await app.register(registerClientRoutes, { prefix: "/clients" });
   await app.register(registerBillingRoutes, { prefix: "/billing" });
   await app.register(registerVpnRoutes, { prefix: "/vpn" });
+  await app.register(registerActivityRoutes, { prefix: "/activity" });
+  await app.register(registerIpPoolRoutes, { prefix: "/ip-pools" });
 
   return app;
 }

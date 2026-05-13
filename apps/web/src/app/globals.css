@@ -689,6 +689,209 @@ button {
 
 .dash-btn svg { width: 14px; height: 14px; }
 
+/* ── Modal ────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+}
+
+.modal-card {
+  background: var(--d-surface);
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-rl);
+  width: 100%;
+  max-width: 560px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 24px 0;
+}
+
+.modal-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--d-text);
+  margin: 0 0 4px;
+}
+
+.modal-desc {
+  font-size: 0.8rem;
+  color: var(--d-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.modal-close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--d-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 150ms, color 150ms;
+}
+.modal-close:hover { background: var(--d-border); color: var(--d-text); }
+.modal-close svg { width: 15px; height: 15px; }
+
+.modal-body {
+  padding: 20px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* ── Table toolbar ────────────────────────────────────── */
+.tbl-toolbar {
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--d-border);
+  flex-wrap: wrap;
+}
+
+.tbl-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.tbl-search-wrap svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 13px;
+  color: var(--d-subtle);
+  pointer-events: none;
+}
+
+.tbl-search {
+  width: 100%;
+  padding: 7px 11px 7px 30px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border2);
+  border-radius: var(--d-r);
+  color: var(--d-text);
+  font: inherit;
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 140ms, box-shadow 140ms;
+}
+
+.tbl-search:focus {
+  border-color: var(--d-accent);
+  box-shadow: 0 0 0 3px var(--d-accent-dim);
+}
+
+.tbl-search::placeholder { color: var(--d-subtle); }
+
+.tbl-select {
+  padding: 7px 28px 7px 10px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border2);
+  border-radius: var(--d-r);
+  color: var(--d-text);
+  font: inherit;
+  font-size: 0.82rem;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' xmlns='http://www.w3.org/2000/svg'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 13px;
+  transition: border-color 140ms;
+  flex-shrink: 0;
+}
+
+.tbl-select:focus { border-color: var(--d-accent); }
+
+.tbl-count {
+  font-size: 0.75rem;
+  color: var(--d-subtle);
+  white-space: nowrap;
+  margin-left: auto;
+  padding-left: 4px;
+}
+
+/* ── Generic row badges ───────────────────────────────── */
+.d-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+
+.d-badge.green  { background: var(--d-green-bg);            color: var(--d-green-text); }
+.d-badge.amber  { background: var(--d-amber-bg);            color: var(--d-amber-text); }
+.d-badge.blue   { background: var(--d-blue-bg);             color: var(--d-blue); }
+.d-badge.red    { background: var(--d-red-bg);              color: var(--d-red); }
+.d-badge.violet { background: var(--d-accent-dim);          color: var(--d-accent-text); }
+.d-badge.gray   { background: rgba(113,113,122,0.14);       color: var(--d-muted); }
+
+/* ── Misc cell helpers ────────────────────────────────── */
+.d-client-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--d-accent-dim);
+  color: var(--d-accent-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.d-muted-text { font-size: 0.82rem; color: var(--d-muted); }
+
+.d-msg {
+  font-size: 0.82rem;
+  color: var(--d-text);
+  max-width: 320px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.d-subtle-dash { color: var(--d-subtle); }
+
 /* ── Node table ───────────────────────────────────────── */
 .dash-table-wrap { overflow-x: auto; }
 
@@ -818,26 +1021,108 @@ button {
 
 /* ── Empty state ──────────────────────────────────────── */
 .d-empty {
-  padding: 48px 24px;
+  padding: 56px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
   text-align: center;
-  color: var(--d-subtle);
 }
 
 .d-empty-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   background: var(--d-surface2);
   border: 1px solid var(--d-border2);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
 }
 
-.d-empty-icon svg { width: 18px; height: 18px; color: var(--d-subtle); }
-.d-empty p { margin: 6px 0 0; font-size: 0.8rem; color: var(--d-subtle); }
-.d-empty strong { display: block; font-size: 0.88rem; color: var(--d-muted); font-weight: 500; }
+.d-empty-icon svg { width: 20px; height: 20px; color: var(--d-subtle); }
+.d-empty strong { display: block; font-size: 0.92rem; font-weight: 600; color: var(--d-text); margin-bottom: 6px; }
+.d-empty p { margin: 0; font-size: 0.8rem; color: var(--d-subtle); max-width: 340px; line-height: 1.55; }
+.d-empty p strong { display: inline; font-size: inherit; font-weight: 600; color: var(--d-accent-text); margin-bottom: 0; }
+
+/* ── Row number cell ──────────────────────────────────── */
+.tbl-num {
+  color: var(--d-subtle);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  width: 40px;
+  min-width: 40px;
+  text-align: right;
+  user-select: none;
+  padding-right: 6px !important;
+}
+
+/* ── Pagination ───────────────────────────────────────── */
+.tbl-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--d-border);
+  flex-wrap: wrap;
+}
+
+.tbl-pg-info {
+  font-size: 0.76rem;
+  color: var(--d-subtle);
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.tbl-pg-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tbl-pg-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--d-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--d-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 110ms, color 110ms, border-color 110ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.tbl-pg-btn:hover:not(:disabled) {
+  background: var(--d-surface2);
+  border-color: var(--d-border2);
+  color: var(--d-text);
+}
+
+.tbl-pg-btn.active {
+  background: var(--d-accent);
+  border-color: var(--d-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.tbl-pg-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.tbl-pg-dots {
+  font-size: 0.8rem;
+  color: var(--d-subtle);
+  padding: 0 3px;
+  line-height: 28px;
+}
 
 /* ── Animations ───────────────────────────────────────── */
 @keyframes d-pulse-green {
@@ -846,6 +1131,14 @@ button {
 }
 
 /* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 1279px) {
+  .col-xl { display: none !important; }
+}
+
+@media (max-width: 1023px) {
+  .col-lg { display: none !important; }
+}
+
 @media (max-width: 860px) {
   .dash-sidebar {
     width: 56px;
@@ -863,4 +1156,12 @@ button {
   .dash-field-row { grid-template-columns: repeat(2, 1fr); }
   .dash-page { padding: 18px 16px; }
   .dash-topbar { padding: 12px 16px; }
+  .tbl-toolbar { flex-wrap: wrap; }
+  .tbl-search-wrap { flex: 1 1 100%; }
+}
+
+@media (max-width: 767px) {
+  .col-md { display: none !important; }
+  .tbl-pg-controls { flex-wrap: wrap; gap: 2px; }
+  .dash-topbar-actions { gap: 6px; }
 }

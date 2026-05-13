@@ -46,3 +46,71 @@ model VpnNode {
   @@index([lastSeenAt])
   @@index([machineFingerprint])
 }
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  plan      String
+  status    String
+  region    String
+  devices   Int      @default(0)
+  joinedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([plan])
+  @@index([status])
+}
+
+model ActivityEvent {
+  id          String   @id @default(cuid())
+  type        String
+  severity    String
+  message     String
+  nodeLabel   String?
+  clientEmail String?
+  sourceIp    String?
+  createdAt   DateTime @default(now())
+
+  @@index([type])
+  @@index([severity])
+  @@index([createdAt])
+}
+
+model IpPool {
+  id          String   @id @default(cuid())
+  name        String
+  cidr        String
+  gateway     String
+  countryCode String   @db.VarChar(2)
+  region      String
+  status      String
+  assignedIps Int      @default(0)
+  totalIps    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([countryCode])
+  @@index([status])
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  btcpayId       String   @unique
+  clientEmail    String
+  amountSats     BigInt
+  amountUsd      Float
+  currency       String
+  plan           String
+  status         String
+  confirmations  Int      @default(0)
+  settledAt      DateTime?
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+  @@index([clientEmail])
+  @@index([createdAt])
+}
