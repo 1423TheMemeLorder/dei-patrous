@@ -41,10 +41,12 @@ export default function ActivityView({ events }: { events: ActivityEvent[] }) {
   const [typeFilter, setTypeFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(10);
 
   const errorCount = events.filter((e) => e.severity === "error").length;
   const warnCount = events.filter((e) => e.severity === "warn").length;
+  const connectionCount = events.filter((e) => e.type === "connection").length;
+  const controlPlaneCount = events.filter((e) => e.type === "admin" || e.type === "enrollment").length;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -99,6 +101,28 @@ export default function ActivityView({ events }: { events: ActivityEvent[] }) {
 
       <div className="dash-page">
         <div className="dash-card">
+          <div className="tbl-insights">
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Node alerts</span>
+              <span className="tbl-insight-value">{errorCount + warnCount}</span>
+              <span className="tbl-insight-note">errors and warning signals needing review</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Tunnel events</span>
+              <span className="tbl-insight-value">{connectionCount}</span>
+              <span className="tbl-insight-note">recent client connection activity</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Control plane actions</span>
+              <span className="tbl-insight-value">{controlPlaneCount}</span>
+              <span className="tbl-insight-note">enrollment and admin changes</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Rows per page</span>
+              <span className="tbl-insight-value">10</span>
+              <span className="tbl-insight-note">kept tight for faster incident scanning</span>
+            </div>
+          </div>
           <div className="tbl-toolbar">
             <div className="tbl-search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>

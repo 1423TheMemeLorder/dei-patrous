@@ -113,6 +113,9 @@ export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
   const [pageSize, setPageSize] = useState(10);
 
   const onlineCount = nodes.filter((n) => n.status === "online").length;
+  const staleCount = nodes.filter((n) => n.status === "stale").length;
+  const coveredRegions = new Set(nodes.map((n) => `${n.countryCode}-${n.city}`)).size;
+  const totalClients = nodes.reduce((sum, n) => sum + n.connectedClients, 0);
   const totalSlots = nodes.reduce((s, n) => s + n.availableSlots + n.connectedClients, 0);
 
   const filtered = useMemo(() => {
@@ -173,6 +176,28 @@ export default function VpnNodesView({ nodes }: { nodes: VpnNode[] }) {
       {/* Page body */}
       <div className="dash-page">
         <div className="dash-card">
+          <div className="tbl-insights">
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Coverage points</span>
+              <span className="tbl-insight-value">{coveredRegions}</span>
+              <span className="tbl-insight-note">live city-level VPN exit locations</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Active sessions</span>
+              <span className="tbl-insight-value">{totalClients}</span>
+              <span className="tbl-insight-note">client tunnels currently attached</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Stale nodes</span>
+              <span className="tbl-insight-value">{staleCount}</span>
+              <span className="tbl-insight-note">servers missing recent heartbeat windows</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Capacity pool</span>
+              <span className="tbl-insight-value">{totalSlots}</span>
+              <span className="tbl-insight-note">combined client slots across the fleet</span>
+            </div>
+          </div>
           {/* Toolbar */}
           <div className="tbl-toolbar">
             <div className="tbl-search-wrap">

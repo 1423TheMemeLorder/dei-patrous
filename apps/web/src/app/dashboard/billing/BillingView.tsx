@@ -70,6 +70,8 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
 
   const totalRevenue = invoices.filter((i) => i.status === "settled").reduce((s, i) => s + i.amountUsd, 0);
   const pendingCount = invoices.filter((i) => i.status === "pending").length;
+  const expiredCount = invoices.filter((i) => i.status === "expired").length;
+  const pendingUsd = invoices.filter((i) => i.status === "pending").reduce((sum, i) => sum + i.amountUsd, 0);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -118,6 +120,28 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
 
       <div className="dash-page">
         <div className="dash-card">
+          <div className="tbl-insights">
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Pending revenue</span>
+              <span className="tbl-insight-value">${pendingUsd.toFixed(0)}</span>
+              <span className="tbl-insight-note">invoice value waiting for chain settlement</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Expired invoices</span>
+              <span className="tbl-insight-value">{expiredCount}</span>
+              <span className="tbl-insight-note">check pricing, expiry windows, or payment UX</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Pending invoices</span>
+              <span className="tbl-insight-value">{pendingCount}</span>
+              <span className="tbl-insight-note">open payments still moving through confirmations</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Rows per page</span>
+              <span className="tbl-insight-value">10</span>
+              <span className="tbl-insight-note">kept compact for finance review and support work</span>
+            </div>
+          </div>
           <div className="tbl-toolbar">
             <div className="tbl-search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>

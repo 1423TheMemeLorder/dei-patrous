@@ -51,6 +51,8 @@ export default function IpPoolsView({ pools }: { pools: IpPool[] }) {
   const totalAssigned = pools.reduce((s, p) => s + p.assignedIps, 0);
   const totalIps = pools.reduce((s, p) => s + p.totalIps, 0);
   const utilPct = totalIps > 0 ? Math.round((totalAssigned / totalIps) * 100) : 0;
+  const exhaustedCount = pools.filter((p) => p.status === "exhausted").length;
+  const freeIps = totalIps - totalAssigned;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -98,6 +100,28 @@ export default function IpPoolsView({ pools }: { pools: IpPool[] }) {
 
       <div className="dash-page">
         <div className="dash-card">
+          <div className="tbl-insights">
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Free addresses</span>
+              <span className="tbl-insight-value">{freeIps}</span>
+              <span className="tbl-insight-note">capacity available for new tunnel assignments</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Exhausted pools</span>
+              <span className="tbl-insight-value">{exhaustedCount}</span>
+              <span className="tbl-insight-note">regions that need fresh subnets next</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Regions covered</span>
+              <span className="tbl-insight-value">{regions.length}</span>
+              <span className="tbl-insight-note">distinct exit pool regions online</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Rows per page</span>
+              <span className="tbl-insight-value">10</span>
+              <span className="tbl-insight-note">better for fast address capacity review</span>
+            </div>
+          </div>
           <div className="tbl-toolbar">
             <div className="tbl-search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>

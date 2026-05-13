@@ -58,8 +58,6 @@ export function Pagination({ page, total, pageSize, onPage, onPageSize }: Props)
         aria-label="Rows per page"
       >
         <option value={10}>10 rows</option>
-        <option value={25}>25 rows</option>
-        <option value={50}>50 rows</option>
       </select>
     </div>
   );

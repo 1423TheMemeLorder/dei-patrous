@@ -54,6 +54,9 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
   const [pageSize, setPageSize] = useState(10);
 
   const activeCount = clients.filter((c) => c.status === "active").length;
+  const paidCount = clients.filter((c) => c.plan !== "free").length;
+  const suspendedCount = clients.filter((c) => c.status === "suspended").length;
+  const totalDevices = clients.reduce((sum, c) => sum + c.devices, 0);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -98,6 +101,28 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
 
       <div className="dash-page">
         <div className="dash-card">
+          <div className="tbl-insights">
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Paying customers</span>
+              <span className="tbl-insight-value">{paidCount}</span>
+              <span className="tbl-insight-note">pro and enterprise accounts</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Suspended accounts</span>
+              <span className="tbl-insight-value">{suspendedCount}</span>
+              <span className="tbl-insight-note">needs billing or abuse review</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Attached devices</span>
+              <span className="tbl-insight-value">{totalDevices}</span>
+              <span className="tbl-insight-note">configured client devices across accounts</span>
+            </div>
+            <div className="tbl-insight">
+              <span className="tbl-insight-label">Rows per page</span>
+              <span className="tbl-insight-value">10</span>
+              <span className="tbl-insight-note">cleaner review for support and fraud ops</span>
+            </div>
+          </div>
           <div className="tbl-toolbar">
             <div className="tbl-search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
