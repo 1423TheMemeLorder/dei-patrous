@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
+import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Event = {
   id: string;
@@ -14,8 +15,6 @@ type Event = {
   sourceIp: string | null;
   createdAt: string;
 };
-
-const PAGE_SIZE = 15;
 
 function fmtTime(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
@@ -40,6 +39,7 @@ export default function ActivityView({ events }: { events: Event[] }) {
   const [typeFilter, setTypeFilter] = useState("all");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const filtered = events.filter((ev) => {
     const q = search.toLowerCase();
@@ -54,7 +54,7 @@ export default function ActivityView({ events }: { events: Event[] }) {
     return matchSearch && matchType && matchSev;
   });
 
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   const errorCount = events.filter((e) => e.severity === "error").length;
   const warnCount = events.filter((e) => e.severity === "warn").length;
@@ -101,82 +101,76 @@ export default function ActivityView({ events }: { events: Event[] }) {
                 <option value="warn">Warning</option>
                 <option value="error">Error</option>
               </select>
+              <div className="tbl-stats">
+                <span className="tbl-stat"><span className="tbl-stat-val red">{errorCount}</span> err</span>
+                <span className="tbl-stat"><span className="tbl-stat-val yellow">{warnCount}</span> warn</span>
+                <span className="tbl-stat"><span className="tbl-stat-val">{events.length}</span> total</span>
+              </div>
             </div>
+            <Pagination page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th className="th-num">#</th>
-                  <th>Time</th>
-                  <th>Type</th>
-                  <th>Severity</th>
-                  <th>Message</th>
-                  <th>Node</th>
-                  <th>Client</th>
-                  <th>Source IP</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paged.length === 0 && (
-                  <tr>
-                    <td colSpan={8}>
-                      <div className="empty-state">
-                        <div className="empty-title">No events match</div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {paged.map((ev, i) => (
-                  <tr key={ev.id}>
-                    <td className="td-num">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                    <td className="td-muted" title={fmtTime(ev.createdAt)}>
-                      {timeAgo(ev.createdAt)}
-                    </td>
-                    <td>
-                      <span className="badge badge-gray" style={{ textTransform: "capitalize" }}>
-                        {ev.type}
-                      </span>
-                    </td>
-                    <td>
-                      {ev.severity === "error" && <span className="badge badge-red">Error</span>}
-                      {ev.severity === "warn" && <span className="badge badge-yellow">Warn</span>}
-                      {ev.severity === "info" && <span className="badge badge-blue">Info</span>}
-                    </td>
-                    <td style={{ maxWidth: 280, color: "var(--text-2)" }}>
-                      <span className="truncate" style={{ display: "block" }}>
-                        {ev.message}
-                      </span>
-                    </td>
-                    <td className="td-muted">
-                      {ev.nodeLabel ? (
-                        <Link
-                          href="/dashboard/vpn-nodes"
-                          style={{ color: "var(--accent)", textDecoration: "none", fontSize: 12 }}
-                        >
-                          {ev.nodeLabel}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="td-muted">
-                      {ev.clientEmail ? (
-                        <span style={{ fontSize: 12 }}>{ev.clientEmail}</span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="td-mono" style={{ fontSize: 12 }}>
-                      {ev.sourceIp ?? "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <thead>
+              <tr>
+                <Th width={40}>#</Th>
+                <Th>Time</Th>
+                <Th>Type</Th>
+                <Th>Severity</Th>
+                <Th>Message</Th>
+                <Th>Node</Th>
+                <Th>Client</Th>
+                <Th>Source IP</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {paged.length === 0 && (
+                <TableEmpty colSpan={8} title="No events match" />
+              )}
+              {paged.map((ev, i) => (
+                <Tr key={ev.id}>
+                  <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
+                  <Td variant="muted" title={fmtTime(ev.createdAt)}>
+                    {timeAgo(ev.createdAt)}
+                  </Td>
+                  <Td>
+                    <span className="badge badge-gray" style={{ textTransform: "capitalize" }}>
+                      {ev.type}
+                    </span>
+                  </Td>
+                  <Td>
+                    {ev.severity === "error" && <span className="badge badge-red">Error</span>}
+                    {ev.severity === "warn" && <span className="badge badge-yellow">Warn</span>}
+                    {ev.severity === "info" && <span className="badge badge-blue">Info</span>}
+                  </Td>
+                  <Td style={{ maxWidth: 280 }}>
+                    <span className="truncate" style={{ display: "block" }}>
+                      {ev.message}
+                    </span>
+                  </Td>
+                  <Td variant="muted">
+                    {ev.nodeLabel ? (
+                      <Link
+                        href="/dashboard/vpn-nodes"
+                        style={{ color: "var(--accent)", textDecoration: "none", fontSize: 12 }}
+                      >
+                        {ev.nodeLabel}
+                      </Link>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  <Td variant="muted">
+                    {ev.clientEmail ? (
+                      <span style={{ fontSize: 12 }}>{ev.clientEmail}</span>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  <Td variant="mono">{ev.sourceIp ?? "—"}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
         </div>
       </div>
     </>

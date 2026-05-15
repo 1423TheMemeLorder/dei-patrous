@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
+import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Invoice = {
   id: string;
@@ -18,8 +19,6 @@ type Invoice = {
   expiresAt: string;
   createdAt: string;
 };
-
-const PAGE_SIZE = 12;
 
 function money(usd: number) {
   return new Intl.NumberFormat("en-US", {
@@ -59,6 +58,7 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
   const [planFilter, setPlanFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const filtered = invoices.filter((inv) => {
     const q = search.toLowerCase();
@@ -69,7 +69,7 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
     return matchSearch && matchPlan && matchStatus;
   });
 
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   const settledRevenue = invoices
     .filter((i) => i.status === "settled")
@@ -118,119 +118,113 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
                 <option value="expired">Expired</option>
                 <option value="invalid">Invalid</option>
               </select>
+              <div className="tbl-stats">
+                <span className="tbl-stat"><span className="tbl-stat-val yellow">{pendingCount}</span> pending</span>
+                <span className="tbl-stat"><span className="tbl-stat-val green">{money(settledRevenue)}</span> settled</span>
+                <span className="tbl-stat"><span className="tbl-stat-val">{invoices.length}</span> total</span>
+              </div>
             </div>
+            <Pagination page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th className="th-num">#</th>
-                  <th>Invoice ID</th>
-                  <th>Client</th>
-                  <th>Plan</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Confirmations</th>
-                  <th>Settled</th>
-                  <th>Created</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {paged.length === 0 && (
-                  <tr>
-                    <td colSpan={10}>
-                      <div className="empty-state">
-                        <div className="empty-title">No invoices found</div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {paged.map((inv, i) => (
-                  <tr key={inv.id}>
-                    <td className="td-num">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                    <td className="td-mono" style={{ fontSize: 11.5 }}>
-                      {inv.btcpayId.slice(0, 16)}…
-                    </td>
-                    <td>
-                      <div className="td-primary">{inv.clientEmail}</div>
-                    </td>
-                    <td>
-                      {inv.plan === "enterprise" ? (
-                        <span className="badge badge-purple">Enterprise</span>
-                      ) : inv.plan === "pro" ? (
-                        <span className="badge badge-accent">Pro</span>
-                      ) : (
-                        <span className="badge badge-gray">Free</span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="td-primary">{money(inv.amountUsd)}</div>
-                      <div
-                        style={{
-                          fontSize: 11.5,
-                          color: "var(--text-3)",
-                          fontFamily: "var(--font-mono)",
-                        }}
-                      >
-                        {fmtSats(inv.amountSats)}
-                      </div>
-                    </td>
-                    <td>
-                      {inv.status === "settled" && (
-                        <span className="badge badge-green">Settled</span>
+          <Table>
+            <thead>
+              <tr>
+                <Th width={40}>#</Th>
+                <Th>Invoice ID</Th>
+                <Th>Client</Th>
+                <Th>Plan</Th>
+                <Th>Amount</Th>
+                <Th>Status</Th>
+                <Th>Confirmations</Th>
+                <Th>Settled</Th>
+                <Th>Created</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {paged.length === 0 && (
+                <TableEmpty colSpan={10} title="No invoices found" />
+              )}
+              {paged.map((inv, i) => (
+                <Tr key={inv.id}>
+                  <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
+                  <Td variant="mono" style={{ fontSize: 11.5 }}>
+                    {inv.btcpayId.slice(0, 16)}…
+                  </Td>
+                  <Td variant="primary">{inv.clientEmail}</Td>
+                  <Td>
+                    {inv.plan === "enterprise" ? (
+                      <span className="badge badge-purple">Enterprise</span>
+                    ) : inv.plan === "pro" ? (
+                      <span className="badge badge-accent">Pro</span>
+                    ) : (
+                      <span className="badge badge-gray">Free</span>
+                    )}
+                  </Td>
+                  <Td>
+                    <div className="tbl-td--primary">{money(inv.amountUsd)}</div>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        color: "var(--text-3)",
+                        fontFamily: "var(--font-mono)",
+                      }}
+                    >
+                      {fmtSats(inv.amountSats)}
+                    </div>
+                  </Td>
+                  <Td>
+                    {inv.status === "settled" && (
+                      <span className="badge badge-green">Settled</span>
+                    )}
+                    {inv.status === "pending" && (
+                      <span className="badge badge-yellow">Pending</span>
+                    )}
+                    {inv.status === "expired" && (
+                      <span className="badge badge-gray">Expired</span>
+                    )}
+                    {inv.status === "invalid" && <span className="badge badge-red">Invalid</span>}
+                  </Td>
+                  <Td>
+                    <ConfirmationDots count={inv.confirmations} />
+                  </Td>
+                  <Td variant="muted">{fmtDate(inv.settledAt)}</Td>
+                  <Td variant="muted">{fmtDate(inv.createdAt)}</Td>
+                  <Td variant="actions">
+                    <TableActions>
+                      <CopyActionButton value={inv.btcpayId} label="Copy ID" />
+                      {inv.status === "pending" && (
+                        <MutationActionButton
+                          action="settle"
+                          url={`/api/admin/invoices/${inv.id}`}
+                          label="Settle"
+                          variant="success"
+                          confirm="Manually settle this invoice?"
+                        />
                       )}
                       {inv.status === "pending" && (
-                        <span className="badge badge-yellow">Pending</span>
+                        <MutationActionButton
+                          action="expire"
+                          url={`/api/admin/invoices/${inv.id}`}
+                          label="Expire"
+                          variant="danger"
+                        />
                       )}
-                      {inv.status === "expired" && (
-                        <span className="badge badge-gray">Expired</span>
+                      {inv.status === "settled" && (
+                        <MutationActionButton
+                          action="invalidate"
+                          url={`/api/admin/invoices/${inv.id}`}
+                          label="Invalidate"
+                          variant="danger"
+                          confirm="Invalidate this settled invoice?"
+                        />
                       )}
-                      {inv.status === "invalid" && <span className="badge badge-red">Invalid</span>}
-                    </td>
-                    <td>
-                      <ConfirmationDots count={inv.confirmations} />
-                    </td>
-                    <td className="td-muted">{fmtDate(inv.settledAt)}</td>
-                    <td className="td-muted">{fmtDate(inv.createdAt)}</td>
-                    <td className="td-actions">
-                      <TableActions>
-                        <CopyActionButton value={inv.btcpayId} label="Copy ID" />
-                        {inv.status === "pending" && (
-                          <MutationActionButton
-                            action="settle"
-                            url={`/api/admin/invoices/${inv.id}`}
-                            label="Settle"
-                            variant="success"
-                            confirm="Manually settle this invoice?"
-                          />
-                        )}
-                        {inv.status === "pending" && (
-                          <MutationActionButton
-                            action="expire"
-                            url={`/api/admin/invoices/${inv.id}`}
-                            label="Expire"
-                            variant="danger"
-                          />
-                        )}
-                        {inv.status === "settled" && (
-                          <MutationActionButton
-                            action="invalidate"
-                            url={`/api/admin/invoices/${inv.id}`}
-                            label="Invalidate"
-                            variant="danger"
-                            confirm="Invalidate this settled invoice?"
-                          />
-                        )}
-                      </TableActions>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </TableActions>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
         </div>
       </div>
     </>

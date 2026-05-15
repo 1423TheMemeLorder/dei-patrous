@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
-import { CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
+import { ActionLink, CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
+import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Node = {
   id: string;
@@ -27,8 +28,6 @@ type Node = {
   enrolledAt: string;
   lastSeenAt: string;
 };
-
-const PAGE_SIZE = 10;
 
 function flagEmoji(cc: string) {
   if (!cc || cc.length !== 2) return "🌐";
@@ -242,6 +241,7 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [showModal, setShowModal] = useState(false);
 
   const filtered = nodes.filter((n) => {
@@ -261,7 +261,7 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
     return matchSearch && matchStatus;
   });
 
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
   const onlineCount = nodes.filter((n) => staleness(n.lastSeenAt) === "online").length;
   const staleCount = nodes.filter((n) => staleness(n.lastSeenAt) === "stale").length;
   const totalSlots = nodes.reduce((s, n) => s + n.availableSlots + n.connectedClients, 0);
@@ -300,6 +300,11 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
                 <option value="draining">Admin: draining</option>
                 <option value="disabled">Admin: disabled</option>
               </select>
+              <div className="tbl-stats">
+                <span className="tbl-stat"><span className="tbl-stat-val green">{onlineCount}</span> online</span>
+                <span className="tbl-stat"><span className="tbl-stat-val yellow">{staleCount}</span> stale</span>
+                <span className="tbl-stat"><span className="tbl-stat-val">{nodes.length}</span> nodes</span>
+              </div>
             </div>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowModal(true)}>
               <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -307,152 +312,136 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
               </svg>
               Enroll node
             </button>
+            <Pagination page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th className="th-num">#</th>
-                  <th>Location</th>
-                  <th>Public IP</th>
-                  <th>Status</th>
-                  <th>Admin State</th>
-                  <th>Clients</th>
-                  <th>Health</th>
-                  <th>Last seen</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {paged.length === 0 && (
-                  <tr>
-                    <td colSpan={9}>
-                      <div className="empty-state">
-                        <div className="empty-title">No nodes found</div>
-                        <div className="empty-sub">Enroll a node to get started</div>
+          <Table>
+            <thead>
+              <tr>
+                <Th width={40}>#</Th>
+                <Th>Location</Th>
+                <Th>Public IP</Th>
+                <Th>Status</Th>
+                <Th>Admin State</Th>
+                <Th>Clients</Th>
+                <Th>Health</Th>
+                <Th>Last seen</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {paged.length === 0 && (
+                <TableEmpty colSpan={9} title="No nodes found" sub="Enroll a node to get started" />
+              )}
+              {paged.map((n, i) => {
+                const s = staleness(n.lastSeenAt);
+                return (
+                  <Tr key={n.id}>
+                    <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
+                    <Td>
+                      <div className="tbl-td--primary">
+                        {flagEmoji(n.countryCode)} {n.city}
                       </div>
-                    </td>
-                  </tr>
-                )}
-                {paged.map((n, i) => {
-                  const s = staleness(n.lastSeenAt);
-                  const total = n.availableSlots + n.connectedClients;
-                  return (
-                    <tr key={n.id}>
-                      <td className="td-num">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                      <td>
-                        <div className="td-primary">
-                          {flagEmoji(n.countryCode)} {n.city}
-                        </div>
-                        <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>
-                          {n.countryName}
-                        </div>
-                      </td>
-                      <td className="td-mono">
-                        {n.publicIp}
-                        <span style={{ color: "var(--text-4)" }}>:{n.listenPort}</span>
-                      </td>
-                      <td>
-                        {s === "online" && <span className="badge badge-green">Online</span>}
-                        {s === "stale" && <span className="badge badge-yellow">Stale</span>}
-                        {s === "offline" && <span className="badge badge-red">Offline</span>}
-                      </td>
-                      <td>
+                      <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>
+                        {n.countryName}
+                      </div>
+                    </Td>
+                    <Td variant="mono">
+                      {n.publicIp}
+                      <span style={{ color: "var(--text-4)" }}>:{n.listenPort}</span>
+                    </Td>
+                    <Td>
+                      {s === "online" && <span className="badge badge-green">Online</span>}
+                      {s === "stale" && <span className="badge badge-yellow">Stale</span>}
+                      {s === "offline" && <span className="badge badge-red">Offline</span>}
+                    </Td>
+                    <Td>
+                      {n.adminState === "active" && (
+                        <span className="badge badge-gray">Active</span>
+                      )}
+                      {n.adminState === "maintenance" && (
+                        <span className="badge badge-blue">Maintenance</span>
+                      )}
+                      {n.adminState === "draining" && (
+                        <span className="badge badge-yellow">Draining</span>
+                      )}
+                      {n.adminState === "disabled" && (
+                        <span className="badge badge-red">Disabled</span>
+                      )}
+                    </Td>
+                    <Td>
+                      <CapBar value={n.connectedClients} max={n.availableSlots} />
+                    </Td>
+                    <Td>
+                      <div className="health-row" style={{ gap: 10 }}>
+                        {n.cpuLoadPct !== null && (
+                          <div className="h-metric">
+                            <div
+                              className="h-metric-v"
+                              style={{
+                                color:
+                                  n.cpuLoadPct > 80
+                                    ? "var(--red)"
+                                    : n.cpuLoadPct > 60
+                                      ? "var(--yellow)"
+                                      : "var(--text-1)",
+                              }}
+                            >
+                              {n.cpuLoadPct}%
+                            </div>
+                            <div className="h-metric-k">CPU</div>
+                          </div>
+                        )}
+                        {n.memoryUsedPct !== null && (
+                          <div className="h-metric">
+                            <div className="h-metric-v">{n.memoryUsedPct}%</div>
+                            <div className="h-metric-k">RAM</div>
+                          </div>
+                        )}
+                        {n.latencyMs !== null && (
+                          <div className="h-metric">
+                            <div className="h-metric-v">{n.latencyMs}ms</div>
+                            <div className="h-metric-k">RTT</div>
+                          </div>
+                        )}
+                      </div>
+                    </Td>
+                    <Td variant="muted">{timeAgo(n.lastSeenAt)} ago</Td>
+                    <Td variant="actions">
+                      <TableActions>
+                        <CopyActionButton value={n.publicIp} label="Copy IP" />
+                        <ActionLink href={`/dashboard/activity?node=${n.id}`} label="Logs" />
                         {n.adminState === "active" && (
-                          <span className="badge badge-gray">Active</span>
+                          <MutationActionButton
+                            action="maintenance"
+                            url={`/api/admin/nodes/${n.id}`}
+                            label="Maintain"
+                            variant="ghost"
+                          />
                         )}
                         {n.adminState === "maintenance" && (
-                          <span className="badge badge-blue">Maintenance</span>
+                          <MutationActionButton
+                            action="activate"
+                            url={`/api/admin/nodes/${n.id}`}
+                            label="Activate"
+                            variant="success"
+                          />
                         )}
-                        {n.adminState === "draining" && (
-                          <span className="badge badge-yellow">Draining</span>
+                        {n.adminState !== "disabled" && n.adminState !== "draining" && (
+                          <MutationActionButton
+                            action="drain"
+                            url={`/api/admin/nodes/${n.id}`}
+                            label="Drain"
+                            variant="danger"
+                            confirm={`Drain ${n.city}?`}
+                          />
                         )}
-                        {n.adminState === "disabled" && (
-                          <span className="badge badge-red">Disabled</span>
-                        )}
-                      </td>
-                      <td>
-                        <CapBar value={n.connectedClients} max={n.availableSlots} />
-                      </td>
-                      <td>
-                        <div className="health-row" style={{ gap: 10 }}>
-                          {n.cpuLoadPct !== null && (
-                            <div className="h-metric">
-                              <div
-                                className="h-metric-v"
-                                style={{
-                                  color:
-                                    n.cpuLoadPct > 80
-                                      ? "var(--red)"
-                                      : n.cpuLoadPct > 60
-                                        ? "var(--yellow)"
-                                        : "var(--text-1)",
-                                }}
-                              >
-                                {n.cpuLoadPct}%
-                              </div>
-                              <div className="h-metric-k">CPU</div>
-                            </div>
-                          )}
-                          {n.memoryUsedPct !== null && (
-                            <div className="h-metric">
-                              <div className="h-metric-v">{n.memoryUsedPct}%</div>
-                              <div className="h-metric-k">RAM</div>
-                            </div>
-                          )}
-                          {n.latencyMs !== null && (
-                            <div className="h-metric">
-                              <div className="h-metric-v">{n.latencyMs}ms</div>
-                              <div className="h-metric-k">RTT</div>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="td-muted">{timeAgo(n.lastSeenAt)} ago</td>
-                      <td className="td-actions">
-                        <TableActions>
-                          <CopyActionButton value={n.publicIp} label="Copy IP" />
-                          <Link
-                            href={`/dashboard/activity?node=${n.id}`}
-                            className="btn btn-ghost btn-xs"
-                          >
-                            Logs
-                          </Link>
-                          {n.adminState === "active" && (
-                            <MutationActionButton
-                              action="maintenance"
-                              url={`/api/admin/nodes/${n.id}`}
-                              label="Maintain"
-                              variant="ghost"
-                            />
-                          )}
-                          {n.adminState === "maintenance" && (
-                            <MutationActionButton
-                              action="activate"
-                              url={`/api/admin/nodes/${n.id}`}
-                              label="Activate"
-                              variant="success"
-                            />
-                          )}
-                          {n.adminState !== "disabled" && n.adminState !== "draining" && (
-                            <MutationActionButton
-                              action="drain"
-                              url={`/api/admin/nodes/${n.id}`}
-                              label="Drain"
-                              variant="danger"
-                              confirm={`Drain ${n.city}?`}
-                            />
-                          )}
-                        </TableActions>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </TableActions>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </tbody>
+          </Table>
         </div>
       </div>
     </>

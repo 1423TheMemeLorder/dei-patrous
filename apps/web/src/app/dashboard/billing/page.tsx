@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { apiFetchJson } from "../../_lib/auth";
 import BillingView from "./BillingView";
+
+export const metadata: Metadata = {
+  title: "Billing Ledger",
+};
 
 type Invoice = {
   id: string;

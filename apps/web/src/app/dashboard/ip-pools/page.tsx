@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { apiFetchJson } from "../../_lib/auth";
 import IpPoolsView from "./IpPoolsView";
+
+export const metadata: Metadata = {
+  title: "Address Pools",
+};
 
 type Pool = {
   id: string;

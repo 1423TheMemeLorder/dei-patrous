@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
+import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Client = {
   id: string;
@@ -15,8 +16,6 @@ type Client = {
   accessEndsAt: string | null;
   lastPaidAt: string | null;
 };
-
-const PAGE_SIZE = 12;
 
 function flagEmoji(cc: string) {
   if (!cc || cc.length !== 2) return "🌐";
@@ -64,6 +63,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
   const [planFilter, setPlanFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const filtered = clients.filter((c) => {
     const q = search.toLowerCase();
@@ -73,7 +73,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
     return matchSearch && matchPlan && matchStatus;
   });
 
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
   const activeCount = clients.filter((c) => c.status === "active").length;
 
   return (
@@ -116,67 +116,63 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                 <option value="active">Active</option>
                 <option value="suspended">Suspended</option>
               </select>
+              <div className="tbl-stats">
+                <span className="tbl-stat"><span className="tbl-stat-val green">{activeCount}</span> active</span>
+                <span className="tbl-stat"><span className="tbl-stat-val red">{clients.length - activeCount}</span> susp</span>
+                <span className="tbl-stat"><span className="tbl-stat-val">{clients.length}</span> total</span>
+              </div>
             </div>
+            <Pagination page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th className="th-num">#</th>
-                  <th>Client</th>
-                  <th>Plan</th>
-                  <th>Status</th>
-                  <th>Region</th>
-                  <th>Devices</th>
-                  <th>Access expires</th>
-                  <th>Last paid</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {paged.length === 0 && (
-                  <tr>
-                    <td colSpan={9}>
-                      <div className="empty-state">
-                        <div className="empty-title">No clients found</div>
-                        <div className="empty-sub">Try adjusting your filters</div>
+          <Table>
+            <thead>
+              <tr>
+                <Th width={40}>#</Th>
+                <Th>Client</Th>
+                <Th>Plan</Th>
+                <Th>Status</Th>
+                <Th>Region</Th>
+                <Th>Devices</Th>
+                <Th>Access expires</Th>
+                <Th>Last paid</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {paged.length === 0 && (
+                <TableEmpty colSpan={9} title="No clients found" sub="Try adjusting your filters" />
+              )}
+              {paged.map((c, i) => (
+                <Tr key={c.id}>
+                  <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
+                  <Td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div className="avatar">{initials(c.name)}</div>
+                      <div>
+                        <div className="tbl-td--primary">{c.name}</div>
+                        <div style={{ fontSize: 12, color: "var(--text-3)" }}>{c.email}</div>
                       </div>
-                    </td>
-                  </tr>
-                )}
-                {paged.map((c, i) => (
-                  <tr key={c.id}>
-                    <td className="td-num">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                    <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <div className="avatar">{initials(c.name)}</div>
-                        <div>
-                          <div className="td-primary">{c.name}</div>
-                          <div style={{ fontSize: 12, color: "var(--text-3)" }}>{c.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{planBadge(c.plan)}</td>
-                    <td>{statusBadge(c.status)}</td>
-                    <td>
-                      {c.region ? (
-                        <span title={c.region}>
-                          {flagEmoji(c.region)}{" "}
-                          <span style={{ fontSize: 12, color: "var(--text-3)" }}>
-                            {c.region.toUpperCase()}
-                          </span>
+                    </div>
+                  </Td>
+                  <Td>{planBadge(c.plan)}</Td>
+                  <Td>{statusBadge(c.status)}</Td>
+                  <Td>
+                    {c.region ? (
+                      <span title={c.region}>
+                        {flagEmoji(c.region)}{" "}
+                        <span style={{ fontSize: 12, color: "var(--text-3)" }}>
+                          {c.region.toUpperCase()}
                         </span>
-                      ) : (
-                        <span className="td-muted">—</span>
-                      )}
-                    </td>
-                    <td className="td-mono">{c.devices}</td>
-                    <td className="td-muted">{formatDate(c.accessEndsAt)}</td>
-                    <td className="td-muted">{formatDate(c.lastPaidAt)}</td>
-                    <td className="td-actions">
-                      <TableActions>
+                      </span>
+                    ) : (
+                      <span className="tbl-td--muted">—</span>
+                    )}
+                  </Td>
+                  <Td variant="mono">{c.devices}</Td>
+                  <Td variant="muted">{formatDate(c.accessEndsAt)}</Td>
+                  <Td variant="muted">{formatDate(c.lastPaidAt)}</Td>
+                  <Td variant="actions">
+                    <TableActions>
                         <ActionLink
                           href={`/dashboard/clients/${c.id}`}
                           label="View"
@@ -221,12 +217,11 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                           />
                         )}
                       </TableActions>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
         </div>
       </div>
     </>

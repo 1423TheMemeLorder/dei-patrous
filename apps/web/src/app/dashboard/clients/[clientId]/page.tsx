@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { apiFetchJson } from "../../../_lib/auth";
 import { MutationActionButton, TableActions } from "../../components/TableActions";
+import { Table, Td, Th, TableEmpty, Tr } from "../../../components/Table";
+
+export const metadata: Metadata = {
+  title: "Client Overview",
+};
 
 type ClientOverview = {
   client: {
@@ -281,63 +287,54 @@ export default async function ClientDetailPage({
           </div>
         </div>
 
-        {/* Devices */}
-        <div className="card" style={{ marginBottom: 20 }}>
+          <div className="card" style={{ marginBottom: 20 }}>
           <div className="card-hdr">
             <div className="card-title">VPN Devices</div>
             <span className="badge badge-gray">{devices.length}</span>
           </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Name</th>
-                  <th>Status</th>
-                  <th>IP Address</th>
-                  <th>Exit Node</th>
-                  <th>Pool</th>
-                  <th>Config issued</th>
-                  <th>Last seen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {devices.length === 0 && (
-                  <tr>
-                    <td colSpan={8}>
-                      <div className="empty-state">
-                        <div className="empty-title">No devices</div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {devices.map((d, i) => (
-                  <tr key={d.id}>
-                    <td className="td-num">{i + 1}</td>
-                    <td className="td-primary">{d.name}</td>
-                    <td>
-                      {d.status === "active" && <span className="badge badge-green">Active</span>}
-                      {d.status === "revoked" && <span className="badge badge-red">Revoked</span>}
-                      {d.status === "disabled" && (
-                        <span className="badge badge-gray">Disabled</span>
-                      )}
-                    </td>
-                    <td className="td-mono">{d.ipv4Address}</td>
-                    <td>
-                      {d.node ? (
-                        `${flagEmoji(d.node.countryCode)} ${d.node.city}`
-                      ) : (
-                        <span className="td-muted">—</span>
-                      )}
-                    </td>
-                    <td className="td-muted">{d.pool?.name ?? "—"}</td>
-                    <td className="td-muted">{fmt(d.lastConfigIssuedAt)}</td>
-                    <td className="td-muted">{d.lastSeenAt ? timeAgo(d.lastSeenAt) : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <thead>
+              <tr>
+                <Th width={40}>#</Th>
+                <Th>Name</Th>
+                <Th>Status</Th>
+                <Th>IP Address</Th>
+                <Th>Exit Node</Th>
+                <Th>Pool</Th>
+                <Th>Config issued</Th>
+                <Th>Last seen</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {devices.length === 0 && (
+                <TableEmpty colSpan={8} title="No devices" />
+              )}
+              {devices.map((d, i) => (
+                <Tr key={d.id}>
+                  <Td variant="num">{i + 1}</Td>
+                  <Td variant="primary">{d.name}</Td>
+                  <Td>
+                    {d.status === "active" && <span className="badge badge-green">Active</span>}
+                    {d.status === "revoked" && <span className="badge badge-red">Revoked</span>}
+                    {d.status === "disabled" && (
+                      <span className="badge badge-gray">Disabled</span>
+                    )}
+                  </Td>
+                  <Td variant="mono">{d.ipv4Address}</Td>
+                  <Td>
+                    {d.node ? (
+                      `${flagEmoji(d.node.countryCode)} ${d.node.city}`
+                    ) : (
+                      <span className="tbl-td--muted">—</span>
+                    )}
+                  </Td>
+                  <Td variant="muted">{d.pool?.name ?? "—"}</Td>
+                  <Td variant="muted">{fmt(d.lastConfigIssuedAt)}</Td>
+                  <Td variant="muted">{d.lastSeenAt ? timeAgo(d.lastSeenAt) : "—"}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
         </div>
 
         <div className="grid-2">
@@ -346,59 +343,51 @@ export default async function ClientDetailPage({
             <div className="card-hdr">
               <div className="card-title">Transactions</div>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Status</th>
-                    <th>Plan</th>
-                    <th>Amount</th>
-                    <th>Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transactions.length === 0 && (
-                    <tr>
-                      <td colSpan={5}>
-                        <div className="empty-state">
-                          <div className="empty-title">No transactions</div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                  {transactions.map((t) => (
-                    <tr key={t.id}>
-                      <td className="td-mono" style={{ fontSize: 11.5 }}>
-                        {t.btcpayId.slice(0, 12)}…
-                      </td>
-                      <td>
-                        {t.status === "settled" && (
-                          <span className="badge badge-green">Settled</span>
-                        )}
-                        {t.status === "pending" && (
-                          <span className="badge badge-yellow">Pending</span>
-                        )}
-                        {t.status === "expired" && (
-                          <span className="badge badge-gray">Expired</span>
-                        )}
-                        {t.status === "invalid" && <span className="badge badge-red">Invalid</span>}
-                      </td>
-                      <td>
-                        <span
-                          className="badge badge-accent"
-                          style={{ textTransform: "capitalize" }}
-                        >
-                          {t.plan}
-                        </span>
-                      </td>
-                      <td className="td-primary">{money(t.amountUsd)}</td>
-                      <td className="td-muted">{fmtTime(t.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <thead>
+                <tr>
+                  <Th>ID</Th>
+                  <Th>Status</Th>
+                  <Th>Plan</Th>
+                  <Th>Amount</Th>
+                  <Th>Date</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.length === 0 && (
+                  <TableEmpty colSpan={5} title="No transactions" />
+                )}
+                {transactions.map((t) => (
+                  <Tr key={t.id}>
+                    <Td variant="mono" style={{ fontSize: 11.5 }}>
+                      {t.btcpayId.slice(0, 12)}…
+                    </Td>
+                    <Td>
+                      {t.status === "settled" && (
+                        <span className="badge badge-green">Settled</span>
+                      )}
+                      {t.status === "pending" && (
+                        <span className="badge badge-yellow">Pending</span>
+                      )}
+                      {t.status === "expired" && (
+                        <span className="badge badge-gray">Expired</span>
+                      )}
+                      {t.status === "invalid" && <span className="badge badge-red">Invalid</span>}
+                    </Td>
+                    <Td>
+                      <span
+                        className="badge badge-accent"
+                        style={{ textTransform: "capitalize" }}
+                      >
+                        {t.plan}
+                      </span>
+                    </Td>
+                    <Td variant="primary">{money(t.amountUsd)}</Td>
+                    <Td variant="muted">{fmtTime(t.createdAt)}</Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
           </div>
 
           {/* Recent activity */}
@@ -406,49 +395,40 @@ export default async function ClientDetailPage({
             <div className="card-hdr">
               <div className="card-title">Recent activity</div>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Time</th>
-                    <th>Type</th>
-                    <th>Message</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {events.length === 0 && (
-                    <tr>
-                      <td colSpan={3}>
-                        <div className="empty-state">
-                          <div className="empty-title">No events</div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                  {events.slice(0, 10).map((ev) => (
-                    <tr key={ev.id}>
-                      <td className="td-muted">{timeAgo(ev.createdAt)}</td>
-                      <td>
-                        <span className="badge badge-gray" style={{ textTransform: "capitalize" }}>
-                          {ev.type}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          maxWidth: 200,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          color: "var(--text-2)",
-                        }}
-                      >
-                        {ev.message}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Time</Th>
+                  <Th>Type</Th>
+                  <Th>Message</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.length === 0 && (
+                  <TableEmpty colSpan={3} title="No events" />
+                )}
+                {events.slice(0, 10).map((ev) => (
+                  <Tr key={ev.id}>
+                    <Td variant="muted">{timeAgo(ev.createdAt)}</Td>
+                    <Td>
+                      <span className="badge badge-gray" style={{ textTransform: "capitalize" }}>
+                        {ev.type}
+                      </span>
+                    </Td>
+                    <Td
+                      style={{
+                        maxWidth: 200,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {ev.message}
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
           </div>
         </div>
       </div>

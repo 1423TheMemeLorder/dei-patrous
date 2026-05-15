@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import { requireSession } from "../../_lib/auth";
+
+import ProfileSettingsForm from "./ProfileSettingsForm";
+
+export const metadata: Metadata = {
+  title: "Workspace Settings",
+};
 
 function initials(str: string) {
   return str
@@ -26,44 +33,70 @@ export default async function ProfilePage() {
 
   return (
     <div className="app-content">
-      <div className="profile-wrap">
-        <div className="profile-avatar-lg">{initials(displayName)}</div>
-        <div className="profile-name">{displayName}</div>
-        {account.name && <div className="profile-email">{account.email}</div>}
-        <span className="badge badge-purple" style={{ marginTop: 4 }}>
-          Admin
-        </span>
+      <div className="profile-hero">
+        <div className="profile-wrap">
+          <div className="profile-avatar-lg">{initials(displayName)}</div>
+          <div>
+            <div className="profile-name">Workspace settings</div>
+            <div className="profile-note">
+              Update your display name and password without leaving the dashboard.
+            </div>
+          </div>
+        </div>
+        <div className="profile-chip-row">
+          <span className="badge badge-accent">Admin console</span>
+          <span className="badge badge-gray">{account.email}</span>
+        </div>
       </div>
 
-      <div className="card" style={{ maxWidth: 520 }}>
-        <div className="card-hdr">
-          <div className="card-title">Account details</div>
+      <div className="profile-grid">
+        <div className="card">
+          <div className="card-hdr">
+            <div>
+              <div className="card-title">Identity & security</div>
+              <div className="card-sub">
+                This is the only place you should need for account changes.
+              </div>
+            </div>
+          </div>
+          <div className="card-body">
+            <ProfileSettingsForm email={account.email} initialName={account.name} />
+          </div>
         </div>
-        <div className="card-body">
-          <div className="kv-list">
-            <div className="kv-row">
-              <span className="kv-key">Full name</span>
-              <span className="kv-val">{account.name || "—"}</span>
+
+        <div className="card">
+          <div className="card-hdr">
+            <div>
+              <div className="card-title">Session & access</div>
+              <div className="card-sub">Useful account context without wasting the whole page.</div>
             </div>
-            <div className="kv-row">
-              <span className="kv-key">Email</span>
-              <span className="kv-val" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
-                {account.email}
-              </span>
-            </div>
-            <div className="kv-row">
-              <span className="kv-key">Role</span>
-              <span className="kv-val">
-                <span className="badge badge-purple">Admin</span>
-              </span>
-            </div>
-            <div className="kv-row">
-              <span className="kv-key">Session started</span>
-              <span className="kv-val">{fmtDate(createdAt)}</span>
-            </div>
-            <div className="kv-row">
-              <span className="kv-key">Session expires</span>
-              <span className="kv-val">{fmtDate(expiresAt)}</span>
+          </div>
+          <div className="card-body">
+            <div className="kv-list">
+              <div className="kv-row">
+                <span className="kv-key">Current name</span>
+                <span className="kv-val">{displayName}</span>
+              </div>
+              <div className="kv-row">
+                <span className="kv-key">Email</span>
+                <span className="kv-val" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
+                  {account.email}
+                </span>
+              </div>
+              <div className="kv-row">
+                <span className="kv-key">Role</span>
+                <span className="kv-val">
+                  <span className="badge badge-purple">Admin</span>
+                </span>
+              </div>
+              <div className="kv-row">
+                <span className="kv-key">Session started</span>
+                <span className="kv-val">{fmtDate(createdAt)}</span>
+              </div>
+              <div className="kv-row">
+                <span className="kv-key">Session expires</span>
+                <span className="kv-val">{fmtDate(expiresAt)}</span>
+              </div>
             </div>
           </div>
         </div>

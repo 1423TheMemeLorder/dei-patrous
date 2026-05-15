@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { BrandMark, BRAND_NAME } from "../components/Brand";
 
 const NAV = [
   {
     href: "/dashboard",
-    label: "Overview",
+    label: "Control Room",
     exact: true,
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -40,7 +42,7 @@ const NAV = [
   },
   {
     href: "/dashboard/vpn-nodes",
-    label: "VPN Nodes",
+    label: "Edge Nodes",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path
@@ -53,7 +55,7 @@ const NAV = [
   },
   {
     href: "/dashboard/ip-pools",
-    label: "IP Pools",
+    label: "Address Pools",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M3 12v3c0 1.657 3.134 3 7 3s7-1.343 7-3v-3c0 1.657-3.134 3-7 3s-7-1.343-7-3z" />
@@ -64,7 +66,7 @@ const NAV = [
   },
   {
     href: "/dashboard/activity",
-    label: "Activity",
+    label: "Event Log",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path
@@ -82,10 +84,17 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
+  useEffect(() => {
+    for (const item of NAV) {
+      router.prefetch(item.href);
+    }
+    router.prefetch("/dashboard/profile");
+  }, [router]);
+
   async function handleSignOut() {
     setSigningOut(true);
     await fetch("/api/auth/sign-out", { method: "POST" });
-    router.push("/sign-in");
+    router.replace("/sign-in");
   }
 
   function isActive(href: string, exact?: boolean) {
@@ -96,22 +105,9 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
     <nav className="dash-nav" aria-label="Main navigation">
       <Link href="/dashboard" className="dash-nav-brand">
         <div className="dash-nav-logo">
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="white"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="M9 12l2 2 4-4" />
-          </svg>
+          <BrandMark size={14} label={`${BRAND_NAME} logo`} />
         </div>
-        <span className="dash-nav-name">dei-patrous</span>
+        <span className="dash-nav-name">{BRAND_NAME}</span>
       </Link>
 
       <div className="dash-nav-spacer" />
@@ -132,20 +128,34 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
       <div className="dash-nav-sep" aria-hidden="true" />
 
       <div className="dash-nav-end">
+        <span className="nav-user-chip">{adminName}</span>
         <Link
           href="/dashboard/profile"
-          className="dash-nav-user"
-          title="Profile"
-          style={{ textDecoration: "none" }}
+          className="nav-utility"
+          title="Workspace settings"
         >
-          {adminName}
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              fillRule="evenodd"
+              d="M11.49 3.17a1 1 0 00-1.98 0l-.115.861a1 1 0 01-.99.864H7.54a1 1 0 00-.832.445l-.491.736a1 1 0 01-1.146.397l-.822-.274a1 1 0 00-1.273 1.273l.274.822a1 1 0 01-.397 1.146l-.736.491a1 1 0 000 1.664l.736.491a1 1 0 01.397 1.146l-.274.822a1 1 0 001.273 1.273l.822-.274a1 1 0 011.146.397l.49.736a1 1 0 00.833.445h.865a1 1 0 01.99.864l.115.861a1 1 0 001.98 0l.115-.861a1 1 0 01.99-.864h.865a1 1 0 00.832-.445l.491-.736a1 1 0 011.146-.397l.822.274a1 1 0 001.273-1.273l-.274-.822a1 1 0 01.397-1.146l.736-.491a1 1 0 000-1.664l-.736-.49a1 1 0 01-.397-1.147l.274-.822a1 1 0 00-1.273-1.273l-.822.274a1 1 0 01-1.146-.397l-.49-.736a1 1 0 00-.833-.445h-.865a1 1 0 01-.99-.864l-.115-.861zM10 13a3 3 0 100-6 3 3 0 000 6z"
+              clipRule="evenodd"
+            />
+          </svg>
+          Workspace
         </Link>
         <button
           type="button"
-          className="btn btn-ghost btn-sm"
+          className="nav-utility nav-utility--danger"
           onClick={handleSignOut}
           disabled={signingOut}
         >
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              fillRule="evenodd"
+              d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"
+              clipRule="evenodd"
+            />
+          </svg>
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
       </div>

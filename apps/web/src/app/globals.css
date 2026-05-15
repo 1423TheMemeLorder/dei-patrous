@@ -142,12 +142,13 @@ body {
 .dash-nav-logo {
   width: 26px;
   height: 26px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-muted));
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.9), rgba(129, 140, 248, 0.95));
   border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 16px rgba(129, 140, 248, 0.22);
+  color: white;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.24);
   flex-shrink: 0;
 }
 .dash-nav-name {
@@ -209,13 +210,46 @@ body {
   gap: 10px;
   flex-shrink: 0;
 }
-.dash-nav-user {
-  font-size: 12.5px;
-  color: var(--text-3);
-  max-width: 160px;
+.nav-user-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 170px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.nav-utility {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--t), color var(--t), border-color var(--t);
+}
+.nav-utility:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text-1);
+  border-color: var(--border-strong);
+}
+.nav-utility--danger:hover:not(:disabled) {
+  background: var(--red-bg);
+  color: var(--red);
+  border-color: var(--red-border);
 }
 
 /* ─────────────────────────────────── Top Bar */
@@ -602,62 +636,93 @@ body {
 }
 
 /* ─────────────────────────────────── Tables */
-.table-wrap {
+.tbl-wrap {
   overflow-x: auto;
 }
-.table {
+.tbl {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
+  line-height: 1.4;
 }
-.table th {
+
+/* Header zone — elevated strip, clearly distinct from body rows */
+.tbl thead tr {
+  background: var(--surface-2);
+}
+
+/* Header cells */
+.tbl-th {
+  padding: 10px 16px;
   text-align: left;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--text-3);
-  padding: 0 16px 10px;
-  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.09em;
+  color: var(--text-2);
   white-space: nowrap;
+  border-bottom: 2px solid rgba(129, 140, 248, 0.35);
 }
-.table td {
-  padding: 12px 16px;
+
+/* Body rows */
+.tbl-tr {
+  transition: background var(--t);
+}
+.tbl tbody .tbl-tr:hover {
+  background: var(--surface-hover);
+}
+.tbl tbody .tbl-tr:last-child .tbl-td {
+  border-bottom: none;
+}
+
+/* Data cells */
+.tbl-td {
+  padding: 13px 16px;
   border-bottom: 1px solid var(--border);
   color: var(--text-2);
   vertical-align: middle;
 }
-.table tr:last-child td {
-  border-bottom: none;
-}
-.table tbody tr {
-  transition: background var(--t);
-}
-.table tbody tr:hover {
-  background: var(--surface-hover);
-}
-.td-primary {
-  color: var(--text-1) !important;
+
+/* Cell variants */
+.tbl-td--primary {
+  color: var(--text-1);
   font-weight: 500;
 }
-.td-mono {
-  font-family: var(--font-mono) !important;
-  font-size: 12.5px !important;
+.tbl-td--muted {
+  color: var(--text-3);
+  font-size: 12.5px;
 }
-.td-muted {
-  color: var(--text-3) !important;
-  font-size: 12.5px !important;
+.tbl-td--mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
 }
-.td-actions {
-  text-align: right !important;
-  white-space: nowrap;
-}
-.td-num {
+.tbl-td--num {
   color: var(--text-3);
   font-size: 12px;
-}
-.th-num {
   width: 40px;
+  padding-right: 8px;
+}
+.tbl-td--actions {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+  padding-right: 12px;
+}
+
+/* Empty state */
+.tbl-empty {
+  padding: 36px 16px;
+  text-align: center;
+}
+.tbl-empty-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.tbl-empty-sub {
+  font-size: 12.5px;
+  color: var(--text-4);
+  margin-top: 4px;
 }
 
 /* ─────────────────────────────────── Table Actions Dropdown */
@@ -699,6 +764,7 @@ body {
 .ta-menu .btn {
   width: 100%;
   justify-content: flex-start;
+  gap: 8px;
   padding: 7px 10px;
   font-size: 12.5px;
   border-radius: var(--r-sm);
@@ -730,16 +796,14 @@ body {
 /* ─────────────────────────────────── Profile Page */
 .profile-wrap {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-bottom: 28px;
+  align-items: center;
+  gap: 14px;
 }
 .profile-avatar-lg {
   width: 64px;
   height: 64px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--accent-muted));
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.95), rgba(129, 140, 248, 0.92));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -747,18 +811,49 @@ body {
   font-weight: 700;
   color: #fff;
   letter-spacing: -0.02em;
-  margin-bottom: 8px;
 }
 .profile-name {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--text-1);
   letter-spacing: -0.02em;
 }
-.profile-email {
+.profile-note {
   font-size: 13px;
   color: var(--text-3);
-  font-family: var(--font-mono);
+  margin-top: 4px;
+}
+.profile-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.profile-chip-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  gap: 18px;
+  align-items: start;
+}
+.profile-form-divider {
+  margin: 18px 0 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+.profile-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
 }
 
 /* ─────────────────────────────────── Capacity Bar */
@@ -824,15 +919,14 @@ body {
 .pagination {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
 }
 .pag-info {
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: var(--text-3);
+  white-space: nowrap;
 }
 .pag-btns {
   display: flex;
@@ -865,6 +959,62 @@ body {
 .pag-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+/* Row-count picker */
+.pag-rows {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: 12px;
+  padding: 0 6px;
+  height: 30px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--t);
+}
+.pag-rows:focus {
+  border-color: var(--accent-border);
+}
+
+/* Table stats strip */
+.tbl-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tbl-stat {
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.tbl-stat-val {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tbl-stat-val.green { color: var(--green); }
+.tbl-stat-val.yellow { color: var(--yellow); }
+.tbl-stat-val.red { color: var(--red); }
+
+@media (max-width: 1280px) {
+  .card-hdr {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .filters-bar {
+    width: 100%;
+  }
+
+  .tbl-stats {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+  }
 }
 
 /* ─────────────────────────────────── Modal */
@@ -1083,11 +1233,12 @@ body {
 .portal-nav-logo {
   width: 28px;
   height: 28px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-muted));
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.9), rgba(129, 140, 248, 0.95));
   border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: white;
 }
 .portal-nav-name {
   font-size: 14px;
@@ -1098,14 +1249,21 @@ body {
 .portal-nav-spacer {
   flex: 1;
 }
-.portal-nav-user {
-  font-size: 13px;
-  color: var(--text-2);
-}
 .portal-content {
   max-width: 920px;
   margin: 0 auto;
   padding: 36px 24px;
+}
+
+@media (max-width: 980px) {
+  .profile-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ─────────────────────────────────── Confirmation Dots */

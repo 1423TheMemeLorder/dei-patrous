@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { defaultRedirectForRole, getSession } from "../../_lib/auth";
+import { BrandMark, BRAND_NAME, BRAND_TAGLINE } from "../../components/Brand";
 import ResetPasswordForm from "./ResetPasswordForm";
 import SignInForm from "./SignInForm";
+
+export const metadata: Metadata = {
+  title: "Access Console",
+};
 
 export default async function SignInPage({
   searchParams,
@@ -23,24 +29,10 @@ export default async function SignInPage({
         {/* Brand */}
         <div className="signin-brand">
           <div className="signin-logo">
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              role="img"
-              aria-label="dei-patrous shield logo"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
+            <BrandMark size={28} label={`${BRAND_NAME} logo`} />
           </div>
-          <div className="signin-app-name">dei-patrous</div>
-          <div className="signin-tagline">VPN Control Plane</div>
+          <div className="signin-app-name">{BRAND_NAME}</div>
+          <div className="signin-tagline">{BRAND_TAGLINE}</div>
         </div>
 
         {/* Form card */}

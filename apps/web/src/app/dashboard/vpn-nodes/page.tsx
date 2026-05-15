@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { apiFetchJson } from "../../_lib/auth";
 import VpnNodesView from "./VpnNodesView";
+
+export const metadata: Metadata = {
+  title: "Edge Nodes",
+};
 
 type Node = {
   id: string;

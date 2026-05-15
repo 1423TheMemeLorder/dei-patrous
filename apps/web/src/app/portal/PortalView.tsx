@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { BrandMark, BRAND_NAME } from "../components/Brand";
+import { Table, Td, Th, TableEmpty, Tr } from "../components/Table";
+
 type ClientProfile = {
   client: {
     id: string;
@@ -154,27 +157,20 @@ export default function PortalView({
       <nav className="portal-nav">
         <div className="portal-nav-brand">
           <div className="portal-nav-logo">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              role="img"
-              aria-label="dei-patrous logo"
-            >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
+            <BrandMark size={14} label={`${BRAND_NAME} logo`} />
           </div>
-          <span className="portal-nav-name">dei-patrous</span>
+          <span className="portal-nav-name">{BRAND_NAME}</span>
         </div>
         <div className="portal-nav-spacer" />
-        <span className="portal-nav-user">{accountName}</span>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={handleSignOut}>
+        <span className="nav-user-chip">{accountName}</span>
+        <button type="button" className="nav-utility nav-utility--danger" onClick={handleSignOut}>
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              fillRule="evenodd"
+              d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"
+              clipRule="evenodd"
+            />
+          </svg>
           Sign out
         </button>
       </nav>
@@ -356,79 +352,74 @@ export default function PortalView({
             <div className="card-title">My devices</div>
             <span className="badge badge-gray">{devices.length} total</span>
           </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Device</th>
-                  <th>Status</th>
-                  <th>IP Address</th>
-                  <th>Exit node</th>
-                  <th>Config issued</th>
-                  <th>Last seen</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {devices.length === 0 && (
-                  <tr>
-                    <td colSpan={7}>
-                      <div className="empty-state">
-                        <div className="empty-title">No devices yet</div>
-                        <div className="empty-sub">Add your first device above to get started</div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {devices.map((d) => (
-                  <tr key={d.id}>
-                    <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ fontSize: 18 }}>{platformIcon(d.platform)}</span>
-                        <div>
-                          <div className="td-primary">{d.name}</div>
-                          <div
-                            style={{
-                              fontSize: 11.5,
-                              color: "var(--text-3)",
-                              textTransform: "capitalize",
-                            }}
-                          >
-                            {d.platform}
-                          </div>
+          <Table>
+            <thead>
+              <tr>
+                <Th>Device</Th>
+                <Th>Status</Th>
+                <Th>IP Address</Th>
+                <Th>Exit node</Th>
+                <Th>Config issued</Th>
+                <Th>Last seen</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {devices.length === 0 && (
+                <TableEmpty
+                  colSpan={7}
+                  title="No devices yet"
+                  sub="Add your first device above to get started"
+                />
+              )}
+              {devices.map((d) => (
+                <Tr key={d.id}>
+                  <Td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span style={{ fontSize: 18 }}>{platformIcon(d.platform)}</span>
+                      <div>
+                        <div className="tbl-td--primary">{d.name}</div>
+                        <div
+                          style={{
+                            fontSize: 11.5,
+                            color: "var(--text-3)",
+                            textTransform: "capitalize",
+                          }}
+                        >
+                          {d.platform}
                         </div>
                       </div>
-                    </td>
-                    <td>
-                      {d.status === "active" && <span className="badge badge-green">Active</span>}
-                      {d.status === "revoked" && <span className="badge badge-red">Revoked</span>}
-                      {d.status === "disabled" && (
-                        <span className="badge badge-gray">Disabled</span>
-                      )}
-                    </td>
-                    <td className="td-mono">{d.ipv4Address}</td>
-                    <td className="td-muted">
-                      {d.node ? `${flagEmoji(d.node.countryCode)} ${d.node.city}` : "—"}
-                    </td>
-                    <td className="td-muted">{fmtDate(d.lastConfigIssuedAt)}</td>
-                    <td className="td-muted">{timeAgo(d.lastSeenAt)}</td>
-                    <td className="td-actions">
-                      {d.status === "active" && (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-xs"
-                          onClick={() => handleRevoke(d.id, d.name)}
-                          disabled={revoking === d.id}
-                        >
-                          {revoking === d.id ? "Revoking…" : "Revoke"}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </Td>
+                  <Td>
+                    {d.status === "active" && <span className="badge badge-green">Active</span>}
+                    {d.status === "revoked" && <span className="badge badge-red">Revoked</span>}
+                    {d.status === "disabled" && (
+                      <span className="badge badge-gray">Disabled</span>
+                    )}
+                  </Td>
+                  <Td variant="mono">{d.ipv4Address}</Td>
+                  <Td variant="muted">
+                    {d.node ? `${flagEmoji(d.node.countryCode)} ${d.node.city}` : "—"}
+                  </Td>
+                  <Td variant="muted">{fmtDate(d.lastConfigIssuedAt)}</Td>
+                  <Td variant="muted">{timeAgo(d.lastSeenAt)}</Td>
+                  <Td variant="actions">
+                    {d.status === "active" && (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-xs"
+                        onClick={() => handleRevoke(d.id, d.name)}
+                        disabled={revoking === d.id}
+                      >
+                        {revoking === d.id ? "Revoking…" : "Revoke"}
+                      </button>
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
         </div>
       </div>
     </div>

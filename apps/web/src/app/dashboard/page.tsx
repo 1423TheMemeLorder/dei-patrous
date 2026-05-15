@@ -1,5 +1,11 @@
-﻿import Link from "next/link";
+﻿import type { Metadata } from "next";
+import Link from "next/link";
 import { apiFetchJson } from "../_lib/auth";
+import { Table, Td, Th, TableEmpty, Tr } from "../components/Table";
+
+export const metadata: Metadata = {
+  title: "Control Room",
+};
 
 type Node = {
   id: string;
@@ -288,50 +294,40 @@ export default async function DashboardPage() {
                 View all →
               </Link>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Location</th>
-                    <th>Status</th>
-                    <th>Clients</th>
-                    <th>Last seen</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {fleetNodes.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="td-muted"
-                        style={{ textAlign: "center", padding: 24 }}
-                      >
-                        No nodes enrolled
-                      </td>
-                    </tr>
-                  )}
-                  {fleetNodes.map((n) => {
-                    const status = nodeStaleness(n.lastSeenAt);
-                    return (
-                      <tr key={n.id}>
-                        <td className="td-primary">
-                          {flagEmoji(n.countryCode)} {n.city}
-                        </td>
-                        <td>
-                          {status === "online" && <span className="badge badge-green">Online</span>}
-                          {status === "stale" && <span className="badge badge-yellow">Stale</span>}
-                          {status === "offline" && <span className="badge badge-red">Offline</span>}
-                        </td>
-                        <td className="td-mono">
-                          {n.connectedClients}/{n.availableSlots + n.connectedClients}
-                        </td>
-                        <td className="td-muted">{timeAgo(n.lastSeenAt)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Location</Th>
+                  <Th>Status</Th>
+                  <Th>Clients</Th>
+                  <Th>Last seen</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {fleetNodes.length === 0 && (
+                  <TableEmpty colSpan={4} title="No nodes enrolled" />
+                )}
+                {fleetNodes.map((n) => {
+                  const status = nodeStaleness(n.lastSeenAt);
+                  return (
+                    <Tr key={n.id}>
+                      <Td variant="primary">
+                        {flagEmoji(n.countryCode)} {n.city}
+                      </Td>
+                      <Td>
+                        {status === "online" && <span className="badge badge-green">Online</span>}
+                        {status === "stale" && <span className="badge badge-yellow">Stale</span>}
+                        {status === "offline" && <span className="badge badge-red">Offline</span>}
+                      </Td>
+                      <Td variant="mono">
+                        {n.connectedClients}/{n.availableSlots + n.connectedClients}
+                      </Td>
+                      <Td variant="muted">{timeAgo(n.lastSeenAt)}</Td>
+                    </Tr>
+                  );
+                })}
+              </tbody>
+            </Table>
           </div>
 
           {/* Clients & revenue */}
@@ -416,41 +412,31 @@ export default async function DashboardPage() {
                 View all →
               </Link>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th style={{ width: 16 }} />
-                    <th>Message</th>
-                    <th>Time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {eventList.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={3}
-                        className="td-muted"
-                        style={{ textAlign: "center", padding: 24 }}
-                      >
-                        No events
-                      </td>
-                    </tr>
-                  )}
-                  {eventList.map((ev) => (
-                    <tr key={ev.id}>
-                      <td style={{ paddingRight: 0 }}>{severityDot(ev.severity)}</td>
-                      <td className="td-primary" style={{ maxWidth: 220 }}>
-                        <span className="truncate" style={{ display: "block" }}>
-                          {ev.message}
-                        </span>
-                      </td>
-                      <td className="td-muted">{timeAgo(ev.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <thead>
+                <tr>
+                  <Th width={16} />
+                  <Th>Message</Th>
+                  <Th>Time</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {eventList.length === 0 && (
+                  <TableEmpty colSpan={3} title="No events" />
+                )}
+                {eventList.map((ev) => (
+                  <Tr key={ev.id}>
+                    <Td style={{ paddingRight: 0 }}>{severityDot(ev.severity)}</Td>
+                    <Td variant="primary" style={{ maxWidth: 220 }}>
+                      <span className="truncate" style={{ display: "block" }}>
+                        {ev.message}
+                      </span>
+                    </Td>
+                    <Td variant="muted">{timeAgo(ev.createdAt)}</Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
           </div>
         </div>
       </div>

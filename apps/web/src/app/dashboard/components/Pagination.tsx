@@ -5,11 +5,13 @@ export function Pagination({
   pageSize,
   total,
   onPage,
+  onPageSize,
 }: {
   page: number;
   pageSize: number;
   total: number;
   onPage: (p: number) => void;
+  onPageSize?: (n: number) => void;
 }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const start = Math.min((page - 1) * pageSize + 1, total);
@@ -30,6 +32,18 @@ export function Pagination({
   return (
     <div className="pagination">
       <div className="pag-info">{total === 0 ? "No results" : `${start}–${end} of ${total}`}</div>
+      {onPageSize && (
+        <select
+          className="pag-rows"
+          value={pageSize}
+          onChange={(e) => onPageSize(Number(e.target.value))}
+        >
+          <option value={10}>10 / pg</option>
+          <option value={25}>25 / pg</option>
+          <option value={50}>50 / pg</option>
+          <option value={100}>100 / pg</option>
+        </select>
+      )}
       <div className="pag-btns">
         <button
           type="button"

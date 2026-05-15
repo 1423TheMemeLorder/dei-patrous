@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { apiFetchJson, getSession } from "../_lib/auth";
 import PortalView from "./PortalView";
+
+export const metadata: Metadata = {
+  title: "Client Portal",
+};
 
 type ClientProfile = {
   client: {
