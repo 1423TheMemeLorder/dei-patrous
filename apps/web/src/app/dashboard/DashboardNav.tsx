@@ -89,6 +89,7 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
       router.prefetch(item.href);
     }
     router.prefetch("/dashboard/profile");
+    router.prefetch("/dashboard/settings");
   }, [router]);
 
   async function handleSignOut() {
@@ -131,30 +132,33 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
         <span className="nav-user-chip">{adminName}</span>
         <Link
           href="/dashboard/profile"
-          className="nav-utility"
-          title="Profile settings"
+          className={`nav-utility nav-icon-btn${isActive("/dashboard/profile") ? " active" : ""}`}
+          title="Profile & security"
+          aria-label="Profile"
         >
-          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path
-              fillRule="evenodd"
-              d="M11.49 3.17a1 1 0 00-1.98 0l-.115.861a1 1 0 01-.99.864H7.54a1 1 0 00-.832.445l-.491.736a1 1 0 01-1.146.397l-.822-.274a1 1 0 00-1.273 1.273l.274.822a1 1 0 01-.397 1.146l-.736.491a1 1 0 000 1.664l.736.491a1 1 0 01.397 1.146l-.274.822a1 1 0 001.273 1.273l.822-.274a1 1 0 011.146.397l.49.736a1 1 0 00.833.445h.865a1 1 0 01.99.864l.115.861a1 1 0 001.98 0l.115-.861a1 1 0 01.99-.864h.865a1 1 0 00.832-.445l.491-.736a1 1 0 011.146-.397l.822.274a1 1 0 001.273-1.273l-.274-.822a1 1 0 01.397-1.146l.736-.491a1 1 0 000-1.664l-.736-.49a1 1 0 01-.397-1.147l.274-.822a1 1 0 00-1.273-1.273l-.822.274a1 1 0 01-1.146-.397l-.49-.736a1 1 0 00-.833-.445h-.865a1 1 0 01-.99-.864l-.115-.861zM10 13a3 3 0 100-6 3 3 0 000 6z"
-              clipRule="evenodd"
-            />
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
           </svg>
-          Settings
+        </Link>
+        <Link
+          href="/dashboard/settings"
+          className={`nav-utility nav-icon-btn${isActive("/dashboard/settings") ? " active" : ""}`}
+          title="Platform settings"
+          aria-label="Settings"
+        >
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M11.49 3.17a1 1 0 00-1.98 0l-.115.861a1 1 0 01-.99.864H7.54a1 1 0 00-.832.445l-.491.736a1 1 0 01-1.146.397l-.822-.274a1 1 0 00-1.273 1.273l.274.822a1 1 0 01-.397 1.146l-.736.491a1 1 0 000 1.664l.736.491a1 1 0 01.397 1.146l-.274.822a1 1 0 001.273 1.273l.822-.274a1 1 0 011.146.397l.49.736a1 1 0 00.833.445h.865a1 1 0 01.99.864l.115.861a1 1 0 001.98 0l.115-.861a1 1 0 01.99-.864h.865a1 1 0 00.832-.445l.491-.736a1 1 0 011.146-.397l.822.274a1 1 0 001.273-1.273l-.274-.822a1 1 0 01.397-1.146l.736-.491a1 1 0 000-1.664l-.736-.49a1 1 0 01-.397-1.147l.274-.822a1 1 0 00-1.273-1.273l-.822.274a1 1 0 01-1.146-.397l-.49-.736a1 1 0 00-.833-.445h-.865a1 1 0 01-.99-.864l-.115-.861zM10 13a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
+          </svg>
         </Link>
         <button
           type="button"
           className="nav-utility nav-utility--danger"
           onClick={handleSignOut}
           disabled={signingOut}
+          title="Sign out"
         >
           <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path
-              fillRule="evenodd"
-              d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"
-              clipRule="evenodd"
-            />
+            <path fillRule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clipRule="evenodd" />
           </svg>
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
