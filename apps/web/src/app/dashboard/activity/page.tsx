@@ -1,10 +1,7 @@
 import { apiFetchJson } from "../../_lib/auth";
-
 import ActivityView from "./ActivityView";
 
-export const dynamic = "force-dynamic";
-
-type ActivityEvent = {
+type Event = {
   id: string;
   type: string;
   severity: string;
@@ -15,12 +12,7 @@ type ActivityEvent = {
   createdAt: string;
 };
 
-async function getEvents(): Promise<ActivityEvent[]> {
-  const payload = await apiFetchJson<{ events: ActivityEvent[] }>("/activity", { events: [] });
-  return payload.events;
-}
-
 export default async function ActivityPage() {
-  const events = await getEvents();
-  return <ActivityView events={events} />;
+  const data = await apiFetchJson<{ events: Event[] }>("/activity", { events: [] });
+  return <ActivityView events={data.events} />;
 }

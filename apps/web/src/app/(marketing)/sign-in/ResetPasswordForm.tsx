@@ -6,92 +6,96 @@ import { useState } from "react";
 export default function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (password !== confirm) {
+      setError("Passwords do not match.");
+      return;
+    }
     if (password.length < 8) {
       setError("Password must be at least 8 characters.");
       return;
     }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-
     setBusy(true);
-    setError(null);
-    setSuccess(null);
-
     try {
-      const response = await fetch("/api/auth/password-reset", {
-        body: JSON.stringify({ password, token }),
-        headers: { "content-type": "application/json" },
+      const res = await fetch("/api/auth/password-reset", {
         method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token, password }),
       });
-
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        message?: string;
-      };
-
-      if (!response.ok) {
-        setError(payload.error ?? "Password reset failed.");
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Reset failed. The link may have expired.");
         return;
       }
-
-      setSuccess(payload.message ?? "Password updated — redirecting…");
-      window.setTimeout(() => {
-        router.push("/sign-in");
-        router.refresh();
-      }, 1200);
+      setSuccess(true);
+      setTimeout(() => router.push("/sign-in"), 2000);
+    } catch {
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
+  if (success) {
+    return (
+      <>
+        <h2 className="signin-box-title">Password updated</h2>
+        <div className="alert alert-success">
+          Your password has been changed. Redirecting to sign-in…
+        </div>
+      </>
+    );
+  }
+
   return (
-    <form onSubmit={handleSubmit} style={{ display: "contents" }}>
-      <div className="signin-field">
-        <label htmlFor="password">New password</label>
-        <input
-          autoComplete="new-password"
-          id="password"
-          name="password"
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="At least 8 characters"
-          required
-          type="password"
-          value={password}
-        />
-      </div>
+    <>
+      <h2 className="signin-box-title">Set new password</h2>
 
-      <div className="signin-field">
-        <label htmlFor="confirm-password">Confirm password</label>
-        <input
-          autoComplete="new-password"
-          id="confirm-password"
-          name="confirm-password"
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          placeholder="Repeat your new password"
-          required
-          type="password"
-          value={confirmPassword}
-        />
-      </div>
+      {error && <div className="alert alert-error">{error}</div>}
 
-      {error ? <div className="signin-error">{error}</div> : null}
-      {success ? <div className="signin-success">{success}</div> : null}
-
-      <button className="signin-submit" disabled={busy} type="submit">
-        {busy ? "Updating…" : "Set new password"}
-      </button>
-    </form>
+      <form onSubmit={handleSubmit}>
+        <div className="form-field">
+          <label className="form-label" htmlFor="password">
+            New password
+          </label>
+          <input
+            id="password"
+            type="password"
+            className="input w-full"
+            placeholder="At least 8 characters"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            disabled={busy}
+          />
+        </div>
+        <div className="form-field" style={{ marginBottom: 20 }}>
+          <label className="form-label" htmlFor="confirm">
+            Confirm password
+          </label>
+          <input
+            id="confirm"
+            type="password"
+            className="input w-full"
+            placeholder="Repeat password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            required
+            disabled={busy}
+          />
+        </div>
+        <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={busy}>
+          {busy ? "Updating…" : "Update password"}
+        </button>
+      </form>
+    </>
   );
 }

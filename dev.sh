@@ -12,7 +12,7 @@ echo -e "  ${GRY}─────────────────────
 echo ""
 
 # ── 1. Docker ─────────────────────────────────────────────────────────────────
-echo -e "  ${GRY}[1/4] Checking Docker...${RST}"
+  echo -e "  ${GRY}[1/6] Checking Docker...${RST}"
 if ! docker info &>/dev/null; then
   echo -e "  ${RED}✗ Docker is not running. Start it and try again.${RST}"
   exit 1
@@ -20,7 +20,7 @@ fi
 echo -e "  ${GRN}✓ Docker is running${RST}"
 
 # ── 2. Postgres ───────────────────────────────────────────────────────────────
-echo -e "  ${GRY}[2/4] Starting Postgres...${RST}"
+echo -e "  ${GRY}[2/6] Starting Postgres...${RST}"
 cd "$ROOT"
 docker compose up postgres -d --remove-orphans &>/dev/null
 
@@ -40,7 +40,7 @@ echo -e "  ${GRN}✓ Postgres is healthy (localhost:5432)${RST}"
 # ── 3. API .env ───────────────────────────────────────────────────────────────
 ENV_FILE="$ROOT/apps/api/.env"
 if [ ! -f "$ENV_FILE" ]; then
-  echo -e "  ${GRY}[3/4] Creating apps/api/.env...${RST}"
+  echo -e "  ${GRY}[3/6] Creating apps/api/.env...${RST}"
   cat > "$ENV_FILE" <<'EOF'
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/dei_patrous
 JWT_SECRET=dev-secret-change-me
@@ -50,17 +50,21 @@ NODE_ENV=development
 EOF
   echo -e "  ${GRN}✓ apps/api/.env created${RST}"
 else
-  echo -e "  ${GRY}[3/4] apps/api/.env already exists — skipping${RST}"
+  echo -e "  ${GRY}[3/6] apps/api/.env already exists — skipping${RST}"
 fi
 
-# ── 4. DB schema ──────────────────────────────────────────────────────────────
-echo -e "  ${GRY}[4/4] Pushing DB schema...${RST}"
+# ── 4. DB schema + seed ───────────────────────────────────────────────────────
+echo -e "  ${GRY}[4/5] Pushing DB schema...${RST}"
 npm run db:push --workspace @dei-patrous/api &>/dev/null
 echo -e "  ${GRN}✓ Database schema up to date${RST}"
 
-# ── 5. Dev servers ────────────────────────────────────────────────────────────
+echo -e "  ${GRY}[5/5] Seeding database...${RST}"
+npm run db:seed --workspace @dei-patrous/api &>/dev/null
+echo -e "  ${GRN}✓ Database seeded${RST}"
+
+# ── 6. Dev servers ────────────────────────────────────────────────────────────
 echo ""
-echo -e "  ${CYN}Starting dev servers...${RST}"
+echo -e "  ${CYN}[6/6] Starting dev servers...${RST}"
 echo -e "  API  →  http://localhost:4000"
 echo -e "  Web  →  http://localhost:3000"
 echo ""

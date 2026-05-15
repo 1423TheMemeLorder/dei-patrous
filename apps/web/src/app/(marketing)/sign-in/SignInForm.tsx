@@ -3,101 +3,101 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import type { WebSession } from "../../_lib/auth";
-
 export default function SignInForm({
-  defaultEmail,
-  nextPath,
+  role,
+  next,
 }: {
-  defaultEmail?: string;
-  defaultRole?: "admin" | "customer";
-  nextPath: string;
+  role?: "admin" | "customer";
+  next?: string;
 }) {
   const router = useRouter();
-  const [email, setEmail] = useState(defaultEmail ?? "");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
     setBusy(true);
-    setError(null);
-
     try {
-      const response = await fetch("/api/auth/sign-in", {
-        body: JSON.stringify({ email, password }),
-        headers: { "content-type": "application/json" },
+      const res = await fetch("/api/auth/sign-in", {
         method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
       });
-
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        session?: WebSession;
-      };
-
-      if (!response.ok || !payload.session) {
-        setError(payload.error ?? "Sign-in failed. Check your credentials.");
+      const data = (await res.json()) as { session?: { role: string }; error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Invalid credentials.");
         return;
       }
-
-      const destination =
-        nextPath && nextPath !== "/sign-in"
-          ? nextPath
-          : payload.session.role === "admin"
-            ? "/dashboard"
-            : "/portal";
-
-      router.push(destination);
-      router.refresh();
+      const dest = next ?? (data.session?.role === "admin" ? "/dashboard" : "/portal");
+      router.push(dest);
+    } catch {
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
+  const isAdmin = !role || role === "admin";
+
   return (
-    <form onSubmit={handleSubmit} style={{ display: "contents" }}>
-      <div className="signin-field">
-        <label htmlFor="email">Email address</label>
-        <input
-          autoComplete="email"
-          id="email"
-          name="email"
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="client@example.com"
-          required
-          type="email"
-          value={email}
-        />
+    <>
+      <h2 className="signin-box-title">{isAdmin ? "Operator sign-in" : "Customer portal"}</h2>
+
+      {error && <div className="alert alert-error">{error}</div>}
+
+      <form onSubmit={handleSubmit}>
+        <div className="form-field">
+          <label className="form-label" htmlFor="email">
+            Email address
+          </label>
+          <input
+            id="email"
+            type="email"
+            className="input w-full"
+            placeholder="you@example.com"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={busy}
+          />
+        </div>
+        <div className="form-field" style={{ marginBottom: 20 }}>
+          <label className="form-label" htmlFor="password">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            className="input w-full"
+            placeholder="••••••••"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            disabled={busy}
+          />
+        </div>
+        <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+
+      <div className="signin-demo">
+        <div style={{ marginBottom: 4, fontWeight: 500, color: "var(--text-2)" }}>
+          Demo credentials
+        </div>
+        <div>
+          Admin · <code>ops@dei-patrous.local</code> / <code>Admin!2026</code>
+        </div>
+        <div>
+          Customer · <code>alice@acme.com</code> / <code>Client!2026</code>
+        </div>
       </div>
-
-      <div className="signin-field">
-        <label htmlFor="password">Password</label>
-        <input
-          autoComplete="current-password"
-          id="password"
-          name="password"
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter your password"
-          required
-          type="password"
-          value={password}
-        />
-      </div>
-
-      {error ? <div className="signin-error">{error}</div> : null}
-
-      <button className="signin-submit" disabled={busy} type="submit">
-        {busy ? "Signing in…" : "Sign in"}
-      </button>
-
-      <div className="signin-divider" />
-
-      <p className="signin-hint">
-        Demo — <strong>any client email / Client!2026</strong>
-      </p>
-    </form>
+    </>
   );
 }

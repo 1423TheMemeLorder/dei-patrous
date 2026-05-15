@@ -1,37 +1,30 @@
 import { apiFetchJson } from "../../_lib/auth";
-
 import VpnNodesView from "./VpnNodesView";
 
-export const dynamic = "force-dynamic";
-
-type VpnNode = {
+type Node = {
+  id: string;
+  city: string;
+  countryCode: string;
+  countryName: string;
+  publicIp: string;
+  listenPort: number;
+  engine: string;
   agentVersion: string;
   adminState: string;
   availableSlots: number;
-  city: string;
   connectedClients: number;
-  countryCode: string;
-  countryName: string;
   cpuLoadPct: number | null;
-  handshakeAgeSeconds: number | null;
-  hostname: string;
-  id: string;
-  lastSeenAt: string;
-  latencyMs: number | null;
   memoryUsedPct: number | null;
+  latencyMs: number | null;
   packetLossPct: number | null;
-  publicIp: string;
   rxMbps: number | null;
-  status: "online" | "stale";
   txMbps: number | null;
+  wireguardPublicKey: string | null;
+  enrolledAt: string;
+  lastSeenAt: string;
 };
 
-async function getVpnNodes(): Promise<VpnNode[]> {
-  const payload = await apiFetchJson<{ nodes: VpnNode[] }>("/vpn/nodes", { nodes: [] });
-  return payload.nodes;
-}
-
 export default async function VpnNodesPage() {
-  const nodes = await getVpnNodes();
-  return <VpnNodesView nodes={nodes} />;
+  const data = await apiFetchJson<{ nodes: Node[] }>("/vpn/nodes", { nodes: [] });
+  return <VpnNodesView nodes={data.nodes} />;
 }

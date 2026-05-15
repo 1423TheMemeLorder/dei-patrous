@@ -1,139 +1,107 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 export function TableActions({ children }: { children: React.ReactNode }) {
-  return <div className="tbl-actions">{children}</div>;
+  return <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>{children}</div>;
 }
 
-export function ActionLink({ href, label, title }: { href: string; label: string; title?: string }) {
+export function ActionLink({
+  href,
+  label,
+  icon,
+}: { href: string; label: string; icon?: React.ReactNode }) {
   return (
-    <Link className="tbl-act-btn" href={href} prefetch={false} title={title}>
-      {label}
+    <Link href={href} className="btn btn-ghost btn-xs" title={label}>
+      {icon}
+      {!icon && label}
     </Link>
   );
 }
 
-export function ActionExternalLink({ href, label, title }: { href: string; label: string; title?: string }) {
+export function ActionExternalLink({ href, label }: { href: string; label: string }) {
   return (
-    <a className="tbl-act-btn" href={href} title={title}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-xs">
       {label}
     </a>
   );
 }
 
-export function CopyActionButton({ value, label, copiedLabel }: { value: string; label: string; copiedLabel?: string }) {
+export function CopyActionButton({ value, label = "Copy" }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
-  const timeoutRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-
-      if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current);
-      }
-
-      timeoutRef.current = window.setTimeout(() => {
-        setCopied(false);
-      }, 1400);
-    } catch {
-      setCopied(false);
-    }
+  async function doCopy() {
+    await navigator.clipboard.writeText(value);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   }
-
   return (
-    <button
-      className={`tbl-act-btn${copied ? " copied" : ""}`}
-      onClick={handleCopy}
-      title={value}
-      type="button"
-    >
-      {copied ? copiedLabel ?? "Copied" : label}
+    <button type="button" className="btn btn-ghost btn-xs" onClick={doCopy} title={label}>
+      {copied ? (
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fillRule="evenodd"
+            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+            clipRule="evenodd"
+          />
+        </svg>
+      ) : (
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+          <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
+        </svg>
+      )}
     </button>
   );
 }
 
 export function MutationActionButton({
-  body,
-  busyLabel,
-  confirmMessage,
-  endpoint,
+  action,
+  url,
   label,
-  showResponseMessage,
+  variant = "ghost",
+  confirm: confirmMsg,
+  onDone,
 }: {
-  body: Record<string, string | number | boolean | null | undefined>;
-  busyLabel?: string;
-  confirmMessage?: string;
-  endpoint: string;
+  action: string;
+  url: string;
   label: string;
-  showResponseMessage?: boolean;
+  variant?: "ghost" | "danger" | "success";
+  confirm?: string;
+  onDone?: () => void;
 }) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  async function handleMutation() {
-    if (confirmMessage && !window.confirm(confirmMessage)) {
-      return;
-    }
-
-    setPending(true);
-
+  async function handleClick() {
+    if (confirmMsg && !window.confirm(confirmMsg)) return;
+    setBusy(true);
     try {
-      const response = await fetch(endpoint, {
-        body: JSON.stringify(body),
-        headers: {
-          "content-type": "application/json",
-        },
+      const res = await fetch(url, {
         method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action }),
       });
-
-      if (!response.ok) {
-        const payload = await response.text();
-        throw new Error(payload || "Action failed.");
+      if (!res.ok) {
+        const d = (await res.json()) as { error?: string };
+        alert(d.error ?? "Action failed.");
+        return;
       }
-
-      if (showResponseMessage) {
-        const contentType = response.headers.get("content-type") ?? "";
-
-        if (contentType.includes("application/json")) {
-          const payload = (await response.json().catch(() => null)) as
-            | { message?: string; previewUrl?: string }
-            | null;
-
-          if (payload?.message || payload?.previewUrl) {
-            window.alert([payload.message, payload.previewUrl].filter(Boolean).join("\n\n"));
-          }
-        } else {
-          const text = await response.text();
-          if (text) {
-            window.alert(text);
-          }
-        }
-      }
-
-      router.refresh();
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Action failed.");
+      onDone?.();
+      window.location.reload();
     } finally {
-      setPending(false);
+      setBusy(false);
     }
   }
 
   return (
-    <button className="tbl-act-btn" disabled={pending} onClick={handleMutation} type="button">
-      {pending ? busyLabel ?? "Working…" : label}
+    <button
+      type="button"
+      className={`btn btn-${variant} btn-xs`}
+      onClick={handleClick}
+      disabled={busy}
+      title={label}
+    >
+      {busy ? "…" : label}
     </button>
   );
 }

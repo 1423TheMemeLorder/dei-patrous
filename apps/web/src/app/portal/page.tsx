@@ -1,70 +1,43 @@
-import { apiFetchJson } from "../_lib/auth";
-
+import { apiFetchJson, getSession } from "../_lib/auth";
 import PortalView from "./PortalView";
 
-export const dynamic = "force-dynamic";
-
-type ClientPayload = {
+type ClientProfile = {
   client: {
-    accessEndsAt: string | null;
-    devices: number;
-    email: string;
     id: string;
     name: string;
+    email: string;
     plan: string;
-    region: string;
     status: string;
+    region: string;
+    accessEndsAt: string | null;
+    devices: number;
   };
   deviceLimit: number;
 };
 
-type DevicePayload = {
-  devices: {
-    createdAt: string;
-    id: string;
-    ipv4Address: string;
-    lastConfigIssuedAt: string | null;
-    lastSeenAt: string | null;
-    name: string;
-    node: {
-      city: string;
-      countryCode: string;
-      hostname: string;
-      publicIp: string;
-    } | null;
-    platform: string;
-    pool: {
-      cidr: string;
-      name: string;
-    } | null;
-    publicKeyPreview: string;
-    status: string;
-  }[];
+type Device = {
+  id: string;
+  name: string;
+  platform: string;
+  status: string;
+  ipv4Address: string;
+  lastConfigIssuedAt: string | null;
+  lastSeenAt: string | null;
+  node: { city: string; countryCode: string; publicIp: string } | null;
 };
 
-async function getPortalPayload() {
-  const [clientPayload, devicesPayload] = await Promise.all([
-    apiFetchJson<ClientPayload | null>("/clients/me", null),
-    apiFetchJson<DevicePayload>("/clients/me/devices", { devices: [] }),
+export default async function PortalPage() {
+  const session = await getSession();
+  const [profile, devicesData] = await Promise.all([
+    apiFetchJson<ClientProfile | null>("/clients/me", null),
+    apiFetchJson<{ devices: Device[] }>("/clients/me/devices", { devices: [] }),
   ]);
 
-  if (!clientPayload) {
-    return null;
-  }
-
-  return {
-    client: clientPayload.client,
-    deviceLimit: clientPayload.deviceLimit,
-    devices: devicesPayload.devices,
-  };
-}
-
-export default async function PortalPage() {
-  const payload = await getPortalPayload();
-
-  if (!payload) {
-    return null;
-  }
-
-  return <PortalView client={payload.client} deviceLimit={payload.deviceLimit} devices={payload.devices} />;
+  return (
+    <PortalView
+      profile={profile}
+      devices={devicesData.devices}
+      accountName={session?.account.name ?? ""}
+    />
+  );
 }

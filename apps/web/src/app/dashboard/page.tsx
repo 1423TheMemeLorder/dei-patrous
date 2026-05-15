@@ -1,20 +1,19 @@
 ﻿import Link from "next/link";
-
 import { apiFetchJson } from "../_lib/auth";
 
-export const dynamic = "force-dynamic";
-
-type VpnNode = {
-  agentVersion: string;
-  availableSlots: number;
+type Node = {
+  id: string;
   city: string;
-  connectedClients: number;
   countryCode: string;
   countryName: string;
-  id: string;
-  lastSeenAt: string;
   publicIp: string;
-  status: "online" | "stale";
+  adminState: string;
+  availableSlots: number;
+  connectedClients: number;
+  lastSeenAt: string;
+  cpuLoadPct: number | null;
+  memoryUsedPct: number | null;
+  latencyMs: number | null;
 };
 
 type Client = {
@@ -23,551 +22,456 @@ type Client = {
   email: string;
   plan: string;
   status: string;
-  region: string;
   devices: number;
-  joinedAt: string;
-};
-
-type IpPool = {
-  id: string;
-  name: string;
-  cidr: string;
-  gateway: string;
-  countryCode: string;
-  region: string;
-  status: string;
-  assignedIps: number;
-  totalIps: number;
-  createdAt: string;
 };
 
 type Invoice = {
   id: string;
-  btcpayId: string;
-  clientEmail: string;
-  amountSats: number;
-  amountUsd: number;
-  currency: string;
-  plan: string;
   status: string;
-  confirmations: number;
-  settledAt: string | null;
-  expiresAt: string;
-  createdAt: string;
+  amountUsd: number;
+  amountSats: string;
 };
 
-type ActivityEvent = {
+type Pool = {
+  id: string;
+  name: string;
+  cidr: string;
+  status: string;
+  assignedIps: number;
+  totalIps: number;
+};
+
+type Event = {
   id: string;
   type: string;
   severity: string;
   message: string;
-  nodeLabel: string | null;
-  clientEmail: string | null;
-  sourceIp: string | null;
   createdAt: string;
+  clientEmail: string | null;
+  nodeLabel: string | null;
 };
 
-async function fetchPayload<T>(path: string, fallback: T): Promise<T> {
-  return apiFetchJson(path, fallback);
-}
-
-function flagEmoji(cc: string): string {
-  return [...cc.toUpperCase()]
-    .map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65))
+function flagEmoji(cc: string) {
+  return cc
+    .toUpperCase()
+    .split("")
+    .map((c) => String.fromCodePoint(0x1f1e0 + c.charCodeAt(0) - 65))
     .join("");
 }
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+function timeAgo(iso: string) {
+  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
 }
 
-function money(amount: number): string {
-  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+function nodeStaleness(lastSeenAt: string): "online" | "stale" | "offline" {
+  const secs = (Date.now() - new Date(lastSeenAt).getTime()) / 1000;
+  if (secs < 90) return "online";
+  if (secs < 600) return "stale";
+  return "offline";
 }
 
-function severityBadge(severity: string): string {
-  if (severity === "error") return "red";
-  if (severity === "warn") return "amber";
-  if (severity === "info") return "blue";
-  return "gray";
+function money(usd: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(usd);
 }
 
-function statusBadge(status: string): string {
-  if (["settled", "active", "online"].includes(status)) return "green";
-  if (["pending", "reserved", "warn", "stale"].includes(status)) return "amber";
-  if (["expired", "invalid", "error", "suspended", "exhausted"].includes(status)) return "red";
-  return "gray";
-}
-
-function SlotBar({ used, free }: { used: number; free: number }) {
-  const total = used + free;
-  const pct = total > 0 ? Math.round((used / total) * 100) : 0;
-  const color = pct < 50 ? "var(--d-green)" : pct < 80 ? "var(--d-amber)" : "var(--d-red)";
-  return (
-    <div className="d-cap">
-      <div className="d-track">
-        <div className="d-fill" style={{ width: `${pct}%`, background: color }} />
-      </div>
-      <span className="d-cap-label">{free} free</span>
-    </div>
-  );
+function severityDot(s: string) {
+  if (s === "error") return <span className="dot dot-red" />;
+  if (s === "warn") return <span className="dot dot-yellow" />;
+  return <span className="dot dot-green" />;
 }
 
 export default async function DashboardPage() {
-  const [nodesPayload, clientsPayload, poolsPayload, invoicesPayload, eventsPayload] = await Promise.all([
-    fetchPayload<{ nodes: VpnNode[] }>("/vpn/nodes", { nodes: [] }),
-    fetchPayload<{ clients: Client[] }>("/clients", { clients: [] }),
-    fetchPayload<{ pools: IpPool[] }>("/ip-pools", { pools: [] }),
-    fetchPayload<{ invoices: Invoice[] }>("/billing/invoices", { invoices: [] }),
-    fetchPayload<{ events: ActivityEvent[] }>("/activity", { events: [] }),
+  const [nodes, clients, invoices, pools, activity] = await Promise.all([
+    apiFetchJson<{ nodes: Node[] }>("/vpn/nodes", { nodes: [] }),
+    apiFetchJson<{ clients: Client[] }>("/clients", { clients: [] }),
+    apiFetchJson<{ invoices: Invoice[] }>("/billing/invoices", { invoices: [] }),
+    apiFetchJson<{ pools: Pool[] }>("/ip-pools", { pools: [] }),
+    apiFetchJson<{ events: Event[] }>("/activity", { events: [] }),
   ]);
 
-  const vpnNodes = nodesPayload.nodes;
-  const clients = clientsPayload.clients;
-  const pools = poolsPayload.pools;
-  const invoices = invoicesPayload.invoices;
-  const events = eventsPayload.events;
+  const nodeList = nodes.nodes;
+  const clientList = clients.clients;
+  const invoiceList = invoices.invoices;
+  const poolList = pools.pools;
+  const eventList = activity.events.slice(0, 8);
 
-  const totalNodes = vpnNodes.length;
-  const onlineNodes = vpnNodes.filter((node) => node.status === "online").length;
-  const staleNodes = vpnNodes.filter((node) => node.status === "stale");
-  const liveTunnels = vpnNodes.reduce((sum, node) => sum + node.connectedClients, 0);
-  const slotCapacity = vpnNodes.reduce((sum, node) => sum + node.connectedClients + node.availableSlots, 0);
-  const freeSlots = vpnNodes.reduce((sum, node) => sum + node.availableSlots, 0);
-  const coveragePoints = new Set(vpnNodes.map((node) => `${node.countryCode}-${node.city}`)).size;
+  // Compute stats
+  const onlineNodes = nodeList.filter((n) => nodeStaleness(n.lastSeenAt) === "online").length;
+  const staleNodes = nodeList.filter((n) => nodeStaleness(n.lastSeenAt) === "stale").length;
+  const totalSlots = nodeList.reduce((s, n) => s + n.availableSlots, 0);
+  const usedSlots = nodeList.reduce((s, n) => s + n.connectedClients, 0);
+  const activeClients = clientList.filter((c) => c.status === "active").length;
+  const settledRevenue = invoiceList
+    .filter((i) => i.status === "settled")
+    .reduce((s, i) => s + Number(i.amountUsd), 0);
+  const pendingInvoices = invoiceList.filter((i) => i.status === "pending").length;
+  const activePools = poolList.filter((p) => p.status === "active").length;
+  const totalPoolIps = poolList.reduce((s, p) => s + p.totalIps, 0);
+  const usedPoolIps = poolList.reduce((s, p) => s + p.assignedIps, 0);
+  const ipHeadroom =
+    totalPoolIps > 0 ? Math.round(((totalPoolIps - usedPoolIps) / totalPoolIps) * 100) : 0;
 
-  const activeClients = clients.filter((client) => client.status === "active").length;
-  const suspendedClients = clients.filter((client) => client.status === "suspended");
-  const payingClients = clients.filter((client) => client.plan !== "free").length;
-  const totalDevices = clients.reduce((sum, client) => sum + client.devices, 0);
+  // Attention items
+  const attentionItems: { text: string; href: string; type: "warn" | "error" | "info" }[] = [];
+  if (staleNodes > 0)
+    attentionItems.push({
+      text: `${staleNodes} node${staleNodes > 1 ? "s" : ""} stale`,
+      href: "/dashboard/vpn-nodes",
+      type: "warn",
+    });
+  const drainNodes = nodeList.filter(
+    (n) => n.adminState === "draining" || n.adminState === "disabled",
+  ).length;
+  if (drainNodes > 0)
+    attentionItems.push({
+      text: `${drainNodes} node${drainNodes > 1 ? "s" : ""} not serving`,
+      href: "/dashboard/vpn-nodes",
+      type: "warn",
+    });
+  const exhaustedPools = poolList.filter((p) => p.status === "exhausted").length;
+  if (exhaustedPools > 0)
+    attentionItems.push({
+      text: `${exhaustedPools} IP pool${exhaustedPools > 1 ? "s" : ""} exhausted`,
+      href: "/dashboard/ip-pools",
+      type: "error",
+    });
+  if (pendingInvoices > 0)
+    attentionItems.push({
+      text: `${pendingInvoices} invoice${pendingInvoices > 1 ? "s" : ""} pending`,
+      href: "/dashboard/billing",
+      type: "info",
+    });
+  const suspended = clientList.filter((c) => c.status === "suspended").length;
+  if (suspended > 0)
+    attentionItems.push({
+      text: `${suspended} client${suspended > 1 ? "s" : ""} suspended`,
+      href: "/dashboard/clients",
+      type: "warn",
+    });
 
-  const totalAssignedIps = pools.reduce((sum, pool) => sum + pool.assignedIps, 0);
-  const totalIps = pools.reduce((sum, pool) => sum + pool.totalIps, 0);
-  const freeIps = totalIps - totalAssignedIps;
-  const exhaustedPools = pools.filter((pool) => pool.status === "exhausted");
-  const reservedPools = pools.filter((pool) => pool.status === "reserved").length;
-
-  const settledRevenue = invoices
-    .filter((invoice) => invoice.status === "settled")
-    .reduce((sum, invoice) => sum + invoice.amountUsd, 0);
-  const pendingRevenue = invoices
-    .filter((invoice) => invoice.status === "pending")
-    .reduce((sum, invoice) => sum + invoice.amountUsd, 0);
-  const pendingInvoices = invoices.filter((invoice) => invoice.status === "pending");
-  const expiredInvoices = invoices.filter((invoice) => invoice.status === "expired");
-
-  const errorEvents = events.filter((event) => event.severity === "error").length;
-  const warnEvents = events.filter((event) => event.severity === "warn").length;
-  const recentEvents = events.slice(0, 6);
-
-  const fleetSnapshot = [...vpnNodes]
-    .sort((left, right) => {
-      if (left.status !== right.status) return left.status === "stale" ? -1 : 1;
-      return right.connectedClients - left.connectedClients;
+  // Top nodes for fleet snapshot
+  const fleetNodes = nodeList
+    .slice()
+    .sort((a, b) => {
+      const sa = nodeStaleness(a.lastSeenAt);
+      const sb = nodeStaleness(b.lastSeenAt);
+      const order = { stale: 0, offline: 1, online: 2 };
+      return order[sa] - order[sb];
     })
     .slice(0, 6);
 
   return (
     <>
-      <div className="dash-topbar">
-        <div className="dash-topbar-crumbs">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-            <rect x="14" y="14" width="7" height="7" rx="1.5" />
-          </svg>
-          <span>Control plane</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-          <span className="dash-crumb-active">Overview</span>
-        </div>
-        <div className="dash-topbar-actions">
-          <span className={`dash-pill ${staleNodes.length > 0 || exhaustedPools.length > 0 || errorEvents > 0 ? "red" : "green"}`}>
-            <span className="dash-pill-dot" />
-            {staleNodes.length + exhaustedPools.length + errorEvents} active issues
-          </span>
-          <span className="dash-pill">
-            {coveragePoints} exit regions
-          </span>
-          <span className="dash-pill green">
-            <span className="dash-pill-dot" />
-            {money(settledRevenue)} settled
-          </span>
-        </div>
+      {/* Top bar */}
+      <div className="topbar">
+        <nav className="topbar-crumb">
+          <span className="topbar-current">Overview</span>
+        </nav>
+        <div className="topbar-spacer" />
+        <span className="badge badge-gray" style={{ gap: 6 }}>
+          <span className={`dot dot-${onlineNodes > 0 ? "green" : "red"}`} />
+          {onlineNodes} / {nodeList.length} nodes online
+        </span>
       </div>
 
-      <div className="dash-page">
-        <div className="dash-stats">
-          <div className="dash-stat">
-            <div className="dash-stat-top">
-              <div className="dash-stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                </svg>
-              </div>
-            </div>
-            <div className="dash-stat-val">{onlineNodes}/{totalNodes || 0}</div>
-            <div className="dash-stat-lbl">Fleet health</div>
-            <div className="dash-stat-sub">{staleNodes.length} nodes missing heartbeat windows</div>
-          </div>
-
-          <div className="dash-stat">
-            <div className="dash-stat-top">
-              <div className="dash-stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </div>
-            </div>
-            <div className="dash-stat-val">{liveTunnels}</div>
-            <div className="dash-stat-lbl">Live tunnels</div>
-            <div className="dash-stat-sub">{activeClients} active accounts across {totalDevices} configured devices</div>
-          </div>
-
-          <div className="dash-stat">
-            <div className="dash-stat-top">
-              <div className="dash-stat-ico violet">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" />
-                </svg>
-              </div>
-            </div>
-            <div className="dash-stat-val">{freeIps}</div>
-            <div className="dash-stat-lbl">Free IP headroom</div>
-            <div className="dash-stat-sub">{reservedPools} reserved and {exhaustedPools.length} exhausted pools in rotation</div>
-          </div>
-
-          <div className="dash-stat">
-            <div className="dash-stat-top">
-              <div className="dash-stat-ico amber">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                  <rect x="1" y="4" width="22" height="16" rx="2" />
-                  <line x1="1" y1="10" x2="23" y2="10" />
-                </svg>
-              </div>
-            </div>
-            <div className="dash-stat-val">{money(pendingRevenue)}</div>
-            <div className="dash-stat-lbl">Pending revenue</div>
-            <div className="dash-stat-sub">{pendingInvoices.length} pending and {expiredInvoices.length} expired invoices</div>
-          </div>
-        </div>
-
-        <div className="dash-grid-2">
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div>
-                <h2 className="dash-card-title">Network posture</h2>
-                <p className="dash-card-desc">Use this to spot capacity pressure and unhealthy exit locations before customers feel it.</p>
-              </div>
-              <Link className="dash-btn" href="/dashboard/vpn-nodes">Open nodes</Link>
-            </div>
-            <div className="dash-card-body">
-              <div className="dash-kv-list">
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Coverage</span>
-                    <span className="dash-kv-value">{coveragePoints} city exits online</span>
-                    <span className="dash-kv-note">Healthy geographic spread matters more than raw node count for a VPN brand.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <span className="d-badge blue">{totalNodes} nodes</span>
-                  </div>
-                </div>
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Tunnel occupancy</span>
-                    <span className="dash-kv-value">{liveTunnels}/{slotCapacity || 0} slots in use</span>
-                    <span className="dash-kv-note">Free slots left across the current node fleet.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <SlotBar used={liveTunnels} free={freeSlots} />
-                  </div>
-                </div>
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Address capacity</span>
-                    <span className="dash-kv-value">{freeIps}/{totalIps || 0} IPs still free</span>
-                    <span className="dash-kv-note">Pool exhaustion is one of the fastest ways to block new sessions.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <span className={`d-badge ${exhaustedPools.length > 0 ? "red" : "green"}`}>{exhaustedPools.length} exhausted</span>
-                  </div>
-                </div>
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Alert pressure</span>
-                    <span className="dash-kv-value">{errorEvents + warnEvents} noteworthy events</span>
-                    <span className="dash-kv-note">Control-plane warnings and node errors from recent activity.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <span className={`d-badge ${errorEvents > 0 ? "red" : warnEvents > 0 ? "amber" : "green"}`}>{errorEvents} errors</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div>
-                <h2 className="dash-card-title">Customers and revenue</h2>
-                <p className="dash-card-desc">Support, fraud, billing, and churn signals should sit beside the infrastructure view.</p>
-              </div>
-              <Link className="dash-btn" href="/dashboard/billing">Open billing</Link>
-            </div>
-            <div className="dash-card-body">
-              <div className="dash-kv-list">
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Paying base</span>
-                    <span className="dash-kv-value">{payingClients} paying customers</span>
-                    <span className="dash-kv-note">Track this against tunnel load to see revenue quality, not just volume.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <span className="d-badge violet">{clients.length} total</span>
-                  </div>
-                </div>
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Support risk</span>
-                    <span className="dash-kv-value">{suspendedClients.length} suspended accounts</span>
-                    <span className="dash-kv-note">Usually payment failure, abuse review, or manual support intervention.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <span className={`d-badge ${suspendedClients.length > 0 ? "red" : "green"}`}>{suspendedClients.length} flagged</span>
-                  </div>
-                </div>
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Revenue already landed</span>
-                    <span className="dash-kv-value">{money(settledRevenue)} settled</span>
-                    <span className="dash-kv-note">Collected invoice value visible to finance and support in one place.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <span className="d-badge green">cleared</span>
-                  </div>
-                </div>
-                <div className="dash-kv">
-                  <div className="dash-kv-copy">
-                    <span className="dash-kv-label">Payment queue</span>
-                    <span className="dash-kv-value">{pendingInvoices.length} invoices still pending</span>
-                    <span className="dash-kv-note">Open payment flow that customer support will ask about first.</span>
-                  </div>
-                  <div className="dash-kv-side">
-                    <span className={`d-badge ${expiredInvoices.length > 0 ? "amber" : "blue"}`}>{expiredInvoices.length} expired</span>
-                  </div>
-                </div>
-              </div>
+      <div className="app-content">
+        <div className="page-hdr">
+          <div>
+            <div className="page-title">Control Plane Overview</div>
+            <div className="page-sub">
+              Real-time fleet health, customer activity, and infrastructure status
             </div>
           </div>
         </div>
 
-        <div className="dash-grid-2">
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div>
-                <h2 className="dash-card-title">Attention queue</h2>
-                <p className="dash-card-desc">The handful of things an operator should act on first.</p>
-              </div>
+        {/* Stat cards */}
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-label">Fleet health</div>
+            <div
+              className="stat-value"
+              style={{ color: staleNodes > 0 ? "var(--yellow)" : "var(--green)" }}
+            >
+              {onlineNodes}/{nodeList.length}
             </div>
-
-            <div className="dash-list">
-              {staleNodes.slice(0, 2).map((node) => (
-                <div className="dash-list-item" key={node.id}>
-                  <div className="dash-list-copy">
-                    <span className="dash-list-title">{node.city}, {node.countryName}</span>
-                    <span className="dash-list-meta">Node missed heartbeats. Check agent process, WireGuard health, or upstream reachability.</span>
-                  </div>
-                  <div className="dash-list-side">
-                    <span className="d-badge red">stale</span>
-                    <span className="dash-kv-mono">{node.publicIp}</span>
-                  </div>
-                </div>
-              ))}
-
-              {exhaustedPools.slice(0, 2).map((pool) => (
-                <div className="dash-list-item" key={pool.id}>
-                  <div className="dash-list-copy">
-                    <span className="dash-list-title">{pool.region} pool exhausted</span>
-                    <span className="dash-list-meta">{pool.cidr} has no free addresses left for new client assignments.</span>
-                  </div>
-                  <div className="dash-list-side">
-                    <span className="d-badge red">add capacity</span>
-                  </div>
-                </div>
-              ))}
-
-              {expiredInvoices.slice(0, 1).map((invoice) => (
-                <div className="dash-list-item" key={invoice.id}>
-                  <div className="dash-list-copy">
-                    <span className="dash-list-title">Expired invoice for {invoice.clientEmail}</span>
-                    <span className="dash-list-meta">Follow up on payment UX or timing if this becomes a pattern.</span>
-                  </div>
-                  <div className="dash-list-side">
-                    <span className="d-badge amber">expired</span>
-                  </div>
-                </div>
-              ))}
-
-              {suspendedClients.slice(0, 1).map((client) => (
-                <div className="dash-list-item" key={client.id}>
-                  <div className="dash-list-copy">
-                    <span className="dash-list-title">{client.name} requires review</span>
-                    <span className="dash-list-meta">Suspended customer account in {client.region}. Check billing, fraud, or abuse notes.</span>
-                  </div>
-                  <div className="dash-list-side">
-                    <span className="d-badge red">support</span>
-                  </div>
-                </div>
-              ))}
-
-              {staleNodes.length === 0 && exhaustedPools.length === 0 && expiredInvoices.length === 0 && suspendedClients.length === 0 && (
-                <div className="dash-list-item">
-                  <div className="dash-list-copy">
-                    <span className="dash-list-title">No urgent watchlist items</span>
-                    <span className="dash-list-meta">Fleet, billing, and customer operations are currently in a quiet state.</span>
-                  </div>
-                  <div className="dash-list-side">
-                    <span className="d-badge green">healthy</span>
-                  </div>
-                </div>
-              )}
+            <div className="stat-sub">
+              {staleNodes > 0 ? `${staleNodes} stale` : "All nodes reporting"}
+            </div>
+            <div className="stat-icon" style={{ background: "var(--green-bg)" }}>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="var(--green)"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z"
+                  clipRule="evenodd"
+                />
+              </svg>
             </div>
           </div>
-
-          <div className="dash-card">
-            <div className="dash-card-head">
-              <div>
-                <h2 className="dash-card-title">Recent control plane activity</h2>
-                <p className="dash-card-desc">Infrastructure and customer events worth scanning before you dive into the deeper pages.</p>
-              </div>
-              <Link className="dash-btn" href="/dashboard/activity">Open activity</Link>
+          <div className="stat-card">
+            <div className="stat-label">Live tunnels</div>
+            <div className="stat-value">{usedSlots}</div>
+            <div className="stat-sub">{totalSlots - usedSlots} slots available</div>
+            <div className="stat-icon" style={{ background: "var(--accent-bg)" }}>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="var(--accent)"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                  clipRule="evenodd"
+                />
+              </svg>
             </div>
-
-            <div className="dash-list">
-              {recentEvents.map((event) => (
-                <div className="dash-list-item" key={event.id}>
-                  <div className="dash-list-copy">
-                    <span className="dash-list-title">{event.message.replace(/^\[seed\]\s*/, "")}</span>
-                    <span className="dash-list-meta">
-                      {event.nodeLabel ?? "control plane"}
-                      {event.clientEmail ? ` • ${event.clientEmail}` : ""}
-                      {event.sourceIp ? ` • ${event.sourceIp}` : ""}
-                    </span>
-                  </div>
-                  <div className="dash-list-side">
-                    <span className={`d-badge ${severityBadge(event.severity)}`}>{event.severity}</span>
-                    <span className="d-ago">{timeAgo(event.createdAt)}</span>
-                  </div>
-                </div>
-              ))}
-
-              {recentEvents.length === 0 && (
-                <div className="dash-list-item">
-                  <div className="dash-list-copy">
-                    <span className="dash-list-title">No events available</span>
-                    <span className="dash-list-meta">Recent node, enrollment, and customer activity will appear here.</span>
-                  </div>
-                </div>
-              )}
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">IP headroom</div>
+            <div
+              className="stat-value"
+              style={{
+                color:
+                  ipHeadroom < 20
+                    ? "var(--red)"
+                    : ipHeadroom < 40
+                      ? "var(--yellow)"
+                      : "var(--text-1)",
+              }}
+            >
+              {ipHeadroom}%
+            </div>
+            <div className="stat-sub">
+              {activePools} active pool{activePools !== 1 ? "s" : ""} · {totalPoolIps - usedPoolIps}{" "}
+              IPs free
+            </div>
+            <div className="stat-icon" style={{ background: "var(--blue-bg)" }}>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="var(--blue)" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h6a1 1 0 110 2H4a1 1 0 01-1-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Settled revenue</div>
+            <div className="stat-value">{money(settledRevenue)}</div>
+            <div className="stat-sub">
+              {pendingInvoices} invoice{pendingInvoices !== 1 ? "s" : ""} pending · {activeClients}{" "}
+              active clients
+            </div>
+            <div className="stat-icon" style={{ background: "var(--yellow-bg)" }}>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="var(--yellow)"
+                aria-hidden="true"
+              >
+                <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
+                <path
+                  fillRule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z"
+                  clipRule="evenodd"
+                />
+              </svg>
             </div>
           </div>
         </div>
 
-        <div className="dash-card">
-          <div className="dash-card-head">
-            <div>
-              <h2 className="dash-card-title">Fleet snapshot</h2>
-              <p className="dash-card-desc">Prioritised by stale status first, then by node load, so the riskiest exits stay visible.</p>
-            </div>
-            <div className="dash-links">
-              <Link className="dash-link-chip" href="/dashboard/vpn-nodes">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-                Nodes
-              </Link>
-              <Link className="dash-link-chip" href="/dashboard/ip-pools">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-                IP pools
-              </Link>
-              <Link className="dash-link-chip" href="/dashboard/clients">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-                Clients
-              </Link>
-            </div>
-          </div>
-
-          <div className="dash-table-wrap">
-            {fleetSnapshot.length === 0 ? (
-              <div className="d-empty">
-                <div className="d-empty-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                </div>
-                <strong>No nodes enrolled yet</strong>
-                <p>Bootstrap a node and it will appear here with load, status, and last heartbeat timing.</p>
+        {/* Main grid */}
+        <div className="grid-2" style={{ marginBottom: 20 }}>
+          {/* Fleet snapshot */}
+          <div className="card">
+            <div className="card-hdr">
+              <div>
+                <div className="card-title">Fleet snapshot</div>
+                <div className="card-sub">Top nodes by health priority</div>
               </div>
-            ) : (
-              <table className="dash-table">
+              <Link href="/dashboard/vpn-nodes" className="btn btn-ghost btn-xs">
+                View all →
+              </Link>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
                 <thead>
                   <tr>
-                    <th>Region</th>
-                    <th>IP address</th>
+                    <th>Location</th>
                     <th>Status</th>
                     <th>Clients</th>
-                    <th>Capacity</th>
-                    <th>Agent</th>
                     <th>Last seen</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {fleetSnapshot.map((node) => (
-                    <tr key={node.id}>
-                      <td>
-                        <div className="d-cell-region">
-                          <span className="d-flag">{flagEmoji(node.countryCode)}</span>
-                          <div>
-                            <div className="d-city">{node.city}</div>
-                            <div className="d-country">{node.countryName}</div>
-                          </div>
-                        </div>
+                  {fleetNodes.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="td-muted"
+                        style={{ textAlign: "center", padding: 24 }}
+                      >
+                        No nodes enrolled
                       </td>
-                      <td><span className="d-ip">{node.publicIp}</span></td>
-                      <td>
-                        <span className={`d-status ${node.status}`}>
-                          <span className="d-dot" />
-                          {node.status}
+                    </tr>
+                  )}
+                  {fleetNodes.map((n) => {
+                    const status = nodeStaleness(n.lastSeenAt);
+                    return (
+                      <tr key={n.id}>
+                        <td className="td-primary">
+                          {flagEmoji(n.countryCode)} {n.city}
+                        </td>
+                        <td>
+                          {status === "online" && <span className="badge badge-green">Online</span>}
+                          {status === "stale" && <span className="badge badge-yellow">Stale</span>}
+                          {status === "offline" && <span className="badge badge-red">Offline</span>}
+                        </td>
+                        <td className="td-mono">
+                          {n.connectedClients}/{n.availableSlots + n.connectedClients}
+                        </td>
+                        <td className="td-muted">{timeAgo(n.lastSeenAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Clients & revenue */}
+          <div className="card">
+            <div className="card-hdr">
+              <div>
+                <div className="card-title">Clients & revenue</div>
+                <div className="card-sub">Active subscribers and billing summary</div>
+              </div>
+              <Link href="/dashboard/clients" className="btn btn-ghost btn-xs">
+                View all →
+              </Link>
+            </div>
+            <div className="card-body">
+              <div className="kv-list">
+                <div className="kv-row">
+                  <span className="kv-key">Total clients</span>
+                  <span className="kv-val">{clientList.length}</span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Active</span>
+                  <span className="kv-val" style={{ color: "var(--green)" }}>
+                    {activeClients}
+                  </span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Suspended</span>
+                  <span
+                    className="kv-val"
+                    style={{ color: suspended > 0 ? "var(--red)" : "var(--text-3)" }}
+                  >
+                    {suspended}
+                  </span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Settled revenue</span>
+                  <span className="kv-val">{money(settledRevenue)}</span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Pending invoices</span>
+                  <span className="kv-val">{pendingInvoices}</span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Total tunnels</span>
+                  <span className="kv-val">{usedSlots} connected</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid-2">
+          {/* Attention queue */}
+          <div className="card">
+            <div className="card-hdr">
+              <div className="card-title">Needs attention</div>
+              {attentionItems.length === 0 && <span className="badge badge-green">All clear</span>}
+            </div>
+            <div className="card-body">
+              {attentionItems.length === 0 ? (
+                <div style={{ color: "var(--text-3)", fontSize: 13 }}>
+                  No outstanding issues — fleet is healthy.
+                </div>
+              ) : (
+                attentionItems.map((item, i) => (
+                  <div className="attn-row" key={item.href + item.text}>
+                    <span
+                      className={`dot dot-${item.type === "error" ? "red" : item.type === "warn" ? "yellow" : "blue"}`}
+                    />
+                    <Link href={item.href}>{item.text}</Link>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Recent activity */}
+          <div className="card">
+            <div className="card-hdr">
+              <div className="card-title">Recent activity</div>
+              <Link href="/dashboard/activity" className="btn btn-ghost btn-xs">
+                View all →
+              </Link>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 16 }} />
+                    <th>Message</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {eventList.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="td-muted"
+                        style={{ textAlign: "center", padding: 24 }}
+                      >
+                        No events
+                      </td>
+                    </tr>
+                  )}
+                  {eventList.map((ev) => (
+                    <tr key={ev.id}>
+                      <td style={{ paddingRight: 0 }}>{severityDot(ev.severity)}</td>
+                      <td className="td-primary" style={{ maxWidth: 220 }}>
+                        <span className="truncate" style={{ display: "block" }}>
+                          {ev.message}
                         </span>
                       </td>
-                      <td>{node.connectedClients}</td>
-                      <td><SlotBar used={node.connectedClients} free={node.availableSlots} /></td>
-                      <td><span className="d-ver">v{node.agentVersion}</span></td>
-                      <td><span className="d-ago">{timeAgo(node.lastSeenAt)}</span></td>
+                      <td className="td-muted">{timeAgo(ev.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            )}
+            </div>
           </div>
         </div>
       </div>

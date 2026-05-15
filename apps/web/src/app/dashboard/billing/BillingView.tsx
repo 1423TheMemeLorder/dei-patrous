@@ -1,18 +1,18 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { Pagination } from "../components/Pagination";
-import { ActionExternalLink, ActionLink, CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
+import { CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
 
 type Invoice = {
   id: string;
   btcpayId: string;
   clientEmail: string;
-  amountSats: number;
+  plan: string;
+  amountSats: string;
   amountUsd: number;
   currency: string;
-  plan: string;
   status: string;
   confirmations: number;
   settledAt: string | null;
@@ -20,265 +20,240 @@ type Invoice = {
   createdAt: string;
 };
 
-function statusBadge(s: string) {
-  const map: Record<string, string> = {
-    settled: "green", pending: "amber", new: "blue", expired: "gray", invalid: "red",
-  };
-  return map[s] ?? "gray";
+const PAGE_SIZE = 12;
+
+function money(usd: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  }).format(usd);
 }
 
-function planBadge(p: string) {
-  const map: Record<string, string> = { enterprise: "violet", pro: "blue", free: "gray" };
-  return map[p] ?? "gray";
-}
-
-function satsToDisplay(sats: number) {
-  if (sats === 0) return "—";
-  if (sats >= 1_000_000) return `${(sats / 1_000_000).toFixed(2)}M sats`;
-  return `${sats.toLocaleString()} sats`;
-}
-
-function formatDate(iso: string | null) {
+function fmtDate(iso: string | null) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
-function ConfDots({ count }: { count: number }) {
-  const needed = 6;
+function fmtSats(sats: string) {
+  return `₿${Number(sats).toLocaleString()}`;
+}
+
+const CONF_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+function ConfirmationDots({ count, max = 6 }: { count: number; max?: number }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "3px" }}>
-      {Array.from({ length: needed }).map((_, j) => (
-        <span
-          key={j}
-          style={{
-            width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
-            background: j < count
-              ? count >= 6 ? "var(--d-green)" : "var(--d-amber)"
-              : "var(--d-border2)",
-          }}
-        />
+    <div className="conf-dots" title={`${count} confirmations`}>
+      {CONF_SLOTS.slice(0, max).map((slot) => (
+        <div key={slot} className={`conf-dot${slot < count ? " filled" : ""}`} />
       ))}
-      <span style={{ fontSize: "0.72rem", color: "var(--d-subtle)", marginLeft: 4 }}>{count}/6</span>
     </div>
   );
 }
 
 export default function BillingView({ invoices }: { invoices: Invoice[] }) {
-  const searchParams = useSearchParams();
-  const searchQuery = searchParams.get("search") ?? "";
-  const statusQuery = searchParams.get("status") ?? "";
-  const planQuery = searchParams.get("plan") ?? "";
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [planFilter, setPlanFilter] = useState("");
+  const [planFilter, setPlanFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
 
-  const totalRevenue = invoices.filter((i) => i.status === "settled").reduce((s, i) => s + i.amountUsd, 0);
-  const pendingCount = invoices.filter((i) => i.status === "pending").length;
-  const expiredCount = invoices.filter((i) => i.status === "expired").length;
-  const pendingUsd = invoices.filter((i) => i.status === "pending").reduce((sum, i) => sum + i.amountUsd, 0);
-
-  const filtered = useMemo(() => {
+  const filtered = invoices.filter((inv) => {
     const q = search.toLowerCase();
-    return invoices.filter((inv) => {
-      const matchSearch =
-        !q ||
-        inv.clientEmail.toLowerCase().includes(q) ||
-        inv.btcpayId.toLowerCase().includes(q);
-      const matchStatus = !statusFilter || inv.status === statusFilter;
-      const matchPlan = !planFilter || inv.plan === planFilter;
-      return matchSearch && matchStatus && matchPlan;
-    });
-  }, [invoices, search, statusFilter, planFilter]);
+    const matchSearch =
+      !q || inv.clientEmail.toLowerCase().includes(q) || inv.btcpayId.toLowerCase().includes(q);
+    const matchPlan = planFilter === "all" || inv.plan === planFilter;
+    const matchStatus = statusFilter === "all" || inv.status === statusFilter;
+    return matchSearch && matchPlan && matchStatus;
+  });
 
-  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
-  useEffect(() => { setStatusFilter(statusQuery); }, [statusQuery]);
-  useEffect(() => { setPlanFilter(planQuery); }, [planQuery]);
-  useEffect(() => { setPage(1); }, [search, statusFilter, planFilter]);
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const settledRevenue = invoices
+    .filter((i) => i.status === "settled")
+    .reduce((s, i) => s + Number(i.amountUsd), 0);
+  const pendingCount = invoices.filter((i) => i.status === "pending").length;
 
   return (
     <>
-      <div className="dash-topbar">
-        <div className="dash-topbar-crumbs">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-            <rect x="1" y="4" width="22" height="16" rx="2" />
-            <line x1="1" y1="10" x2="23" y2="10" />
-          </svg>
-          <span>Control plane</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-          <span className="dash-crumb-active">Billing</span>
-        </div>
-        <div className="dash-topbar-actions">
-          <span className="dash-pill green">
-            <span className="dash-pill-dot" />
-            ${totalRevenue.toLocaleString("en-US", { minimumFractionDigits: 2 })} settled
-          </span>
-          {pendingCount > 0 && (
-            <span className="dash-pill amber">
-              <span className="dash-pill-dot" />
-              {pendingCount} pending
-            </span>
-          )}
-        </div>
+      {/* Top bar */}
+      <div className="topbar">
+        <nav className="topbar-crumb">
+          <Link href="/dashboard" style={{ color: "var(--text-3)", textDecoration: "none" }}>
+            Dashboard
+          </Link>
+          <span style={{ color: "var(--text-4)", margin: "0 4px" }}>/</span>
+          <span className="topbar-current">Billing</span>
+        </nav>
+        <div className="topbar-spacer" />
+        <span className="badge badge-green">{money(settledRevenue)} settled</span>
+        {pendingCount > 0 && <span className="badge badge-yellow">{pendingCount} pending</span>}
       </div>
 
-      <div className="dash-page">
-        <div className="dash-card">
-          <div className="tbl-insights">
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Pending revenue</span>
-              <span className="tbl-insight-value">${pendingUsd.toFixed(0)}</span>
-              <span className="tbl-insight-note">invoice value waiting for chain settlement</span>
-            </div>
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Expired invoices</span>
-              <span className="tbl-insight-value">{expiredCount}</span>
-              <span className="tbl-insight-note">check pricing, expiry windows, or payment UX</span>
-            </div>
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Pending invoices</span>
-              <span className="tbl-insight-value">{pendingCount}</span>
-              <span className="tbl-insight-note">open payments still moving through confirmations</span>
-            </div>
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Rows per page</span>
-              <span className="tbl-insight-value">10</span>
-              <span className="tbl-insight-note">kept compact for finance review and support work</span>
-            </div>
+      <div className="app-content">
+        <div className="page-hdr">
+          <div>
+            <div className="page-title">Billing</div>
+            <div className="page-sub">Bitcoin invoice management and payment lifecycle</div>
           </div>
-          <div className="tbl-toolbar">
-            <div className="tbl-search-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+        </div>
+
+        <div className="card">
+          <div className="card-hdr">
+            <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
               <input
-                className="tbl-search"
-                placeholder="Search by email or invoice ID…"
+                className="input input-search"
+                placeholder="Search email or invoice ID…"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
               />
+              <select
+                className="select"
+                value={planFilter}
+                onChange={(e) => {
+                  setPlanFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All plans</option>
+                <option value="free">Free</option>
+                <option value="pro">Pro</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+              <select
+                className="select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="settled">Settled</option>
+                <option value="expired">Expired</option>
+                <option value="invalid">Invalid</option>
+              </select>
             </div>
-            <select className="tbl-select" value={planFilter} onChange={(e) => setPlanFilter(e.target.value)}>
-              <option value="">All plans</option>
-              <option value="enterprise">Enterprise</option>
-              <option value="pro">Pro</option>
-              <option value="free">Free</option>
-            </select>
-            <select className="tbl-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="">All statuses</option>
-              <option value="settled">Settled</option>
-              <option value="pending">Pending</option>
-              <option value="new">New</option>
-              <option value="expired">Expired</option>
-              <option value="invalid">Invalid</option>
-            </select>
-            <span className="tbl-count">{filtered.length} of {invoices.length}</span>
           </div>
 
-          <div className="dash-table-wrap">
-            {invoices.length === 0 ? (
-              <div className="d-empty">
-                <div className="d-empty-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-                    <rect x="1" y="4" width="22" height="16" rx="2" />
-                    <line x1="1" y1="10" x2="23" y2="10" />
-                  </svg>
-                </div>
-                <strong>No invoices yet</strong>
-                <p>
-                  Invoices appear once BTCPay Server webhooks are connected.
-                  POST to <code>/billing/webhooks/btcpay</code>.
-                </p>
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="d-empty">
-                <div className="d-empty-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-                    <circle cx="11" cy="11" r="8" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
-                </div>
-                <strong>No invoices match your filters</strong>
-                <p>Try adjusting the search or filter options.</p>
-              </div>
-            ) : (
-              <table className="dash-table">
-                <thead>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th className="th-num">#</th>
+                  <th>Invoice ID</th>
+                  <th>Client</th>
+                  <th>Plan</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Confirmations</th>
+                  <th>Settled</th>
+                  <th>Created</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {paged.length === 0 && (
                   <tr>
-                    <th className="tbl-num">#</th>
-                    <th>Invoice</th>
-                    <th>Client</th>
-                    <th className="col-md">Plan</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th className="col-md">Confirmations</th>
-                    <th className="col-md">Settled</th>
-                    <th className="col-lg">Created</th>
-                    <th className="tbl-actions-col">Actions</th>
+                    <td colSpan={10}>
+                      <div className="empty-state">
+                        <div className="empty-title">No invoices found</div>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {paginated.map((inv, i) => (
-                    <tr key={inv.id}>
-                      <td className="tbl-num">{(page - 1) * pageSize + i + 1}</td>
-                      <td><span className="d-ip">{inv.btcpayId.replace("SEED_", "")}</span></td>
-                      <td><span className="d-muted-text">{inv.clientEmail}</span></td>
-                      <td className="col-md"><span className={`d-badge ${planBadge(inv.plan)}`}>{inv.plan}</span></td>
-                      <td>
-                        <div>
-                          <div className="d-city">{inv.amountUsd > 0 ? `$${inv.amountUsd.toFixed(2)}` : "—"}</div>
-                          <div className="d-country">{satsToDisplay(inv.amountSats)}</div>
-                        </div>
-                      </td>
-                      <td><span className={`d-badge ${statusBadge(inv.status)}`}>{inv.status}</span></td>
-                      <td className="col-md"><ConfDots count={inv.confirmations} /></td>
-                      <td className="col-md"><span className="d-ago">{formatDate(inv.settledAt)}</span></td>
-                      <td className="col-lg"><span className="d-ago">{formatDate(inv.createdAt)}</span></td>
-                      <td className="tbl-actions-col">
-                        <TableActions>
-                          {inv.status !== "settled" && (
-                            <MutationActionButton
-                              body={{ action: "settle", confirmations: 6 }}
-                              busyLabel="Settling…"
-                              endpoint={`/api/admin/invoices/${inv.id}`}
-                              label="Settle"
-                            />
-                          )}
-                          {inv.status !== "expired" && inv.status !== "settled" && (
-                            <MutationActionButton
-                              body={{ action: "expire" }}
-                              busyLabel="Expiring…"
-                              endpoint={`/api/admin/invoices/${inv.id}`}
-                              label="Expire"
-                            />
-                          )}
-                          <ActionLink href={`/dashboard/clients?search=${encodeURIComponent(inv.clientEmail)}`} label="Client" />
-                          <ActionExternalLink href={`mailto:${inv.clientEmail}`} label="Email" />
-                          {inv.status === "settled" && <CopyActionButton value={inv.btcpayId} label="ID" />}
-                        </TableActions>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                )}
+                {paged.map((inv, i) => (
+                  <tr key={inv.id}>
+                    <td className="td-num">{(page - 1) * PAGE_SIZE + i + 1}</td>
+                    <td className="td-mono" style={{ fontSize: 11.5 }}>
+                      {inv.btcpayId.slice(0, 16)}…
+                    </td>
+                    <td>
+                      <div className="td-primary">{inv.clientEmail}</div>
+                    </td>
+                    <td>
+                      {inv.plan === "enterprise" ? (
+                        <span className="badge badge-purple">Enterprise</span>
+                      ) : inv.plan === "pro" ? (
+                        <span className="badge badge-accent">Pro</span>
+                      ) : (
+                        <span className="badge badge-gray">Free</span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="td-primary">{money(inv.amountUsd)}</div>
+                      <div
+                        style={{
+                          fontSize: 11.5,
+                          color: "var(--text-3)",
+                          fontFamily: "var(--font-mono)",
+                        }}
+                      >
+                        {fmtSats(inv.amountSats)}
+                      </div>
+                    </td>
+                    <td>
+                      {inv.status === "settled" && (
+                        <span className="badge badge-green">Settled</span>
+                      )}
+                      {inv.status === "pending" && (
+                        <span className="badge badge-yellow">Pending</span>
+                      )}
+                      {inv.status === "expired" && (
+                        <span className="badge badge-gray">Expired</span>
+                      )}
+                      {inv.status === "invalid" && <span className="badge badge-red">Invalid</span>}
+                    </td>
+                    <td>
+                      <ConfirmationDots count={inv.confirmations} />
+                    </td>
+                    <td className="td-muted">{fmtDate(inv.settledAt)}</td>
+                    <td className="td-muted">{fmtDate(inv.createdAt)}</td>
+                    <td className="td-actions">
+                      <TableActions>
+                        <CopyActionButton value={inv.btcpayId} label="Copy ID" />
+                        {inv.status === "pending" && (
+                          <MutationActionButton
+                            action="settle"
+                            url={`/api/admin/invoices/${inv.id}`}
+                            label="Settle"
+                            variant="success"
+                            confirm="Manually settle this invoice?"
+                          />
+                        )}
+                        {inv.status === "pending" && (
+                          <MutationActionButton
+                            action="expire"
+                            url={`/api/admin/invoices/${inv.id}`}
+                            label="Expire"
+                            variant="danger"
+                          />
+                        )}
+                        {inv.status === "settled" && (
+                          <MutationActionButton
+                            action="invalidate"
+                            url={`/api/admin/invoices/${inv.id}`}
+                            label="Invalidate"
+                            variant="danger"
+                            confirm="Invalidate this settled invoice?"
+                          />
+                        )}
+                      </TableActions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
-          {filtered.length > 0 && (
-            <Pagination
-              page={page}
-              total={filtered.length}
-              pageSize={pageSize}
-              onPage={setPage}
-              onPageSize={(s) => { setPageSize(s); setPage(1); }}
-            />
-          )}
+          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
         </div>
       </div>
     </>

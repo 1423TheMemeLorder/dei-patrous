@@ -37,7 +37,8 @@ export async function proxySessionRequest(request: Request, path: string) {
     return Response.json({ error: "Authentication required." }, { status: 401 });
   }
 
-  const bodyText = request.method === "GET" || request.method === "HEAD" ? null : await request.text();
+  const bodyText =
+    request.method === "GET" || request.method === "HEAD" ? null : await request.text();
   const response = await fetch(`${apiBaseUrl}${path}`, {
     ...(bodyText === null ? {} : { body: bodyText }),
     headers: {

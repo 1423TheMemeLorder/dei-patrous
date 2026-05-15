@@ -1,265 +1,255 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
 
 type Client = {
-  accessEndsAt: string | null;
   id: string;
-  lastInvoiceBtcpayId: string | null;
-  lastPaidAt: string | null;
   name: string;
   email: string;
   plan: string;
   status: string;
   region: string;
   devices: number;
-  joinedAt: string;
+  accessEndsAt: string | null;
+  lastPaidAt: string | null;
 };
 
-const CITY_CC: Record<string, string> = {
-  Frankfurt: "DE", "New York": "US", London: "GB", Tokyo: "JP",
-  Sydney: "AU", Paris: "FR", Toronto: "CA", Singapore: "SG",
-  Amsterdam: "NL", Chicago: "US", "Los Angeles": "US", Berlin: "DE",
-  Madrid: "ES", Rome: "IT", Seoul: "KR", Mumbai: "IN",
-};
+const PAGE_SIZE = 12;
 
 function flagEmoji(cc: string) {
-  return [...cc.toUpperCase()]
-    .map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65))
+  if (!cc || cc.length !== 2) return "🌐";
+  return cc
+    .toUpperCase()
+    .split("")
+    .map((c) => String.fromCodePoint(0x1f1e0 + c.charCodeAt(0) - 65))
     .join("");
 }
 
-function regionFlag(region: string) {
-  const cc = CITY_CC[region];
-  return cc ? flagEmoji(cc) : null;
-}
-
 function planBadge(plan: string) {
-  const map: Record<string, string> = { enterprise: "violet", pro: "blue", free: "gray" };
-  return map[plan] ?? "gray";
+  if (plan === "enterprise") return <span className="badge badge-purple">Enterprise</span>;
+  if (plan === "pro") return <span className="badge badge-accent">Pro</span>;
+  return <span className="badge badge-gray">Free</span>;
 }
 
 function statusBadge(status: string) {
-  const map: Record<string, string> = { active: "green", suspended: "red", pending: "amber" };
-  return map[status] ?? "gray";
+  return status === "active" ? (
+    <span className="badge badge-green">Active</span>
+  ) : (
+    <span className="badge badge-red">Suspended</span>
+  );
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+function formatDate(iso: string | null) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
-function formatOptionalDate(iso: string | null) {
-  return iso ? formatDate(iso) : "—";
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 export default function ClientsView({ clients }: { clients: Client[] }) {
-  const searchParams = useSearchParams();
-  const searchQuery = searchParams.get("search") ?? "";
-  const planQuery = searchParams.get("plan") ?? "";
-  const statusQuery = searchParams.get("status") ?? "";
   const [search, setSearch] = useState("");
-  const [planFilter, setPlanFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [planFilter, setPlanFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
 
-  const activeCount = clients.filter((c) => c.status === "active").length;
-  const paidCount = clients.filter((c) => c.plan !== "free").length;
-  const suspendedCount = clients.filter((c) => c.status === "suspended").length;
-  const totalDevices = clients.reduce((sum, c) => sum + c.devices, 0);
-
-  const filtered = useMemo(() => {
+  const filtered = clients.filter((c) => {
     const q = search.toLowerCase();
-    return clients.filter((c) => {
-      const matchSearch = !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.region.toLowerCase().includes(q);
-      const matchPlan = !planFilter || c.plan === planFilter;
-      const matchStatus = !statusFilter || c.status === statusFilter;
-      return matchSearch && matchPlan && matchStatus;
-    });
-  }, [clients, search, planFilter, statusFilter]);
+    const matchSearch = !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q);
+    const matchPlan = planFilter === "all" || c.plan === planFilter;
+    const matchStatus = statusFilter === "all" || c.status === statusFilter;
+    return matchSearch && matchPlan && matchStatus;
+  });
 
-  useEffect(() => { setSearch(searchQuery); }, [searchQuery]);
-  useEffect(() => { setPlanFilter(planQuery); }, [planQuery]);
-  useEffect(() => { setStatusFilter(statusQuery); }, [statusQuery]);
-  useEffect(() => { setPage(1); }, [search, planFilter, statusFilter]);
-
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const activeCount = clients.filter((c) => c.status === "active").length;
 
   return (
     <>
-      <div className="dash-topbar">
-        <div className="dash-topbar-crumbs">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          <span>Control plane</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-          <span className="dash-crumb-active">Clients</span>
-        </div>
-        <div className="dash-topbar-actions">
-          <span className="dash-pill green">
-            <span className="dash-pill-dot" />
-            {activeCount} active
-          </span>
-          <span className="dash-pill">
-            {clients.length} total
-          </span>
-        </div>
+      {/* Top bar */}
+      <div className="topbar">
+        <nav className="topbar-crumb">
+          <Link href="/dashboard" className="topbar-crumb">
+            Dashboard
+          </Link>
+          <span className="sep">/</span>
+          <span className="topbar-current">Clients</span>
+        </nav>
+        <div className="topbar-spacer" />
+        <span className="badge badge-green">{activeCount} active</span>
+        <span className="badge badge-gray">{clients.length} total</span>
       </div>
 
-      <div className="dash-page">
-        <div className="dash-card">
-          <div className="tbl-insights">
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Paying customers</span>
-              <span className="tbl-insight-value">{paidCount}</span>
-              <span className="tbl-insight-note">pro and enterprise accounts</span>
-            </div>
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Suspended accounts</span>
-              <span className="tbl-insight-value">{suspendedCount}</span>
-              <span className="tbl-insight-note">needs billing or abuse review</span>
-            </div>
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Attached devices</span>
-              <span className="tbl-insight-value">{totalDevices}</span>
-              <span className="tbl-insight-note">configured client devices across accounts</span>
-            </div>
-            <div className="tbl-insight">
-              <span className="tbl-insight-label">Rows per page</span>
-              <span className="tbl-insight-value">10</span>
-              <span className="tbl-insight-note">cleaner review for support and fraud ops</span>
-            </div>
+      <div className="app-content">
+        <div className="page-hdr">
+          <div>
+            <div className="page-title">Clients</div>
+            <div className="page-sub">Manage VPN subscribers, plans, and access</div>
           </div>
-          <div className="tbl-toolbar">
-            <div className="tbl-search-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+        </div>
+
+        <div className="card">
+          <div className="card-hdr">
+            <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
               <input
-                className="tbl-search"
-                placeholder="Search name, email, region…"
+                className="input input-search"
+                placeholder="Search name or email…"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
               />
+              <select
+                className="select"
+                value={planFilter}
+                onChange={(e) => {
+                  setPlanFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All plans</option>
+                <option value="free">Free</option>
+                <option value="pro">Pro</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+              <select
+                className="select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+              </select>
             </div>
-            <select className="tbl-select" value={planFilter} onChange={(e) => setPlanFilter(e.target.value)}>
-              <option value="">All plans</option>
-              <option value="enterprise">Enterprise</option>
-              <option value="pro">Pro</option>
-              <option value="free">Free</option>
-            </select>
-            <select className="tbl-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-              <option value="pending">Pending</option>
-            </select>
-            <span className="tbl-count">{filtered.length} of {clients.length}</span>
           </div>
 
-          <div className="dash-table-wrap">
-            {filtered.length === 0 ? (
-              <div className="d-empty">
-                <div className="d-empty-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                  </svg>
-                </div>
-                <strong>No clients match your filters</strong>
-                <p>Try adjusting the search or filter options.</p>
-              </div>
-            ) : (
-              <table className="dash-table">
-                <thead>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th className="th-num">#</th>
+                  <th>Client</th>
+                  <th>Plan</th>
+                  <th>Status</th>
+                  <th>Region</th>
+                  <th>Devices</th>
+                  <th>Access expires</th>
+                  <th>Last paid</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {paged.length === 0 && (
                   <tr>
-                    <th className="tbl-num">#</th>
-                    <th>Client</th>
-                    <th>Plan</th>
-                    <th>Status</th>
-                    <th className="col-md">Region</th>
-                    <th className="col-lg">Devices</th>
-                    <th className="col-md">Access</th>
-                    <th className="tbl-actions-col">Actions</th>
+                    <td colSpan={9}>
+                      <div className="empty-state">
+                        <div className="empty-title">No clients found</div>
+                        <div className="empty-sub">Try adjusting your filters</div>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {paginated.map((c, i) => {
-                    const flag = regionFlag(c.region);
-                    return (
-                      <tr key={c.id}>
-                        <td className="tbl-num">{(page - 1) * pageSize + i + 1}</td>
-                        <td>
-                          <div className="d-cell-region">
-                            <div className="d-client-avatar">{c.name[0]}</div>
-                            <div>
-                              <div className="d-city">{c.name}</div>
-                              <div className="d-country">{c.email}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td><span className={`d-badge ${planBadge(c.plan)}`}>{c.plan}</span></td>
-                        <td><span className={`d-badge ${statusBadge(c.status)}`}>{c.status}</span></td>
-                        <td className="col-md">
-                          <div className="d-cell-region" style={{ gap: "6px" }}>
-                            {flag && <span style={{ fontSize: "1.1rem", lineHeight: 1 }}>{flag}</span>}
-                            <span className="d-muted-text">{c.region}</span>
-                          </div>
-                        </td>
-                        <td className="col-lg">{c.devices}</td>
-                        <td className="col-md">
-                          <div>
-                            <div className="d-ago">{formatOptionalDate(c.accessEndsAt)}</div>
-                            <div className="d-country">paid {formatOptionalDate(c.lastPaidAt)}</div>
-                          </div>
-                        </td>
-                        <td className="tbl-actions-col">
-                          <TableActions>
-                            <ActionLink href={`/dashboard/clients/${c.id}`} label="View" />
-                            <ActionLink href={`/dashboard/clients/${c.id}#traffic`} label="Traffic" />
-                            <ActionLink href={`/dashboard/billing?search=${encodeURIComponent(c.email)}`} label="Txns" />
-                            <MutationActionButton
-                              body={{ action: "send-reset-email" }}
-                              busyLabel="Sending…"
-                              endpoint={`/api/admin/clients/${c.id}`}
-                              label="Reset email"
-                              showResponseMessage
-                            />
-                            <MutationActionButton
-                              body={{ action: c.status === "active" ? "suspend" : "reactivate" }}
-                              busyLabel="Saving…"
-                              endpoint={`/api/admin/clients/${c.id}`}
-                              label={c.status === "active" ? "Suspend" : "Activate"}
-                            />
-                          </TableActions>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+                )}
+                {paged.map((c, i) => (
+                  <tr key={c.id}>
+                    <td className="td-num">{(page - 1) * PAGE_SIZE + i + 1}</td>
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div className="avatar">{initials(c.name)}</div>
+                        <div>
+                          <div className="td-primary">{c.name}</div>
+                          <div style={{ fontSize: 12, color: "var(--text-3)" }}>{c.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{planBadge(c.plan)}</td>
+                    <td>{statusBadge(c.status)}</td>
+                    <td>
+                      {c.region ? (
+                        <span title={c.region}>
+                          {flagEmoji(c.region)}{" "}
+                          <span style={{ fontSize: 12, color: "var(--text-3)" }}>
+                            {c.region.toUpperCase()}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="td-muted">—</span>
+                      )}
+                    </td>
+                    <td className="td-mono">{c.devices}</td>
+                    <td className="td-muted">{formatDate(c.accessEndsAt)}</td>
+                    <td className="td-muted">{formatDate(c.lastPaidAt)}</td>
+                    <td className="td-actions">
+                      <TableActions>
+                        <ActionLink
+                          href={`/dashboard/clients/${c.id}`}
+                          label="View"
+                          icon={
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                              role="img"
+                              aria-label="View client"
+                            >
+                              <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                              <path
+                                fillRule="evenodd"
+                                d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          }
+                        />
+                        <MutationActionButton
+                          action="send-reset-email"
+                          url={`/api/admin/clients/${c.id}`}
+                          label="Reset"
+                          variant="ghost"
+                        />
+                        {c.status === "active" ? (
+                          <MutationActionButton
+                            action="suspend"
+                            url={`/api/admin/clients/${c.id}`}
+                            label="Suspend"
+                            variant="danger"
+                            confirm={`Suspend ${c.name}?`}
+                          />
+                        ) : (
+                          <MutationActionButton
+                            action="reactivate"
+                            url={`/api/admin/clients/${c.id}`}
+                            label="Reactivate"
+                            variant="success"
+                          />
+                        )}
+                      </TableActions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
-          {filtered.length > 0 && (
-            <Pagination
-              page={page}
-              total={filtered.length}
-              pageSize={pageSize}
-              onPage={setPage}
-              onPageSize={(s) => { setPageSize(s); setPage(1); }}
-            />
-          )}
+          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
         </div>
       </div>
     </>

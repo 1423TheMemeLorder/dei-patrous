@@ -3,262 +3,434 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { MutationActionButton, TableActions } from "../dashboard/components/TableActions";
-
-type PortalClient = {
-  accessEndsAt: string | null;
-  devices: number;
-  email: string;
-  id: string;
-  name: string;
-  plan: string;
-  region: string;
-  status: string;
+type ClientProfile = {
+  client: {
+    id: string;
+    name: string;
+    email: string;
+    plan: string;
+    status: string;
+    region: string;
+    accessEndsAt: string | null;
+    devices: number;
+  };
+  deviceLimit: number;
 };
 
-type PortalDevice = {
-  createdAt: string;
+type Device = {
   id: string;
+  name: string;
+  platform: string;
+  status: string;
   ipv4Address: string;
   lastConfigIssuedAt: string | null;
   lastSeenAt: string | null;
-  name: string;
-  node: {
-    city: string;
-    countryCode: string;
-    hostname: string;
-    publicIp: string;
-  } | null;
-  platform: string;
-  pool: {
-    cidr: string;
-    name: string;
-  } | null;
-  publicKeyPreview: string;
-  status: string;
+  node: { city: string; countryCode: string; publicIp: string } | null;
 };
 
-function formatDate(value: string | null) {
-  return value ? new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—";
+const PLATFORMS = [
+  { value: "macos", label: "macOS" },
+  { value: "windows", label: "Windows" },
+  { value: "ios", label: "iOS" },
+  { value: "android", label: "Android" },
+  { value: "linux", label: "Linux" },
+  { value: "router", label: "Router" },
+];
+
+function flagEmoji(cc: string) {
+  if (!cc || cc.length !== 2) return "🌐";
+  return cc
+    .toUpperCase()
+    .split("")
+    .map((c) => String.fromCodePoint(0x1f1e0 + c.charCodeAt(0) - 65))
+    .join("");
+}
+
+function fmtDate(iso: string | null) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function timeAgo(iso: string | null) {
+  if (!iso) return "Never";
+  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+function platformIcon(platform: string) {
+  const icons: Record<string, string> = {
+    macos: "🍎",
+    windows: "🪟",
+    ios: "📱",
+    android: "🤖",
+    linux: "🐧",
+    router: "🔀",
+  };
+  return icons[platform] ?? "💻";
 }
 
 export default function PortalView({
-  client,
-  deviceLimit,
+  profile,
   devices,
+  accountName,
 }: {
-  client: PortalClient;
-  deviceLimit: number;
-  devices: PortalDevice[];
+  profile: ClientProfile | null;
+  devices: Device[];
+  accountName: string;
 }) {
   const router = useRouter();
-  const [name, setName] = useState("MacBook Pro");
+  const [deviceName, setDeviceName] = useState("");
   const [platform, setPlatform] = useState("macos");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [revoking, setRevoking] = useState<string | null>(null);
 
-  async function issueDevice() {
-    if (busy) {
-      return;
-    }
+  const client = profile?.client;
+  const deviceLimit = profile?.deviceLimit ?? 5;
+  const activeDevices = devices.filter((d) => d.status === "active");
+  const canIssue = activeDevices.length < deviceLimit;
 
+  async function handleSignOut() {
+    await fetch("/api/auth/sign-out", { method: "POST" });
+    router.push("/sign-in");
+  }
+
+  async function handleIssueDevice(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
     setBusy(true);
-    setError(null);
-
     try {
-      const response = await fetch("/api/portal/devices", {
-        body: JSON.stringify({ name, platform }),
-        headers: {
-          "content-type": "application/json",
-        },
+      const res = await fetch("/api/portal/devices", {
         method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: deviceName, platform }),
       });
-
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(payload.error ?? "Device issuance failed.");
+      if (!res.ok) {
+        const d = (await res.json()) as { error?: string };
+        setError(d.error ?? "Failed to issue device.");
         return;
       }
-
-      const disposition = response.headers.get("content-disposition") ?? "attachment; filename=dei-patrous.conf";
-      const match = /filename="?([^";]+)"?/i.exec(disposition);
-      const fileName = match?.[1] ?? "dei-patrous.conf";
-      const blob = await response.blob();
+      const blob = await res.blob();
+      const deviceId = res.headers.get("x-device-id") ?? "device";
+      const filename = `${deviceName.replace(/\s+/g, "-").toLowerCase()}-${platform}.conf`;
       const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
       URL.revokeObjectURL(url);
-
+      setDeviceName("");
       router.refresh();
     } finally {
       setBusy(false);
     }
   }
 
+  async function handleRevoke(deviceId: string, deviceName: string) {
+    if (!confirm(`Revoke "${deviceName}"? This cannot be undone.`)) return;
+    setRevoking(deviceId);
+    try {
+      await fetch(`/api/portal/devices/${deviceId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "revoke" }),
+      });
+      router.refresh();
+    } finally {
+      setRevoking(null);
+    }
+  }
+
   return (
-    <main className="p-body">
-      {/* Header */}
-      <div className="p-header">
-        <span className="p-eyebrow">Customer portal</span>
-        <div className="p-header-top">
-          <div>
-            <h1>{client.name}</h1>
-            <p>Manage active VPN devices, download fresh WireGuard configs, and verify that your service access is still live.</p>
+    <div className="portal-page">
+      {/* Nav */}
+      <nav className="portal-nav">
+        <div className="portal-nav-brand">
+          <div className="portal-nav-logo">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="white"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              role="img"
+              aria-label="dei-patrous logo"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
           </div>
+          <span className="portal-nav-name">dei-patrous</span>
         </div>
-        <div className="p-header-badges">
-          <span className={`p-status ${client.status}`}>{client.status}</span>
-          <span className={`p-plan-badge ${client.plan}`}>{client.plan} plan</span>
-          <span className="p-status">{client.region}</span>
-        </div>
-      </div>
+        <div className="portal-nav-spacer" />
+        <span className="portal-nav-user">{accountName}</span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={handleSignOut}>
+          Sign out
+        </button>
+      </nav>
 
-      {/* Stats + form row */}
-      <div className="p-grid">
-        {/* Left: service state */}
-        <div className="p-card">
-          <div className="p-card-head">
-            <div>
-              <h2>Service state</h2>
-              <p>{client.email}</p>
-            </div>
+      <div className="portal-content">
+        {/* Header */}
+        <div style={{ marginBottom: 28 }}>
+          <div
+            style={{
+              fontSize: 24,
+              fontWeight: 700,
+              color: "var(--text-1)",
+              letterSpacing: "-0.02em",
+              marginBottom: 6,
+            }}
+          >
+            Welcome back{client?.name ? `, ${client.name.split(" ")[0]}` : ""}
           </div>
-          <div className="p-stats">
-            <div className="p-stat">
-              <span className="p-stat-label">Access</span>
-              <span className="p-stat-value">{client.status}</span>
-              <span className="p-stat-note">Suspended accounts cannot issue fresh VPN configs.</span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {client?.status === "active" ? (
+              <span className="badge badge-green">Active</span>
+            ) : (
+              <span className="badge badge-red">Suspended</span>
+            )}
+            {client?.plan === "pro" && <span className="badge badge-accent">Pro</span>}
+            {client?.plan === "enterprise" && (
+              <span className="badge badge-purple">Enterprise</span>
+            )}
+            {client?.plan === "free" && <span className="badge badge-gray">Free</span>}
+            {client?.region && (
+              <span className="badge badge-gray">
+                {flagEmoji(client.region)} {client.region.toUpperCase()}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="stats-grid" style={{ marginBottom: 24 }}>
+          <div className="stat-card">
+            <div className="stat-label">Account status</div>
+            <div
+              className="stat-value"
+              style={{
+                fontSize: 20,
+                color: client?.status === "active" ? "var(--green)" : "var(--red)",
+              }}
+            >
+              {client?.status === "active" ? "Active" : "Suspended"}
             </div>
-            <div className="p-stat">
-              <span className="p-stat-label">Renews through</span>
-              <span className="p-stat-value">{client.accessEndsAt ? new Date(client.accessEndsAt).toLocaleDateString("en-GB") : "No expiry"}</span>
-              <span className="p-stat-note">Current entitlement window for config issuance.</span>
+            {client?.accessEndsAt && (
+              <div className="stat-sub">Access until {fmtDate(client.accessEndsAt)}</div>
+            )}
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Devices</div>
+            <div className="stat-value">
+              {activeDevices.length}
+              <span style={{ fontSize: 16, color: "var(--text-3)", fontWeight: 400 }}>
+                /{deviceLimit}
+              </span>
             </div>
-            <div className="p-stat">
-              <span className="p-stat-label">Provisioned</span>
-              <span className="p-stat-value">{devices.filter((device) => device.status !== "revoked").length}/{deviceLimit}</span>
-              <span className="p-stat-note">Revoke old devices before you hit your plan cap.</span>
+            <div className="stat-sub">
+              {canIssue
+                ? `${deviceLimit - activeDevices.length} slot${deviceLimit - activeDevices.length !== 1 ? "s" : ""} available`
+                : "Limit reached"}
             </div>
           </div>
         </div>
 
-        {/* Right: issue form */}
-        <div className="p-card">
-          <div className="p-card-head">
-            <div>
-              <h2>Issue new device</h2>
-              <p>Each download includes the private key once. Revoke and recreate to rotate.</p>
-            </div>
-          </div>
-          <div className="p-card-body">
-            <div className="p-form">
-              <div className="p-field">
-                <label htmlFor="device-name">Device name</label>
-                <input id="device-name" onChange={(event) => setName(event.target.value)} value={name} />
+        <div className="grid-2" style={{ marginBottom: 24 }}>
+          {/* Issue device */}
+          <div className="card">
+            <div className="card-hdr">
+              <div>
+                <div className="card-title">Add a new device</div>
+                <div className="card-sub">Download a WireGuard config file</div>
               </div>
-              <div className="p-field">
-                <label htmlFor="device-platform">Platform</label>
-                <div className="p-select-wrap">
-                  <select
-                    id="device-platform"
-                    onChange={(event) => setPlatform(event.target.value)}
-                    value={platform}
-                  >
-                    <option value="macos">macOS</option>
-                    <option value="windows">Windows</option>
-                    <option value="ios">iOS</option>
-                    <option value="android">Android</option>
-                    <option value="linux">Linux</option>
-                    <option value="router">Router</option>
-                  </select>
+            </div>
+            <div className="card-body">
+              {!canIssue ? (
+                <div className="alert alert-warn">
+                  You&apos;ve reached your device limit ({deviceLimit}). Revoke an existing device
+                  to add a new one.
+                </div>
+              ) : (
+                <form onSubmit={handleIssueDevice}>
+                  {error && <div className="alert alert-error">{error}</div>}
+                  <div className="form-field">
+                    <label className="form-label" htmlFor="device-name">
+                      Device name
+                    </label>
+                    <input
+                      id="device-name"
+                      className="input w-full"
+                      placeholder="e.g. MacBook Pro, iPhone 15"
+                      value={deviceName}
+                      onChange={(e) => setDeviceName(e.target.value)}
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      disabled={busy}
+                    />
+                  </div>
+                  <div className="form-field" style={{ marginBottom: 20 }}>
+                    <label className="form-label" htmlFor="device-platform">
+                      Platform
+                    </label>
+                    <select
+                      id="device-platform"
+                      className="select w-full"
+                      value={platform}
+                      onChange={(e) => setPlatform(e.target.value)}
+                      disabled={busy}
+                    >
+                      {PLATFORMS.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
+                    {busy ? "Generating…" : "Download WireGuard config"}
+                  </button>
+                  <div className="form-hint" style={{ textAlign: "center", marginTop: 8 }}>
+                    Import the downloaded{" "}
+                    <code style={{ fontFamily: "var(--font-mono)", fontSize: 11.5 }}>.conf</code>{" "}
+                    file into WireGuard
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+
+          {/* Account info */}
+          <div className="card">
+            <div className="card-hdr">
+              <div className="card-title">Account info</div>
+            </div>
+            <div className="card-body">
+              <div className="kv-list">
+                <div className="kv-row">
+                  <span className="kv-key">Name</span>
+                  <span className="kv-val">{client?.name ?? "—"}</span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Email</span>
+                  <span className="kv-val" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
+                    {client?.email ?? "—"}
+                  </span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Plan</span>
+                  <span className="kv-val" style={{ textTransform: "capitalize" }}>
+                    {client?.plan ?? "—"}
+                  </span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Access until</span>
+                  <span className="kv-val">{fmtDate(client?.accessEndsAt ?? null)}</span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Region</span>
+                  <span className="kv-val">
+                    {client?.region
+                      ? `${flagEmoji(client.region)} ${client.region.toUpperCase()}`
+                      : "—"}
+                  </span>
                 </div>
               </div>
-              {error ? <p className="p-note-error">{error}</p> : null}
-              <button className="p-btn primary" disabled={busy} onClick={issueDevice} type="button">
-                {busy ? "Issuing…" : "Issue and download config"}
-              </button>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Device inventory */}
-      <div className="p-card">
-        <div className="p-card-head">
-          <div>
-            <h2>Device inventory</h2>
-            <p>Revoked devices disappear from node peer exports and can no longer be used.</p>
+        {/* Device list */}
+        <div className="card">
+          <div className="card-hdr">
+            <div className="card-title">My devices</div>
+            <span className="badge badge-gray">{devices.length} total</span>
           </div>
-        </div>
-        {devices.length === 0 ? (
-          <div className="p-empty">
-            <div className="p-empty-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-              </svg>
-            </div>
-            <strong>No devices yet</strong>
-            <p>Issue your first WireGuard config above to get connected.</p>
-          </div>
-        ) : (
-          <div className="p-table-wrap">
-            <table className="p-table">
+          <div className="table-wrap">
+            <table className="table">
               <thead>
                 <tr>
                   <th>Device</th>
-                  <th>Assigned address</th>
-                  <th>Exit node</th>
-                  <th>Issued</th>
                   <th>Status</th>
-                  <th>Actions</th>
+                  <th>IP Address</th>
+                  <th>Exit node</th>
+                  <th>Config issued</th>
+                  <th>Last seen</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
-                {devices.map((device) => (
-                  <tr key={device.id}>
+                {devices.length === 0 && (
+                  <tr>
+                    <td colSpan={7}>
+                      <div className="empty-state">
+                        <div className="empty-title">No devices yet</div>
+                        <div className="empty-sub">Add your first device above to get started</div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                {devices.map((d) => (
+                  <tr key={d.id}>
                     <td>
-                      <span className="p-table-strong">{device.name}</span>
-                      <span className="p-table-sub">{device.platform} · {device.publicKeyPreview}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ fontSize: 18 }}>{platformIcon(d.platform)}</span>
+                        <div>
+                          <div className="td-primary">{d.name}</div>
+                          <div
+                            style={{
+                              fontSize: 11.5,
+                              color: "var(--text-3)",
+                              textTransform: "capitalize",
+                            }}
+                          >
+                            {d.platform}
+                          </div>
+                        </div>
+                      </div>
                     </td>
                     <td>
-                      <span className="p-ip">{device.ipv4Address}</span>
-                      <span className="p-table-sub" style={{ display: "block", marginTop: 2, fontFamily: "inherit" }}>{device.pool?.cidr ?? "No pool assigned"}</span>
+                      {d.status === "active" && <span className="badge badge-green">Active</span>}
+                      {d.status === "revoked" && <span className="badge badge-red">Revoked</span>}
+                      {d.status === "disabled" && (
+                        <span className="badge badge-gray">Disabled</span>
+                      )}
                     </td>
-                    <td>
-                      <span className="p-table-strong">{device.node?.hostname ?? "Unassigned"}</span>
-                      <span className="p-table-sub">{device.node ? `${device.node.countryCode}-${device.node.city} · ${device.node.publicIp}` : "Waiting for assignment"}</span>
+                    <td className="td-mono">{d.ipv4Address}</td>
+                    <td className="td-muted">
+                      {d.node ? `${flagEmoji(d.node.countryCode)} ${d.node.city}` : "—"}
                     </td>
-                    <td>
-                      <span className="p-table-strong">{formatDate(device.lastConfigIssuedAt)}</span>
-                      <span className="p-table-sub">created {formatDate(device.createdAt)}</span>
-                    </td>
-                    <td><span className={`p-status ${device.status}`}>{device.status}</span></td>
-                    <td>
-                      <TableActions>
-                        {device.status !== "revoked" ? (
-                          <MutationActionButton
-                            body={{ action: "revoke" }}
-                            busyLabel="Revoking…"
-                            confirmMessage="Revoke this device and remove it from active peer exports?"
-                            endpoint={`/api/portal/devices/${device.id}`}
-                            label="Revoke"
-                          />
-                        ) : null}
-                      </TableActions>
+                    <td className="td-muted">{fmtDate(d.lastConfigIssuedAt)}</td>
+                    <td className="td-muted">{timeAgo(d.lastSeenAt)}</td>
+                    <td className="td-actions">
+                      {d.status === "active" && (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-xs"
+                          onClick={() => handleRevoke(d.id, d.name)}
+                          disabled={revoking === d.id}
+                        >
+                          {revoking === d.id ? "Revoking…" : "Revoke"}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

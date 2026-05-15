@@ -1,10 +1,7 @@
 import { apiFetchJson } from "../../_lib/auth";
-
 import IpPoolsView from "./IpPoolsView";
 
-export const dynamic = "force-dynamic";
-
-type IpPool = {
+type Pool = {
   id: string;
   name: string;
   cidr: string;
@@ -17,12 +14,7 @@ type IpPool = {
   createdAt: string;
 };
 
-async function getPools(): Promise<IpPool[]> {
-  const payload = await apiFetchJson<{ pools: IpPool[] }>("/ip-pools", { pools: [] });
-  return payload.pools;
-}
-
 export default async function IpPoolsPage() {
-  const pools = await getPools();
-  return <IpPoolsView pools={pools} />;
+  const data = await apiFetchJson<{ pools: Pool[] }>("/ip-pools", { pools: [] });
+  return <IpPoolsView pools={data.pools} />;
 }
