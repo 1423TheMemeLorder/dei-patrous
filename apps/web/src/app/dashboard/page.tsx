@@ -170,28 +170,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      {/* Top bar */}
-      <div className="topbar">
-        <nav className="topbar-crumb">
-          <span className="topbar-current">Overview</span>
-        </nav>
-        <div className="topbar-spacer" />
-        <span className="badge badge-gray" style={{ gap: 6 }}>
-          <span className={`dot dot-${onlineNodes > 0 ? "green" : "red"}`} />
-          {onlineNodes} / {nodeList.length} nodes online
-        </span>
-      </div>
-
       <div className="app-content">
-        <div className="page-hdr">
-          <div>
-            <div className="page-title">Control Plane Overview</div>
-            <div className="page-sub">
-              Real-time fleet health, customer activity, and infrastructure status
-            </div>
-          </div>
-        </div>
-
         {/* Stat cards */}
         <div className="stats-grid">
           <div className="stat-card">

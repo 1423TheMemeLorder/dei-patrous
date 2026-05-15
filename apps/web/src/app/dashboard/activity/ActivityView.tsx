@@ -61,28 +61,7 @@ export default function ActivityView({ events }: { events: Event[] }) {
 
   return (
     <>
-      <div className="topbar">
-        <nav className="topbar-crumb">
-          <Link href="/dashboard" style={{ color: "var(--text-3)", textDecoration: "none" }}>
-            Dashboard
-          </Link>
-          <span style={{ color: "var(--text-4)", margin: "0 4px" }}>/</span>
-          <span className="topbar-current">Activity</span>
-        </nav>
-        <div className="topbar-spacer" />
-        {errorCount > 0 && <span className="badge badge-red">{errorCount} errors</span>}
-        {warnCount > 0 && <span className="badge badge-yellow">{warnCount} warnings</span>}
-        <span className="badge badge-gray">{events.length} events</span>
-      </div>
-
       <div className="app-content">
-        <div className="page-hdr">
-          <div>
-            <div className="page-title">Activity log</div>
-            <div className="page-sub">Control plane events — connections, auth, admin actions</div>
-          </div>
-        </div>
-
         <div className="card">
           <div className="card-hdr">
             <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
@@ -125,6 +104,7 @@ export default function ActivityView({ events }: { events: Event[] }) {
             </div>
           </div>
 
+          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -197,8 +177,6 @@ export default function ActivityView({ events }: { events: Event[] }) {
               </tbody>
             </table>
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
         </div>
       </div>
     </>

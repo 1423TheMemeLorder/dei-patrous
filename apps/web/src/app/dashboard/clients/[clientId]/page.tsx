@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiFetchJson } from "../../../_lib/auth";
 import { MutationActionButton, TableActions } from "../../components/TableActions";
@@ -138,31 +137,6 @@ export default async function ClientDetailPage({
 
   return (
     <>
-      {/* Top bar */}
-      <div className="topbar">
-        <nav className="topbar-crumb">
-          <Link href="/dashboard" style={{ color: "var(--text-3)", textDecoration: "none" }}>
-            Dashboard
-          </Link>
-          <span className="sep" style={{ color: "var(--text-4)", margin: "0 4px" }}>
-            /
-          </span>
-          <Link
-            href="/dashboard/clients"
-            style={{ color: "var(--text-3)", textDecoration: "none" }}
-          >
-            Clients
-          </Link>
-          <span className="sep" style={{ color: "var(--text-4)", margin: "0 4px" }}>
-            /
-          </span>
-          <span className="topbar-current">{client.name}</span>
-        </nav>
-        <div className="topbar-spacer" />
-        {planBadge}
-        {statusBadge}
-      </div>
-
       <div className="app-content">
         {/* Client header */}
         <div className="page-hdr">

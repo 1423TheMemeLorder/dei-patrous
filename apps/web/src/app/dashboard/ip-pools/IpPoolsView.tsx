@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
@@ -70,28 +69,7 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
 
   return (
     <>
-      <div className="topbar">
-        <nav className="topbar-crumb">
-          <Link href="/dashboard" style={{ color: "var(--text-3)", textDecoration: "none" }}>
-            Dashboard
-          </Link>
-          <span style={{ color: "var(--text-4)", margin: "0 4px" }}>/</span>
-          <span className="topbar-current">IP Pools</span>
-        </nav>
-        <div className="topbar-spacer" />
-        <span className="badge badge-green">{activePools} active</span>
-        {exhaustedPools > 0 && <span className="badge badge-red">{exhaustedPools} exhausted</span>}
-        <span className="badge badge-gray">{utilPct}% utilised</span>
-      </div>
-
       <div className="app-content">
-        <div className="page-hdr">
-          <div>
-            <div className="page-title">IP Pools</div>
-            <div className="page-sub">IPv4 address allocation pools for VPN devices</div>
-          </div>
-        </div>
-
         <div className="card">
           <div className="card-hdr">
             <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
@@ -137,6 +115,7 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
             </div>
           </div>
 
+          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -228,8 +207,6 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
               </tbody>
             </table>
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
         </div>
       </div>
     </>

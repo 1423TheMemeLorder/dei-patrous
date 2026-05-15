@@ -270,46 +270,7 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
     <>
       {showModal && <AddNodeModal onClose={() => setShowModal(false)} />}
 
-      <div className="topbar">
-        <nav className="topbar-crumb">
-          <Link href="/dashboard" style={{ color: "var(--text-3)", textDecoration: "none" }}>
-            Dashboard
-          </Link>
-          <span style={{ color: "var(--text-4)", margin: "0 4px" }}>/</span>
-          <span className="topbar-current">VPN Nodes</span>
-        </nav>
-        <div className="topbar-spacer" />
-        <span className="badge badge-green">{onlineCount} online</span>
-        {staleCount > 0 && <span className="badge badge-yellow">{staleCount} stale</span>}
-        <span className="badge badge-gray">{totalSlots} total slots</span>
-      </div>
-
       <div className="app-content">
-        <div className="page-hdr">
-          <div>
-            <div className="page-title">VPN Nodes</div>
-            <div className="page-sub">WireGuard exit nodes, health, and capacity</div>
-          </div>
-          <div className="page-actions">
-            <button type="button" className="btn btn-primary" onClick={() => setShowModal(true)}>
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              Enroll node
-            </button>
-          </div>
-        </div>
-
         <div className="card">
           <div className="card-hdr">
             <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
@@ -340,8 +301,15 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
                 <option value="disabled">Admin: disabled</option>
               </select>
             </div>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowModal(true)}>
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+              </svg>
+              Enroll node
+            </button>
           </div>
 
+          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -485,8 +453,6 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
               </tbody>
             </table>
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
         </div>
       </div>
     </>

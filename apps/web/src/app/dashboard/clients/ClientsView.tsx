@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
@@ -79,28 +78,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
 
   return (
     <>
-      {/* Top bar */}
-      <div className="topbar">
-        <nav className="topbar-crumb">
-          <Link href="/dashboard" className="topbar-crumb">
-            Dashboard
-          </Link>
-          <span className="sep">/</span>
-          <span className="topbar-current">Clients</span>
-        </nav>
-        <div className="topbar-spacer" />
-        <span className="badge badge-green">{activeCount} active</span>
-        <span className="badge badge-gray">{clients.length} total</span>
-      </div>
-
       <div className="app-content">
-        <div className="page-hdr">
-          <div>
-            <div className="page-title">Clients</div>
-            <div className="page-sub">Manage VPN subscribers, plans, and access</div>
-          </div>
-        </div>
-
         <div className="card">
           <div className="card-hdr">
             <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
@@ -141,6 +119,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
             </div>
           </div>
 
+          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -248,8 +227,6 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
               </tbody>
             </table>
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
         </div>
       </div>
     </>

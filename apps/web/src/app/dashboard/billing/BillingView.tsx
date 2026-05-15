@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
@@ -79,28 +78,7 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
 
   return (
     <>
-      {/* Top bar */}
-      <div className="topbar">
-        <nav className="topbar-crumb">
-          <Link href="/dashboard" style={{ color: "var(--text-3)", textDecoration: "none" }}>
-            Dashboard
-          </Link>
-          <span style={{ color: "var(--text-4)", margin: "0 4px" }}>/</span>
-          <span className="topbar-current">Billing</span>
-        </nav>
-        <div className="topbar-spacer" />
-        <span className="badge badge-green">{money(settledRevenue)} settled</span>
-        {pendingCount > 0 && <span className="badge badge-yellow">{pendingCount} pending</span>}
-      </div>
-
       <div className="app-content">
-        <div className="page-hdr">
-          <div>
-            <div className="page-title">Billing</div>
-            <div className="page-sub">Bitcoin invoice management and payment lifecycle</div>
-          </div>
-        </div>
-
         <div className="card">
           <div className="card-hdr">
             <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
@@ -143,6 +121,7 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
             </div>
           </div>
 
+          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -252,8 +231,6 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
               </tbody>
             </table>
           </div>
-
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPage={setPage} />
         </div>
       </div>
     </>
