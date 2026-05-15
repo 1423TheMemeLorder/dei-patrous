@@ -9,7 +9,7 @@ import { BrandMark, BRAND_NAME } from "../components/Brand";
 const NAV = [
   {
     href: "/dashboard",
-    label: "Control Room",
+    label: "Overview",
     exact: true,
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -42,7 +42,7 @@ const NAV = [
   },
   {
     href: "/dashboard/vpn-nodes",
-    label: "Edge Nodes",
+    label: "VPN Nodes",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path
@@ -55,7 +55,7 @@ const NAV = [
   },
   {
     href: "/dashboard/ip-pools",
-    label: "Address Pools",
+    label: "IP Pools",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M3 12v3c0 1.657 3.134 3 7 3s7-1.343 7-3v-3c0 1.657-3.134 3-7 3s-7-1.343-7-3z" />
@@ -66,7 +66,7 @@ const NAV = [
   },
   {
     href: "/dashboard/activity",
-    label: "Event Log",
+    label: "Activity",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path
@@ -132,7 +132,7 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
         <Link
           href="/dashboard/profile"
           className="nav-utility"
-          title="Workspace settings"
+          title="Profile settings"
         >
           <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path
@@ -141,7 +141,7 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
               clipRule="evenodd"
             />
           </svg>
-          Workspace
+          Settings
         </Link>
         <button
           type="button"

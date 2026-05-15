@@ -4,7 +4,7 @@ import { requireSession } from "../../_lib/auth";
 import ProfileSettingsForm from "./ProfileSettingsForm";
 
 export const metadata: Metadata = {
-  title: "Workspace Settings",
+  title: "Profile",
 };
 
 function initials(str: string) {
@@ -33,19 +33,17 @@ export default async function ProfilePage() {
 
   return (
     <div className="app-content">
-      <div className="profile-hero">
-        <div className="profile-wrap">
-          <div className="profile-avatar-lg">{initials(displayName)}</div>
-          <div>
-            <div className="profile-name">Workspace settings</div>
-            <div className="profile-note">
-              Update your display name and password without leaving the dashboard.
-            </div>
-          </div>
+      <div className="page-hdr">
+        <div>
+          <div className="page-title">Profile &amp; Security</div>
+          <div className="page-sub">Update your display name and change your password.</div>
         </div>
-        <div className="profile-chip-row">
-          <span className="badge badge-accent">Admin console</span>
-          <span className="badge badge-gray">{account.email}</span>
+        <div className="profile-avatar-chip">
+          <div className="profile-avatar-sm">{initials(displayName)}</div>
+          <div>
+            <div className="profile-chip-name">{displayName}</div>
+            <span className="badge badge-purple">Admin</span>
+          </div>
         </div>
       </div>
 
@@ -53,10 +51,8 @@ export default async function ProfilePage() {
         <div className="card">
           <div className="card-hdr">
             <div>
-              <div className="card-title">Identity & security</div>
-              <div className="card-sub">
-                This is the only place you should need for account changes.
-              </div>
+              <div className="card-title">Account settings</div>
+              <div className="card-sub">Change your display name and password here.</div>
             </div>
           </div>
           <div className="card-body">
@@ -66,22 +62,17 @@ export default async function ProfilePage() {
 
         <div className="card">
           <div className="card-hdr">
-            <div>
-              <div className="card-title">Session & access</div>
-              <div className="card-sub">Useful account context without wasting the whole page.</div>
-            </div>
+            <div className="card-title">Session info</div>
           </div>
           <div className="card-body">
             <div className="kv-list">
               <div className="kv-row">
-                <span className="kv-key">Current name</span>
+                <span className="kv-key">Display name</span>
                 <span className="kv-val">{displayName}</span>
               </div>
               <div className="kv-row">
                 <span className="kv-key">Email</span>
-                <span className="kv-val" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
-                  {account.email}
-                </span>
+                <span className="kv-val kv-mono">{account.email}</span>
               </div>
               <div className="kv-row">
                 <span className="kv-key">Role</span>

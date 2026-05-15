@@ -3,7 +3,7 @@ import { apiFetchJson } from "../../_lib/auth";
 import ClientsView from "./ClientsView";
 
 export const metadata: Metadata = {
-  title: "Client Accounts",
+  title: "Clients",
 };
 
 type Client = {

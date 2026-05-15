@@ -3,7 +3,7 @@ import { apiFetchJson } from "../../_lib/auth";
 import ActivityView from "./ActivityView";
 
 export const metadata: Metadata = {
-  title: "Event Log",
+  title: "Activity",
 };
 
 type Event = {

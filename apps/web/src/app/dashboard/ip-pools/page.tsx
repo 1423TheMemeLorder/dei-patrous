@@ -3,7 +3,7 @@ import { apiFetchJson } from "../../_lib/auth";
 import IpPoolsView from "./IpPoolsView";
 
 export const metadata: Metadata = {
-  title: "Address Pools",
+  title: "IP Pools",
 };
 
 type Pool = {

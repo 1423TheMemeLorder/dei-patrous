@@ -44,7 +44,12 @@ export default function SignInForm({
 
   return (
     <>
-      <h2 className="signin-box-title">{isAdmin ? "Operator sign-in" : "Customer portal"}</h2>
+      <div className="signin-form-hdr">
+        <h2 className="signin-form-title">{isAdmin ? "Sign in" : "Customer portal"}</h2>
+        <p className="signin-form-sub">
+          {isAdmin ? "Access the control plane" : "Manage your VPN access"}
+        </p>
+      </div>
 
       {error && <div className="alert alert-error">{error}</div>}
 
@@ -65,7 +70,7 @@ export default function SignInForm({
             disabled={busy}
           />
         </div>
-        <div className="form-field" style={{ marginBottom: 20 }}>
+        <div className="form-field" style={{ marginBottom: 24 }}>
           <label className="form-label" htmlFor="password">
             Password
           </label>
@@ -83,19 +88,32 @@ export default function SignInForm({
           />
         </div>
         <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? (
+            <>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{ animation: "spin 0.8s linear infinite" }}>
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+              </svg>
+              Signing in…
+            </>
+          ) : (
+            "Sign in →"
+          )}
         </button>
       </form>
 
       <div className="signin-demo">
-        <div style={{ marginBottom: 4, fontWeight: 500, color: "var(--text-2)" }}>
-          Demo credentials
+        <div className="signin-demo-title">Demo credentials</div>
+        <div className="signin-demo-row">
+          <span className="signin-demo-role">Admin</span>
+          <code>ops@dei-patrous.local</code>
+          <span className="signin-demo-sep">/</span>
+          <code>Admin!2026</code>
         </div>
-        <div>
-          Admin · <code>ops@dei-patrous.local</code> / <code>Admin!2026</code>
-        </div>
-        <div>
-          Customer · <code>alice@acme.com</code> / <code>Client!2026</code>
+        <div className="signin-demo-row">
+          <span className="signin-demo-role">Customer</span>
+          <code>alice@acme.com</code>
+          <span className="signin-demo-sep">/</span>
+          <code>Client!2026</code>
         </div>
       </div>
     </>

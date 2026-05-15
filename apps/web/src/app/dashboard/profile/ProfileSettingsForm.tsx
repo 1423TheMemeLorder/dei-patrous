@@ -90,17 +90,24 @@ export default function ProfileSettingsForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
+          placeholder="Your full name"
         />
       </div>
 
       <div className="form-field">
         <label className="form-label" htmlFor="profile-email">
-          Email
+          Email <span style={{ color: "var(--text-4)", fontWeight: 400 }}>(read-only)</span>
         </label>
         <input id="profile-email" className="input w-full" value={email} disabled readOnly />
       </div>
 
-      <div className="profile-form-divider">Security</div>
+      <div className="profile-form-divider">
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" style={{ marginRight: 6 }}>
+          <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+        </svg>
+        Change password
+      </div>
+      <p className="profile-form-hint">Leave these blank if you only want to update your name.</p>
 
       <div className="form-field">
         <label className="form-label" htmlFor="profile-current-password">
@@ -113,7 +120,7 @@ export default function ProfileSettingsForm({
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           autoComplete="current-password"
-          placeholder="Required only when changing password"
+          placeholder="Required when changing password"
         />
       </div>
 
@@ -134,7 +141,7 @@ export default function ProfileSettingsForm({
         </div>
         <div className="form-field" style={{ marginBottom: 0 }}>
           <label className="form-label" htmlFor="profile-confirm-password">
-            Confirm password
+            Confirm new password
           </label>
           <input
             id="profile-confirm-password"
@@ -143,14 +150,28 @@ export default function ProfileSettingsForm({
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             autoComplete="new-password"
-            placeholder="Repeat the new password"
+            placeholder="Repeat new password"
           />
         </div>
       </div>
 
       <div className="profile-form-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? "Saving..." : "Save changes"}
+          {busy ? (
+            <>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{ animation: "spin 0.8s linear infinite" }}>
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+              </svg>
+              Saving…
+            </>
+          ) : (
+            <>
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h5a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h5v5.586l-1.293-1.293z" />
+              </svg>
+              Save changes
+            </>
+          )}
         </button>
       </div>
     </form>

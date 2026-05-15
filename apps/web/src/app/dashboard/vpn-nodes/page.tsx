@@ -3,7 +3,7 @@ import { apiFetchJson } from "../../_lib/auth";
 import VpnNodesView from "./VpnNodesView";
 
 export const metadata: Metadata = {
-  title: "Edge Nodes",
+  title: "VPN Nodes",
 };
 
 type Node = {

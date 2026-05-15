@@ -4,7 +4,7 @@ import { apiFetchJson } from "../_lib/auth";
 import { Table, Td, Th, TableEmpty, Tr } from "../components/Table";
 
 export const metadata: Metadata = {
-  title: "Control Room",
+  title: "Overview",
 };
 
 type Node = {

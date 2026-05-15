@@ -82,7 +82,7 @@ function mutationIcon(action: string, variant: "ghost" | "danger" | "success") {
   );
 }
 
-export function TableActions({ children }: { children: React.ReactNode }) {
+export function TableActions({ children, label = "Operations" }: { children: React.ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -99,7 +99,7 @@ export function TableActions({ children }: { children: React.ReactNode }) {
   function openMenu() {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    setPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    setPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right });
     setOpen((o) => !o);
   }
 
@@ -121,9 +121,10 @@ export function TableActions({ children }: { children: React.ReactNode }) {
       {open && (
         <div
           className="ta-menu"
-          role="presentation"
+          role="menu"
           style={{ position: "fixed", top: pos.top, right: pos.right }}
         >
+          <div className="ta-menu-header">{label}</div>
           {children}
         </div>
       )}
