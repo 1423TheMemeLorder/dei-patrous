@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { apiFetchJson } from "../_lib/auth";
+import { FlagImg } from "../components/FlagImg";
 import { Table, Td, Th, TableEmpty, Tr } from "../components/Table";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ type Client = {
   plan: string;
   status: string;
   devices: number;
+  accessEndsAt: string | null;
 };
 
 type Invoice = {
@@ -42,6 +44,8 @@ type Pool = {
   id: string;
   name: string;
   cidr: string;
+  countryCode: string;
+  region: string;
   status: string;
   assignedIps: number;
   totalIps: number;
@@ -56,14 +60,6 @@ type Event = {
   clientEmail: string | null;
   nodeLabel: string | null;
 };
-
-function flagEmoji(cc: string) {
-  return cc
-    .toUpperCase()
-    .split("")
-    .map((c) => String.fromCodePoint(0x1f1e0 + c.charCodeAt(0) - 65))
-    .join("");
-}
 
 function timeAgo(iso: string) {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -115,6 +111,7 @@ export default async function DashboardPage() {
   const totalSlots = nodeList.reduce((s, n) => s + n.availableSlots, 0);
   const usedSlots = nodeList.reduce((s, n) => s + n.connectedClients, 0);
   const activeClients = clientList.filter((c) => c.status === "active").length;
+  const suspended = clientList.filter((c) => c.status === "suspended").length;
   const settledRevenue = invoiceList
     .filter((i) => i.status === "settled")
     .reduce((s, i) => s + Number(i.amountUsd), 0);
@@ -124,6 +121,29 @@ export default async function DashboardPage() {
   const usedPoolIps = poolList.reduce((s, p) => s + p.assignedIps, 0);
   const ipHeadroom =
     totalPoolIps > 0 ? Math.round(((totalPoolIps - usedPoolIps) / totalPoolIps) * 100) : 0;
+
+  // Plan breakdown
+  const planCounts = { free: 0, pro: 0, enterprise: 0 };
+  for (const c of clientList) {
+    if (c.plan === "enterprise") planCounts.enterprise++;
+    else if (c.plan === "pro") planCounts.pro++;
+    else planCounts.free++;
+  }
+
+  // Clients expiring in next 7 days
+  const soon = Date.now() + 7 * 86400000;
+  const expiringClients = clientList.filter((c) => {
+    if (!c.accessEndsAt) return false;
+    const exp = new Date(c.accessEndsAt).getTime();
+    return exp > Date.now() && exp < soon;
+  }).length;
+
+  // Avg CPU across nodes with data
+  const nodesWithCpu = nodeList.filter((n) => n.cpuLoadPct !== null);
+  const avgCpu =
+    nodesWithCpu.length > 0
+      ? Math.round(nodesWithCpu.reduce((s, n) => s + (n.cpuLoadPct ?? 0), 0) / nodesWithCpu.length)
+      : null;
 
   // Attention items
   const attentionItems: { text: string; href: string; type: "warn" | "error" | "info" }[] = [];
@@ -155,10 +175,15 @@ export default async function DashboardPage() {
       href: "/dashboard/billing",
       type: "info",
     });
-  const suspended = clientList.filter((c) => c.status === "suspended").length;
   if (suspended > 0)
     attentionItems.push({
       text: `${suspended} client${suspended > 1 ? "s" : ""} suspended`,
+      href: "/dashboard/clients",
+      type: "warn",
+    });
+  if (expiringClients > 0)
+    attentionItems.push({
+      text: `${expiringClients} client access expiring in 7 days`,
       href: "/dashboard/clients",
       type: "warn",
     });
@@ -279,10 +304,35 @@ export default async function DashboardPage() {
               </svg>
             </div>
           </div>
+          <div className="stat-card">
+            <div className="stat-label">Expiring / 7d</div>
+            <div
+              className="stat-value"
+              style={{ color: expiringClients > 0 ? "var(--yellow)" : "var(--text-1)" }}
+            >
+              {expiringClients}
+            </div>
+            <div className="stat-sub">client access expiring soon</div>
+            <div className="stat-icon" style={{ background: "var(--yellow-bg)" }}>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="var(--yellow)"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </div>
+          </div>
         </div>
 
-        {/* Main grid */}
-        <div className="grid-2" style={{ marginBottom: 20 }}>
+        {/* Main 3-column grid */}
+        <div className="grid-3" style={{ marginBottom: 20 }}>
           {/* Fleet snapshot */}
           <div className="card">
             <div className="card-hdr">
@@ -312,7 +362,9 @@ export default async function DashboardPage() {
                   return (
                     <Tr key={n.id}>
                       <Td variant="primary">
-                        {flagEmoji(n.countryCode)} {n.city}
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                          <FlagImg cc={n.countryCode} /> {n.city}
+                        </span>
                       </Td>
                       <Td>
                         {status === "online" && <span className="badge badge-green">Online</span>}
@@ -330,25 +382,132 @@ export default async function DashboardPage() {
             </Table>
           </div>
 
-          {/* Clients & revenue */}
+          {/* IP Pool utilization */}
           <div className="card">
             <div className="card-hdr">
               <div>
-                <div className="card-title">Clients & revenue</div>
-                <div className="card-sub">Active subscribers and billing summary</div>
+                <div className="card-title">IP pools</div>
+                <div className="card-sub">Address pool utilization</div>
+              </div>
+              <Link href="/dashboard/ip-pools" className="btn btn-ghost btn-xs">
+                View all →
+              </Link>
+            </div>
+            <div className="card-body">
+              {poolList.length === 0 && (
+                <p style={{ color: "var(--text-3)", fontSize: 13 }}>No IP pools configured.</p>
+              )}
+              {poolList.slice(0, 7).map((p) => {
+                const pct = p.totalIps > 0 ? Math.round((p.assignedIps / p.totalIps) * 100) : 0;
+                const colorVar =
+                  p.status === "exhausted"
+                    ? "var(--red)"
+                    : pct > 80
+                      ? "var(--yellow)"
+                      : "var(--text-3)";
+                return (
+                  <div key={p.id} style={{ marginBottom: 12 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        fontSize: 12,
+                        marginBottom: 5,
+                      }}
+                    >
+                      <span
+                        style={{
+                          color: "var(--text-2)",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 5,
+                        }}
+                      >
+                        <FlagImg cc={p.countryCode} />
+                        {p.region || p.name}
+                      </span>
+                      <span
+                        style={{
+                          color: colorVar,
+                          fontVariantNumeric: "tabular-nums",
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 11,
+                        }}
+                      >
+                        {p.assignedIps}/{p.totalIps}
+                      </span>
+                    </div>
+                    <div className="cap-track" style={{ height: 4 }}>
+                      <div
+                        className={`cap-fill ${pct > 90 ? "bad" : pct > 70 ? "warn" : "good"}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Client distribution */}
+          <div className="card">
+            <div className="card-hdr">
+              <div>
+                <div className="card-title">Client distribution</div>
+                <div className="card-sub">Plan breakdown & billing</div>
               </div>
               <Link href="/dashboard/clients" className="btn btn-ghost btn-xs">
                 View all →
               </Link>
             </div>
             <div className="card-body">
+              <div style={{ marginBottom: 18 }}>
+                {(
+                  [
+                    { label: "Enterprise", count: planCounts.enterprise, color: "var(--purple)" },
+                    { label: "Pro", count: planCounts.pro, color: "var(--accent)" },
+                    { label: "Free", count: planCounts.free, color: "var(--text-3)" },
+                  ] as const
+                ).map((p) => (
+                  <div key={p.label} style={{ marginBottom: 10 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: 12,
+                        marginBottom: 4,
+                      }}
+                    >
+                      <span style={{ color: p.color, fontWeight: 600 }}>{p.label}</span>
+                      <span
+                        style={{
+                          color: "var(--text-3)",
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 11,
+                        }}
+                      >
+                        {p.count}
+                      </span>
+                    </div>
+                    <div className="cap-track" style={{ height: 4 }}>
+                      <div
+                        className="cap-fill neutral"
+                        style={{
+                          width:
+                            clientList.length > 0
+                              ? `${(p.count / clientList.length) * 100}%`
+                              : "0%",
+                          background: p.color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
               <div className="kv-list">
                 <div className="kv-row">
-                  <span className="kv-key">Total clients</span>
-                  <span className="kv-val">{clientList.length}</span>
-                </div>
-                <div className="kv-row">
-                  <span className="kv-key">Active</span>
+                  <span className="kv-key">Active clients</span>
                   <span className="kv-val" style={{ color: "var(--green)" }}>
                     {activeClients}
                   </span>
@@ -368,12 +527,31 @@ export default async function DashboardPage() {
                 </div>
                 <div className="kv-row">
                   <span className="kv-key">Pending invoices</span>
-                  <span className="kv-val">{pendingInvoices}</span>
+                  <span
+                    className="kv-val"
+                    style={{ color: pendingInvoices > 0 ? "var(--yellow)" : undefined }}
+                  >
+                    {pendingInvoices}
+                  </span>
                 </div>
-                <div className="kv-row">
-                  <span className="kv-key">Total tunnels</span>
-                  <span className="kv-val">{usedSlots} connected</span>
-                </div>
+                {avgCpu !== null && (
+                  <div className="kv-row">
+                    <span className="kv-key">Avg node CPU</span>
+                    <span
+                      className="kv-val"
+                      style={{
+                        color:
+                          avgCpu > 80
+                            ? "var(--red)"
+                            : avgCpu > 60
+                              ? "var(--yellow)"
+                              : undefined,
+                      }}
+                    >
+                      {avgCpu}%
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

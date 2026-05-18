@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
+import { FlagImg } from "../../components/FlagImg";
 import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Pool = {
@@ -17,15 +18,6 @@ type Pool = {
   totalIps: number;
   createdAt: string;
 };
-
-function flagEmoji(cc: string) {
-  if (!cc || cc.length !== 2) return "🌐";
-  return cc
-    .toUpperCase()
-    .split("")
-    .map((c) => String.fromCodePoint(0x1f1e0 + c.charCodeAt(0) - 65))
-    .join("");
-}
 
 function UtilBar({ used, total }: { used: number; total: number }) {
   const pct = total > 0 ? (used / total) * 100 : 0;
@@ -147,8 +139,8 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
                   </Td>
                   <Td>
                     {p.region ? (
-                      <span>
-                        {flagEmoji(p.countryCode)}{" "}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <FlagImg cc={p.countryCode} />
                         <span style={{ fontSize: 12, color: "var(--text-3)" }}>
                           {p.region.toUpperCase()}
                         </span>

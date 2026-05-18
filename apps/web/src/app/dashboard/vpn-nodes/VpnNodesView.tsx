@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { FlagImg } from "../../components/FlagImg";
 import { Pagination } from "../components/Pagination";
 import { ActionLink, CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
 import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
@@ -28,15 +29,6 @@ type Node = {
   enrolledAt: string;
   lastSeenAt: string;
 };
-
-function flagEmoji(cc: string) {
-  if (!cc || cc.length !== 2) return "🌐";
-  return cc
-    .toUpperCase()
-    .split("")
-    .map((c) => String.fromCodePoint(0x1f1e0 + c.charCodeAt(0) - 65))
-    .join("");
-}
 
 function timeAgo(iso: string) {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -69,12 +61,13 @@ function CapBar({ value, max }: { value: number; max: number }) {
 }
 
 function AddNodeModal({ onClose }: { onClose: () => void }) {
+  const [enrollMode, setEnrollMode] = useState<"remote" | "local">("remote");
   const [label, setLabel] = useState("");
   const [city, setCity] = useState("");
   const [countryCode, setCountryCode] = useState("");
   const [countryName, setCountryName] = useState("");
   const [hours, setHours] = useState("24");
-  const [result, setResult] = useState<{ installCmd?: string; token?: string } | null>(null);
+  const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -84,7 +77,7 @@ function AddNodeModal({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const params = new URLSearchParams({
-        label,
+        label: label || (enrollMode === "local" ? "dashboard-server" : "node"),
         city,
         countryCode,
         countryName,
@@ -103,7 +96,7 @@ function AddNodeModal({ onClose }: { onClose: () => void }) {
       a.download = `install-node-${city.toLowerCase().replace(/\s+/g, "-")}.sh`;
       a.click();
       URL.revokeObjectURL(url);
-      onClose();
+      setDone(true);
     } finally {
       setBusy(false);
     }
@@ -118,7 +111,7 @@ function AddNodeModal({ onClose }: { onClose: () => void }) {
     >
       <div className="modal">
         <div className="modal-hdr">
-          <div className="modal-title">Enroll new VPN node</div>
+          <div className="modal-title">Enroll VPN node</div>
           <button
             type="button"
             className="btn btn-ghost btn-icon btn-sm"
@@ -135,17 +128,59 @@ function AddNodeModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="modal-body">
-          {result ? (
+          {/* Enroll mode switcher */}
+          <div
+            style={{
+              display: "flex",
+              gap: 4,
+              marginBottom: 16,
+              padding: 3,
+              background: "var(--surface-2)",
+              borderRadius: "var(--r-md)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            {(["remote", "local"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setEnrollMode(mode)}
+                style={{
+                  flex: 1,
+                  padding: "6px 10px",
+                  borderRadius: "var(--r-sm)",
+                  border: "none",
+                  background: enrollMode === mode ? "var(--surface-3)" : "transparent",
+                  color: enrollMode === mode ? "var(--text-1)" : "var(--text-3)",
+                  cursor: "pointer",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  transition: "all var(--t)",
+                }}
+              >
+                {mode === "remote" ? "Remote server" : "This server"}
+              </button>
+            ))}
+          </div>
+
+          {done ? (
             <div>
               <div className="alert alert-success" style={{ marginBottom: 12 }}>
                 Installer script downloaded.
               </div>
               <p style={{ fontSize: 13, color: "var(--text-2)" }}>
-                Run the script on your server to enroll the node.
+                {enrollMode === "local"
+                  ? "Run the script directly on this machine: sudo bash install-node-*.sh"
+                  : "Transfer the script to your server and run: sudo bash install-node-*.sh"}
               </p>
             </div>
           ) : (
             <form id="add-node-form" onSubmit={handleSubmit}>
+              {enrollMode === "local" && (
+                <div className="alert alert-info" style={{ marginBottom: 14 }}>
+                  This will enroll the machine where this dashboard is running as a VPN node. Download the installer and run it locally with <code>sudo bash install-node-*.sh</code>.
+                </div>
+              )}
               {error && <div className="alert alert-error">{error}</div>}
               <div className="grid-2" style={{ gap: 12 }}>
                 <div className="form-field" style={{ marginBottom: 0 }}>
@@ -155,7 +190,7 @@ function AddNodeModal({ onClose }: { onClose: () => void }) {
                   <input
                     id="node-label"
                     className="input w-full"
-                    placeholder="nyc-01"
+                    placeholder={enrollMode === "local" ? "dashboard-server" : "nyc-01"}
                     value={label}
                     onChange={(e) => setLabel(e.target.value)}
                     required
@@ -222,7 +257,7 @@ function AddNodeModal({ onClose }: { onClose: () => void }) {
             </form>
           )}
         </div>
-        {!result && (
+        {!done && (
           <div className="modal-ftr">
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancel
@@ -338,8 +373,8 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
                   <Tr key={n.id}>
                     <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
                     <Td>
-                      <div className="tbl-td--primary">
-                        {flagEmoji(n.countryCode)} {n.city}
+                      <div className="tbl-td--primary" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <FlagImg cc={n.countryCode} /> {n.city}
                       </div>
                       <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>
                         {n.countryName}

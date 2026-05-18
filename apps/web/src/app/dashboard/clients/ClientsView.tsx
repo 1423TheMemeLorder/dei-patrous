@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
+import { FlagImg } from "../../components/FlagImg";
 import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Client = {
@@ -17,13 +18,20 @@ type Client = {
   lastPaidAt: string | null;
 };
 
-function flagEmoji(cc: string) {
-  if (!cc || cc.length !== 2) return "🌐";
-  return cc
-    .toUpperCase()
-    .split("")
-    .map((c) => String.fromCodePoint(0x1f1e0 + c.charCodeAt(0) - 65))
-    .join("");
+const REGION_CC: Record<string, string> = {
+  "frankfurt": "de", "london": "gb", "new york": "us", "toronto": "ca",
+  "singapore": "sg", "sydney": "au", "paris": "fr", "tokyo": "jp",
+  "amsterdam": "nl", "berlin": "de", "chicago": "us", "dallas": "us",
+  "los angeles": "us", "miami": "us", "montreal": "ca", "seattle": "us",
+  "stockholm": "se", "zurich": "ch", "dubai": "ae", "hong kong": "hk",
+  "mumbai": "in", "seoul": "kr", "taipei": "tw", "warsaw": "pl",
+  "madrid": "es", "rome": "it", "milan": "it", "brussels": "be",
+  "vienna": "at", "prague": "cz", "budapest": "hu", "oslo": "no",
+  "copenhagen": "dk", "helsinki": "fi", "lisbon": "pt", "athens": "gr",
+};
+
+function regionCC(region: string): string {
+  return REGION_CC[region.toLowerCase()] ?? "";
 }
 
 function planBadge(plan: string) {
@@ -158,8 +166,8 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                   <Td>{statusBadge(c.status)}</Td>
                   <Td>
                     {c.region ? (
-                      <span title={c.region}>
-                        {flagEmoji(c.region)}{" "}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }} title={c.region}>
+                        <FlagImg cc={regionCC(c.region)} />
                         <span style={{ fontSize: 12, color: "var(--text-3)" }}>
                           {c.region.toUpperCase()}
                         </span>
