@@ -451,6 +451,7 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
                             url={`/api/admin/nodes/${n.id}`}
                             label="Maintain"
                             variant="ghost"
+                            confirm={`Put ${n.city} into maintenance mode? It will stop accepting new connections.`}
                           />
                         )}
                         {n.adminState === "maintenance" && (
@@ -459,6 +460,7 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
                             url={`/api/admin/nodes/${n.id}`}
                             label="Activate"
                             variant="success"
+                            confirm={`Activate ${n.city}? It will resume accepting connections.`}
                           />
                         )}
                         {n.adminState !== "disabled" && n.adminState !== "draining" && (

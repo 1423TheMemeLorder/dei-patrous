@@ -2,7 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+
+import { AlertModal, ConfirmModal } from "../../components/ConfirmModal";
+
+type ConfirmConfig = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  variant: "danger" | "primary";
+  onConfirm: () => void;
+};
+
+const TableActionsContext = createContext<{
+  requestConfirm: (config: ConfirmConfig) => void;
+} | null>(null);
 
 function EyeIcon() {
   return (
@@ -95,7 +109,13 @@ function mutationIcon(action: string, variant: "ghost" | "danger" | "success") {
 export function TableActions({ children, label = "Operations" }: { children: React.ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
+  const [pendingConfirm, setPendingConfirm] = useState<ConfirmConfig | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  function requestConfirm(config: ConfirmConfig) {
+    setOpen(false);
+    setPendingConfirm(config);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -114,31 +134,48 @@ export function TableActions({ children, label = "Operations" }: { children: Rea
   }
 
   return (
-    <div className="ta-wrap">
-      <button
-        type="button"
-        ref={triggerRef}
-        className="ta-trigger"
-        onClick={openMenu}
-        aria-label="Row actions"
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
-        <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-        </svg>
-      </button>
-      {open && (
-        <div
-          className="ta-menu"
-          role="menu"
-          style={{ position: "fixed", top: pos.top, right: pos.right }}
+    <TableActionsContext.Provider value={{ requestConfirm }}>
+      <div className="ta-wrap">
+        <button
+          type="button"
+          ref={triggerRef}
+          className="ta-trigger"
+          onClick={openMenu}
+          aria-label="Row actions"
+          aria-expanded={open}
+          aria-haspopup="menu"
         >
-          <div className="ta-menu-header">{label}</div>
-          {children}
-        </div>
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+          </svg>
+        </button>
+        {open && (
+          <div
+            className="ta-menu"
+            role="menu"
+            style={{ position: "fixed", top: pos.top, right: pos.right }}
+          >
+            <div className="ta-menu-header">{label}</div>
+            {children}
+          </div>
+        )}
+      </div>
+      {pendingConfirm && (
+        <ConfirmModal
+          open
+          title={pendingConfirm.title}
+          message={pendingConfirm.message}
+          confirmLabel={pendingConfirm.confirmLabel}
+          variant={pendingConfirm.variant}
+          onConfirm={() => {
+            const cfg = pendingConfirm;
+            setPendingConfirm(null);
+            cfg.onConfirm();
+          }}
+          onCancel={() => setPendingConfirm(null)}
+        />
       )}
-    </div>
+    </TableActionsContext.Provider>
   );
 }
 
@@ -208,10 +245,12 @@ export function MutationActionButton({
   onDone?: () => void;
 }) {
   const router = useRouter();
+  const tableActionsCtx = useContext(TableActionsContext);
   const [busy, setBusy] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  async function handleClick() {
-    if (confirmMsg && !window.confirm(confirmMsg)) return;
+  async function runAction() {
     setBusy(true);
     try {
       const res = await fetch(url, {
@@ -221,7 +260,7 @@ export function MutationActionButton({
       });
       if (!res.ok) {
         const d = (await res.json()) as { error?: string };
-        alert(d.error ?? "Action failed.");
+        setErrorMsg(d.error ?? "Action failed.");
         return;
       }
       onDone?.();
@@ -231,16 +270,61 @@ export function MutationActionButton({
     }
   }
 
+  const confirmVariant = variant === "danger" ? "danger" : "primary";
+
+  function handleClick(e: React.MouseEvent) {
+    if (confirmMsg) {
+      e.stopPropagation();
+      if (tableActionsCtx) {
+        // Delegate to TableActions so the modal outlives the dropdown
+        tableActionsCtx.requestConfirm({
+          title: label,
+          message: confirmMsg,
+          confirmLabel: label,
+          variant: confirmVariant,
+          onConfirm: () => void runAction(),
+        });
+      } else {
+        // Standalone usage (outside a dropdown)
+        setShowConfirm(true);
+      }
+    } else {
+      void runAction();
+    }
+  }
+
   return (
-    <button
-      type="button"
-      className={`btn btn-${variant} btn-xs`}
-      onClick={handleClick}
-      disabled={busy}
-      aria-busy={busy}
-    >
-      {!busy && mutationIcon(action, variant)}
-      {busy ? "…" : label}
-    </button>
+    <>
+      {/* Fallback modal — only used when rendered outside a TableActions dropdown */}
+      {!tableActionsCtx && (
+        <ConfirmModal
+          open={showConfirm}
+          title={label}
+          message={confirmMsg ?? ""}
+          confirmLabel={label}
+          variant={confirmVariant}
+          onConfirm={() => {
+            setShowConfirm(false);
+            void runAction();
+          }}
+          onCancel={() => setShowConfirm(false)}
+        />
+      )}
+      <AlertModal
+        open={errorMsg !== null}
+        message={errorMsg ?? ""}
+        onClose={() => setErrorMsg(null)}
+      />
+      <button
+        type="button"
+        className={`btn btn-${variant} btn-xs`}
+        onClick={handleClick}
+        disabled={busy}
+        aria-busy={busy}
+      >
+        {!busy && mutationIcon(action, variant)}
+        {busy ? "…" : label}
+      </button>
+    </>
   );
 }

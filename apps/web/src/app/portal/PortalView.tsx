@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BrandMark, BRAND_NAME } from "../components/Brand";
+import { ConfirmModal } from "../components/ConfirmModal";
 import { Table, Td, Th, TableEmpty, Tr } from "../components/Table";
 
 type ClientProfile = {
@@ -94,6 +95,7 @@ export default function PortalView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [revoking, setRevoking] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
 
   const client = profile?.client;
   const deviceLimit = profile?.deviceLimit ?? 5;
@@ -137,10 +139,16 @@ export default function PortalView({
   }
 
   async function handleRevoke(deviceId: string, deviceName: string) {
-    if (!confirm(`Revoke "${deviceName}"? This cannot be undone.`)) return;
-    setRevoking(deviceId);
+    setRevokeTarget({ id: deviceId, name: deviceName });
+  }
+
+  async function confirmRevoke() {
+    if (!revokeTarget) return;
+    const { id } = revokeTarget;
+    setRevokeTarget(null);
+    setRevoking(id);
     try {
-      await fetch(`/api/portal/devices/${deviceId}`, {
+      await fetch(`/api/portal/devices/${id}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "revoke" }),
@@ -153,6 +161,15 @@ export default function PortalView({
 
   return (
     <div className="portal-page">
+      <ConfirmModal
+        open={revokeTarget !== null}
+        title="Revoke device"
+        message={revokeTarget ? `Revoke "${revokeTarget.name}"? This cannot be undone.` : ""}
+        confirmLabel="Revoke"
+        variant="danger"
+        onConfirm={confirmRevoke}
+        onCancel={() => setRevokeTarget(null)}
+      />
       {/* Nav */}
       <nav className="portal-nav">
         <div className="portal-nav-brand">

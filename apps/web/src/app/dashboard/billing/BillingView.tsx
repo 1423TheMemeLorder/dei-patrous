@@ -208,6 +208,7 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
                           url={`/api/admin/invoices/${inv.id}`}
                           label="Expire"
                           variant="danger"
+                          confirm="Expire this pending invoice? This cannot be undone."
                         />
                       )}
                       {inv.status === "settled" && (

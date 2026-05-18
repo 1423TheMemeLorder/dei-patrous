@@ -207,6 +207,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                           url={`/api/admin/clients/${c.id}`}
                           label="Reset"
                           variant="ghost"
+                          confirm={`Send a password reset email to ${c.name}?`}
                         />
                         {c.status === "active" ? (
                           <MutationActionButton
@@ -222,6 +223,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                             url={`/api/admin/clients/${c.id}`}
                             label="Reactivate"
                             variant="success"
+                            confirm={`Reactivate ${c.name}? They will regain access.`}
                           />
                         )}
                       </TableActions>

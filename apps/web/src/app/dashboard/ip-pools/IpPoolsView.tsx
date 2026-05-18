@@ -170,6 +170,7 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
                           url={`/api/admin/ip-pools/${p.id}`}
                           label="Activate"
                           variant="success"
+                          confirm={`Activate pool ${p.name}? It will start being used for device assignments.`}
                         />
                       )}
                       {p.status === "active" && (
@@ -178,6 +179,7 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
                           url={`/api/admin/ip-pools/${p.id}`}
                           label="Reserve"
                           variant="ghost"
+                          confirm={`Reserve pool ${p.name}? It will stop accepting new assignments.`}
                         />
                       )}
                       {p.status !== "exhausted" && (

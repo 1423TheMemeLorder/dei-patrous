@@ -66,6 +66,34 @@ export const registerBillingRoutes: FastifyPluginAsync = async (app) => {
     };
   });
 
+  app.get("/invoices/:invoiceId", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
+    const { invoiceId } = invoiceParamsSchema.parse(request.params);
+    const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
+
+    if (!invoice) {
+      reply.code(404);
+      return { error: "Invoice not found." };
+    }
+
+    const client = await prisma.client.findFirst({
+      where: { email: invoice.clientEmail },
+      select: { id: true, name: true, email: true, plan: true },
+    });
+
+    return {
+      invoice: serializeInvoice(invoice),
+      client: client ?? null,
+    };
+  });
+
   app.post("/invoices/:invoiceId/actions", async (request, reply) => {
     try {
       await requireRole(request, "admin");
