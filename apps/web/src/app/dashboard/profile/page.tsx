@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { requireSession } from "../../_lib/auth";
+import { ProfileTabs } from "./ProfileForms";
 
-import { ProfileNameForm, ProfilePasswordForm } from "./ProfileForms";
-
-export const metadata: Metadata = {
-  title: "Profile",
-};
+export const metadata: Metadata = { title: "Profile" };
 
 function initials(str: string) {
   return str
@@ -16,7 +13,7 @@ function initials(str: string) {
     .toUpperCase();
 }
 
-function fmtDate(iso: string) {
+function fmtShort(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
     month: "short",
     day: "numeric",
@@ -31,65 +28,74 @@ export default async function ProfilePage() {
   const { account, createdAt, expiresAt } = session;
   const displayName = account.name || account.email;
 
+  const startMs = new Date(createdAt).getTime();
+  const endMs = new Date(expiresAt).getTime();
+  const nowMs = Date.now();
+  const elapsed = Math.min(100, Math.max(0, ((nowMs - startMs) / (endMs - startMs)) * 100));
+  const remaining = Math.max(0, endMs - nowMs);
+  const remHours = Math.floor(remaining / 3_600_000);
+  const remDays = Math.floor(remHours / 24);
+  const remDisplay =
+    remDays > 0 ? `${remDays}d ${remHours % 24}h remaining` : `${remHours}h remaining`;
+  const pct = Math.round(elapsed);
+
   return (
     <div className="app-content">
-      <div className="page-hdr">
-        <div>
-          <div className="page-title">Profile</div>
-          <div className="page-sub">Manage your account identity and credentials.</div>
-        </div>
-      </div>
+      {/* ── Hero ────────────────────────────── */}
+      <div className="pf2-hero">
+        <div className="pf2-hero-grid" aria-hidden="true" />
+        <div className="pf2-hero-glow" aria-hidden="true" />
 
-      {/* Identity card */}
-      <div className="card pf-identity-card">
-        <div className="pf-identity-inner">
-          <div className="pf-avatar">{initials(displayName)}</div>
-          <div className="pf-identity-body">
-            <div className="pf-identity-name">{displayName}</div>
-            <div className="pf-identity-email">{account.email}</div>
-            <div className="pf-identity-row">
+        <div className="pf2-hero-inner">
+          {/* Avatar */}
+          <div className="pf2-avatar-wrap">
+            <div className="pf2-avatar-ring pf2-avatar-ring--outer" aria-hidden="true" />
+            <div className="pf2-avatar-ring pf2-avatar-ring--inner" aria-hidden="true" />
+            <div className="pf2-avatar">{initials(displayName)}</div>
+          </div>
+
+          {/* Identity */}
+          <div className="pf2-hero-identity">
+            <div className="pf2-hero-name">{displayName}</div>
+            <div className="pf2-hero-email">{account.email}</div>
+            <div className="pf2-hero-chips">
               <span className="badge badge-purple">Admin</span>
-              <span className="pf-identity-sep">·</span>
-              <span className="pf-identity-meta">
-                Session started {fmtDate(createdAt)}
-              </span>
-              <span className="pf-identity-sep">·</span>
-              <span className="pf-identity-meta">
-                Expires {fmtDate(expiresAt)}
-              </span>
+              <span className="pf2-hero-since">Active since {fmtShort(createdAt)}</span>
+            </div>
+          </div>
+
+          {/* Session vault */}
+          <div className="pf2-session-vault">
+            <div className="pf2-sv-header">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>Session</span>
+              <span className="pf2-sv-remain">{remDisplay}</span>
+            </div>
+            <div className="pf2-sv-track">
+              <div className="pf2-sv-fill" style={{ width: `${pct}%` }} />
+              <div className="pf2-sv-head" style={{ left: `${pct}%` }} aria-hidden="true" />
+            </div>
+            <div className="pf2-sv-dates">
+              <span>{fmtShort(createdAt)}</span>
+              <span>{fmtShort(expiresAt)}</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Edit grid */}
-      <div className="pf-edit-grid">
-        {/* Display name */}
-        <div className="card">
-          <div className="card-hdr">
-            <div>
-              <div className="card-title">Display name</div>
-              <div className="card-sub">How you appear across the platform.</div>
-            </div>
-          </div>
-          <div className="card-body">
-            <ProfileNameForm initialName={account.name} />
-          </div>
-        </div>
-
-        {/* Change password */}
-        <div className="card">
-          <div className="card-hdr">
-            <div>
-              <div className="card-title">Change password</div>
-              <div className="card-sub">Update your login credentials.</div>
-            </div>
-          </div>
-          <div className="card-body">
-            <ProfilePasswordForm />
-          </div>
-        </div>
-      </div>
+      {/* ── Tabbed forms ─────────────────────── */}
+      <ProfileTabs initialName={account.name} />
     </div>
   );
 }
