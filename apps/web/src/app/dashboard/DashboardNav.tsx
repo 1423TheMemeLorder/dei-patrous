@@ -79,7 +79,7 @@ const NAV = [
   },
 ];
 
-export default function DashboardNav({ adminName }: { adminName: string }) {
+export default function DashboardNav() {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -129,7 +129,6 @@ export default function DashboardNav({ adminName }: { adminName: string }) {
       <div className="dash-nav-sep" aria-hidden="true" />
 
       <div className="dash-nav-end">
-        <span className="nav-user-chip">{adminName}</span>
         <Link
           href="/dashboard/profile"
           className={`nav-utility nav-icon-btn${isActive("/dashboard/profile") ? " active" : ""}`}

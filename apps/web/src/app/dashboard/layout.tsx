@@ -5,7 +5,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await requireSession("admin", "/dashboard");
   return (
     <div className="app-shell">
-      <DashboardNav adminName={session.account.name || session.account.email} />
+      <DashboardNav />
       <div className="app-main">{children}</div>
     </div>
   );

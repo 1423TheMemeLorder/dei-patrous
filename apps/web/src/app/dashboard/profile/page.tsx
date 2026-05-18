@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireSession } from "../../_lib/auth";
 
-import ProfileSettingsForm from "./ProfileSettingsForm";
+import { ProfileNameForm, ProfilePasswordForm } from "./ProfileForms";
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -35,60 +35,58 @@ export default async function ProfilePage() {
     <div className="app-content">
       <div className="page-hdr">
         <div>
-          <div className="page-title">Profile &amp; Security</div>
-          <div className="page-sub">Update your display name and change your password.</div>
+          <div className="page-title">Profile</div>
+          <div className="page-sub">Manage your account identity and credentials.</div>
         </div>
-        <div className="profile-avatar-chip">
-          <div className="profile-avatar-sm">{initials(displayName)}</div>
-          <div>
-            <div className="profile-chip-name">{displayName}</div>
-            <span className="badge badge-purple">Admin</span>
+      </div>
+
+      {/* Identity card */}
+      <div className="card pf-identity-card">
+        <div className="pf-identity-inner">
+          <div className="pf-avatar">{initials(displayName)}</div>
+          <div className="pf-identity-body">
+            <div className="pf-identity-name">{displayName}</div>
+            <div className="pf-identity-email">{account.email}</div>
+            <div className="pf-identity-row">
+              <span className="badge badge-purple">Admin</span>
+              <span className="pf-identity-sep">·</span>
+              <span className="pf-identity-meta">
+                Session started {fmtDate(createdAt)}
+              </span>
+              <span className="pf-identity-sep">·</span>
+              <span className="pf-identity-meta">
+                Expires {fmtDate(expiresAt)}
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="profile-grid">
+      {/* Edit grid */}
+      <div className="pf-edit-grid">
+        {/* Display name */}
         <div className="card">
           <div className="card-hdr">
             <div>
-              <div className="card-title">Account settings</div>
-              <div className="card-sub">Change your display name and password here.</div>
+              <div className="card-title">Display name</div>
+              <div className="card-sub">How you appear across the platform.</div>
             </div>
           </div>
           <div className="card-body">
-            <ProfileSettingsForm email={account.email} initialName={account.name} />
+            <ProfileNameForm initialName={account.name} />
           </div>
         </div>
 
+        {/* Change password */}
         <div className="card">
           <div className="card-hdr">
-            <div className="card-title">Session info</div>
+            <div>
+              <div className="card-title">Change password</div>
+              <div className="card-sub">Update your login credentials.</div>
+            </div>
           </div>
           <div className="card-body">
-            <div className="kv-list">
-              <div className="kv-row">
-                <span className="kv-key">Display name</span>
-                <span className="kv-val">{displayName}</span>
-              </div>
-              <div className="kv-row">
-                <span className="kv-key">Email</span>
-                <span className="kv-val kv-mono">{account.email}</span>
-              </div>
-              <div className="kv-row">
-                <span className="kv-key">Role</span>
-                <span className="kv-val">
-                  <span className="badge badge-purple">Admin</span>
-                </span>
-              </div>
-              <div className="kv-row">
-                <span className="kv-key">Session started</span>
-                <span className="kv-val">{fmtDate(createdAt)}</span>
-              </div>
-              <div className="kv-row">
-                <span className="kv-key">Session expires</span>
-                <span className="kv-val">{fmtDate(expiresAt)}</span>
-              </div>
-            </div>
+            <ProfilePasswordForm />
           </div>
         </div>
       </div>
