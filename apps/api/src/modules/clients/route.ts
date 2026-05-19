@@ -18,6 +18,16 @@ const clientActionSchema = z.object({
   plan: z.enum(["free", "pro", "enterprise"]).optional(),
 });
 
+const clientProfileUpdateSchema = z
+  .object({
+    email: z.string().trim().email().optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    region: z.string().trim().min(2).max(80).optional(),
+  })
+  .refine((value) => value.email !== undefined || value.name !== undefined || value.region !== undefined, {
+    message: "Provide at least one field to update.",
+  });
+
 const issueDeviceSchema = z.object({
   name: z.string().min(2).max(80),
   platform: z.enum(["android", "ios", "linux", "macos", "router", "windows"]),
@@ -55,6 +65,10 @@ function serializeActivityEvent(event: {
 
 function addHours(date: Date, hours: number) {
   return new Date(date.getTime() + hours * 3_600_000);
+}
+
+function describeClientProfileChanges(changes: Array<{ field: string; from: string; to: string }>) {
+  return changes.map((change) => `${change.field} from "${change.from}" to "${change.to}"`).join("; ");
 }
 
 export const registerClientRoutes: FastifyPluginAsync = async (app) => {
@@ -191,6 +205,243 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
         suspendedDevices: devices.filter((device) => device.status === "disabled").length,
       },
     };
+  });
+
+  app.get("/:clientId/activity", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
+    const { clientId } = clientParamsSchema.parse(request.params);
+    const client = await prisma.client.findUnique({
+      where: { id: clientId },
+      select: {
+        email: true,
+        id: true,
+        name: true,
+      },
+    });
+
+    if (!client) {
+      reply.code(404);
+      return { error: "Client not found." };
+    }
+
+    const events = await prisma.activityEvent.findMany({
+      where: { clientEmail: client.email },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return {
+      client,
+      events: events.map(serializeActivityEvent),
+    };
+  });
+
+  app.get("/:clientId/transactions", async (request, reply) => {
+    try {
+      await requireRole(request, "admin");
+    } catch (error) {
+      const authError = error as AuthError;
+      reply.code(authError.statusCode);
+      return { error: authError.message };
+    }
+
+    const { clientId } = clientParamsSchema.parse(request.params);
+    const client = await prisma.client.findUnique({
+      where: { id: clientId },
+      select: {
+        email: true,
+        id: true,
+        name: true,
+      },
+    });
+
+    if (!client) {
+      reply.code(404);
+      return { error: "Client not found." };
+    }
+
+    const transactions = await prisma.invoice.findMany({
+      where: { clientEmail: client.email },
+      orderBy: { createdAt: "desc" },
+    });
+    const settledRevenueUsd = transactions
+      .filter((invoice) => invoice.status === "settled")
+      .reduce((total, invoice) => total + invoice.amountUsd, 0);
+
+    return {
+      client,
+      commercial: {
+        settledRevenueUsd: Number(settledRevenueUsd.toFixed(2)),
+        totalTransactions: transactions.length,
+      },
+      transactions: transactions.map(serializeInvoice),
+    };
+  });
+
+  app.patch("/:clientId", async (request, reply) => {
+    try {
+      const session = await requireRole(request, "admin");
+      const { clientId } = clientParamsSchema.parse(request.params);
+      const payload = clientProfileUpdateSchema.parse(request.body);
+
+      const client = await prisma.client.findUnique({
+        where: { id: clientId },
+        include: {
+          account: {
+            select: {
+              email: true,
+              id: true,
+            },
+          },
+        },
+      });
+
+      if (!client) {
+        reply.code(404);
+        return { error: "Client not found." };
+      }
+
+      const nextName = payload.name ?? client.name;
+      const nextEmail = payload.email ?? client.email;
+      const nextRegion = payload.region ?? client.region;
+
+      const changes = [
+        nextName !== client.name ? { field: "name", from: client.name, to: nextName } : null,
+        nextEmail !== client.email ? { field: "email", from: client.email, to: nextEmail } : null,
+        nextRegion !== client.region ? { field: "region", from: client.region, to: nextRegion } : null,
+      ].filter((value): value is { field: string; from: string; to: string } => value !== null);
+
+      if (changes.length === 0) {
+        return {
+          client: {
+            accessEndsAt: client.accessEndsAt?.toISOString() ?? null,
+            devices: client.devices,
+            email: client.email,
+            id: client.id,
+            joinedAt: client.joinedAt.toISOString(),
+            lastInvoiceBtcpayId: client.lastInvoiceBtcpayId,
+            lastPaidAt: client.lastPaidAt?.toISOString() ?? null,
+            name: client.name,
+            plan: client.plan,
+            region: client.region,
+            status: client.status,
+          },
+          message: "No changes detected.",
+        };
+      }
+
+      if (nextEmail !== client.email) {
+        const duplicateClient = await prisma.client.findFirst({
+          where: {
+            email: nextEmail,
+            id: { not: client.id },
+          },
+          select: { id: true },
+        });
+        if (duplicateClient) {
+          reply.code(409);
+          return { error: "Another client already uses that email address." };
+        }
+
+        const duplicateAccount = await prisma.account.findFirst({
+          where: {
+            email: nextEmail,
+            ...(client.account?.id ? { id: { not: client.account.id } } : {}),
+          },
+          select: { id: true },
+        });
+        if (duplicateAccount) {
+          reply.code(409);
+          return { error: "Another account already uses that email address." };
+        }
+      }
+
+      const updatedClient = await prisma.$transaction(async (tx) => {
+        const accountByCurrentEmail = client.account
+          ? client.account
+          : await tx.account.findUnique({
+              where: { email: client.email },
+              select: { email: true, id: true },
+            });
+
+        if (nextEmail !== client.email) {
+          await tx.invoice.updateMany({
+            where: { clientEmail: client.email },
+            data: { clientEmail: nextEmail },
+          });
+          await tx.activityEvent.updateMany({
+            where: { clientEmail: client.email },
+            data: { clientEmail: nextEmail },
+          });
+
+          if (accountByCurrentEmail) {
+            await tx.account.update({
+              where: { id: accountByCurrentEmail.id },
+              data: {
+                email: nextEmail,
+                name: nextName,
+              },
+            });
+          }
+        } else if (nextName !== client.name && accountByCurrentEmail) {
+          await tx.account.update({
+            where: { id: accountByCurrentEmail.id },
+            data: { name: nextName },
+          });
+        }
+
+        const updated = await tx.client.update({
+          where: { id: client.id },
+          data: {
+            email: nextEmail,
+            name: nextName,
+            region: nextRegion,
+          },
+        });
+
+        await logActivityEvent(tx, {
+          clientEmail: nextEmail,
+          message: `${session.account.email} updated client ${nextEmail}: ${describeClientProfileChanges(changes)}`,
+          severity: "info",
+          sourceIp: request.ip,
+          type: "admin",
+        });
+
+        return updated;
+      });
+
+      return {
+        client: {
+          accessEndsAt: updatedClient.accessEndsAt?.toISOString() ?? null,
+          devices: updatedClient.devices,
+          email: updatedClient.email,
+          id: updatedClient.id,
+          joinedAt: updatedClient.joinedAt.toISOString(),
+          lastInvoiceBtcpayId: updatedClient.lastInvoiceBtcpayId,
+          lastPaidAt: updatedClient.lastPaidAt?.toISOString() ?? null,
+          name: updatedClient.name,
+          plan: updatedClient.plan,
+          region: updatedClient.region,
+          status: updatedClient.status,
+        },
+        message: "Client profile updated.",
+      };
+    } catch (error) {
+      const authError = error as AuthError;
+      if (authError?.statusCode) {
+        reply.code(authError.statusCode);
+        return { error: authError.message };
+      }
+
+      reply.code(400);
+      return { error: error instanceof Error ? error.message : "Client update failed." };
+    }
   });
 
   app.post("/:clientId/actions", async (request, reply) => {
