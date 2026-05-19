@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { apiFetchJson } from "../_lib/auth";
 import { FlagImg } from "../components/FlagImg";
-import { Table, Td, Th, TableEmpty, Tr } from "../components/Table";
+import { Table, TableEmpty, Td, Th, Tr } from "../components/Table";
 
 export const metadata: Metadata = {
   title: "Overview",
@@ -166,13 +166,13 @@ export default async function DashboardPage() {
   if (exhaustedPools > 0)
     attentionItems.push({
       text: `${exhaustedPools} IP pool${exhaustedPools > 1 ? "s" : ""} exhausted`,
-      href: "/dashboard/ip-pools",
+      href: "/dashboard/vpn-nodes",
       type: "error",
     });
   if (pendingInvoices > 0)
     attentionItems.push({
       text: `${pendingInvoices} invoice${pendingInvoices > 1 ? "s" : ""} pending`,
-      href: "/dashboard/billing",
+      href: "/dashboard/clients",
       type: "info",
     });
   if (suspended > 0)
@@ -354,9 +354,7 @@ export default async function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {fleetNodes.length === 0 && (
-                  <TableEmpty colSpan={4} title="No nodes enrolled" />
-                )}
+                {fleetNodes.length === 0 && <TableEmpty colSpan={4} title="No nodes enrolled" />}
                 {fleetNodes.map((n) => {
                   const status = nodeStaleness(n.lastSeenAt);
                   return (
@@ -389,7 +387,7 @@ export default async function DashboardPage() {
                 <div className="card-title">IP pools</div>
                 <div className="card-sub">Address pool utilization</div>
               </div>
-              <Link href="/dashboard/ip-pools" className="btn btn-ghost btn-xs">
+              <Link href="/dashboard/vpn-nodes" className="btn btn-ghost btn-xs">
                 View all →
               </Link>
             </div>
@@ -541,11 +539,7 @@ export default async function DashboardPage() {
                       className="kv-val"
                       style={{
                         color:
-                          avgCpu > 80
-                            ? "var(--red)"
-                            : avgCpu > 60
-                              ? "var(--yellow)"
-                              : undefined,
+                          avgCpu > 80 ? "var(--red)" : avgCpu > 60 ? "var(--yellow)" : undefined,
                       }}
                     >
                       {avgCpu}%
@@ -599,9 +593,7 @@ export default async function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {eventList.length === 0 && (
-                  <TableEmpty colSpan={3} title="No events" />
-                )}
+                {eventList.length === 0 && <TableEmpty colSpan={3} title="No events" />}
                 {eventList.map((ev) => (
                   <Tr key={ev.id}>
                     <Td style={{ paddingRight: 0 }}>{severityDot(ev.severity)}</Td>

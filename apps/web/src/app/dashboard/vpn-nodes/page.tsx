@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { apiFetchJson } from "../../_lib/auth";
-import VpnNodesView from "./VpnNodesView";
+import InfrastructureView from "./InfrastructureView";
 
 export const metadata: Metadata = {
-  title: "VPN Nodes",
+  title: "VPN Nodes & IP Pools",
 };
 
 type Node = {
@@ -29,7 +29,28 @@ type Node = {
   lastSeenAt: string;
 };
 
+type Pool = {
+  id: string;
+  name: string;
+  cidr: string;
+  gateway: string;
+  countryCode: string;
+  region: string;
+  status: string;
+  assignedIps: number;
+  totalIps: number;
+  createdAt: string;
+};
+
 export default async function VpnNodesPage() {
-  const data = await apiFetchJson<{ nodes: Node[] }>("/vpn/nodes", { nodes: [] });
-  return <VpnNodesView nodes={data.nodes} />;
+  const [nodes, pools] = await Promise.all([
+    apiFetchJson<{ nodes: Node[] }>("/vpn/nodes", { nodes: [] }),
+    apiFetchJson<{ pools: Pool[] }>("/ip-pools", { pools: [] }),
+  ]);
+
+  return (
+    <div className="app-content">
+      <InfrastructureView nodes={nodes.nodes} pools={pools.pools} />
+    </div>
+  );
 }

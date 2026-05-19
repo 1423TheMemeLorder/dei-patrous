@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { BrandMark, BRAND_NAME } from "../components/Brand";
+import { BRAND_NAME, BrandMark } from "../components/Brand";
 
 const NAV = [
   {
@@ -19,7 +19,7 @@ const NAV = [
   },
   {
     href: "/dashboard/clients",
-    label: "Clients",
+    label: "Clients & Billing",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
@@ -27,22 +27,8 @@ const NAV = [
     ),
   },
   {
-    href: "/dashboard/billing",
-    label: "Billing",
-    icon: (
-      <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
-        <path
-          fillRule="evenodd"
-          d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z"
-          clipRule="evenodd"
-        />
-      </svg>
-    ),
-  },
-  {
     href: "/dashboard/vpn-nodes",
-    label: "VPN Nodes",
+    label: "Nodes & IP Pools",
     icon: (
       <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path
@@ -50,17 +36,6 @@ const NAV = [
           d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z"
           clipRule="evenodd"
         />
-      </svg>
-    ),
-  },
-  {
-    href: "/dashboard/ip-pools",
-    label: "IP Pools",
-    icon: (
-      <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path d="M3 12v3c0 1.657 3.134 3 7 3s7-1.343 7-3v-3c0 1.657-3.134 3-7 3s-7-1.343-7-3z" />
-        <path d="M3 7v3c0 1.657 3.134 3 7 3s7-1.343 7-3V7c0 1.657-3.134 3-7 3S3 8.657 3 7z" />
-        <path d="M17 5c0 1.657-3.134 3-7 3S3 6.657 3 5s3.134-3 7-3 7 1.343 7 3z" />
       </svg>
     ),
   },
@@ -99,6 +74,8 @@ export default function DashboardNav() {
   }
 
   function isActive(href: string, exact?: boolean) {
+    if (href === "/dashboard/clients" && pathname.startsWith("/dashboard/billing")) return true;
+    if (href === "/dashboard/vpn-nodes" && pathname.startsWith("/dashboard/ip-pools")) return true;
     return exact ? pathname === href : pathname.startsWith(href);
   }
 
@@ -136,7 +113,11 @@ export default function DashboardNav() {
           aria-label="Profile"
         >
           <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+              clipRule="evenodd"
+            />
           </svg>
         </Link>
         <Link
@@ -163,7 +144,11 @@ export default function DashboardNav() {
           title="Sign out"
         >
           <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"
+              clipRule="evenodd"
+            />
           </svg>
           {signingOut ? "Signing out…" : "Sign out"}
         </button>

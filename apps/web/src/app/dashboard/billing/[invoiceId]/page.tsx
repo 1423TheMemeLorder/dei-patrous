@@ -50,7 +50,7 @@ function money(usd: number) {
 }
 
 function planLabel(plan: string) {
-  return plan.charAt(0).toUpperCase() + plan.slice(1) + " Plan — 30-day access";
+  return `${plan.charAt(0).toUpperCase() + plan.slice(1)} Plan — 30-day access`;
 }
 
 const STATUS_INFO: Record<string, { label: string; color: string }> = {
@@ -60,26 +60,31 @@ const STATUS_INFO: Record<string, { label: string; color: string }> = {
   invalid: { label: "VOID", color: "var(--red)" },
 };
 
-export default async function InvoicePage({
-  params,
-}: { params: Promise<{ invoiceId: string }> }) {
+export default async function InvoicePage({ params }: { params: Promise<{ invoiceId: string }> }) {
   const { invoiceId } = await params;
   const data = await apiFetchJson<InvoiceDetail | null>(`/billing/invoices/${invoiceId}`, null);
   if (!data) notFound();
 
   const { invoice, client } = data;
-  const statusInfo = STATUS_INFO[invoice.status] ?? { label: invoice.status.toUpperCase(), color: "var(--text-2)" };
+  const statusInfo = STATUS_INFO[invoice.status] ?? {
+    label: invoice.status.toUpperCase(),
+    color: "var(--text-2)",
+  };
   const shortId = invoice.btcpayId.slice(0, 14).toUpperCase();
 
   return (
     <div className="app-content">
       {/* Toolbar (hidden on print) */}
       <div className="inv-toolbar no-print">
-        <Link href="/dashboard/billing" className="btn btn-ghost" style={{ gap: 6 }}>
-          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+        <Link href="/dashboard/clients" className="btn btn-ghost" style={{ gap: 6 }}>
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              fillRule="evenodd"
+              d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
+              clipRule="evenodd"
+            />
           </svg>
-          Back to Billing
+          Back to Clients & Billing
         </Link>
         <PrintButton />
       </div>
@@ -95,18 +100,20 @@ export default async function InvoicePage({
           <div className="inv-meta">
             <div className="inv-meta-label">INVOICE</div>
             <div className="inv-meta-id">#{shortId}</div>
-            <div style={{
-              display: "inline-block",
-              marginTop: 8,
-              padding: "4px 12px",
-              borderRadius: 6,
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: statusInfo.color,
-              border: `1px solid ${statusInfo.color}`,
-              background: `color-mix(in srgb, ${statusInfo.color} 12%, transparent)`,
-            }}>
+            <div
+              style={{
+                display: "inline-block",
+                marginTop: 8,
+                padding: "4px 12px",
+                borderRadius: 6,
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                color: statusInfo.color,
+                border: `1px solid ${statusInfo.color}`,
+                background: `color-mix(in srgb, ${statusInfo.color} 12%, transparent)`,
+              }}
+            >
               {statusInfo.label}
             </div>
           </div>
@@ -168,7 +175,9 @@ export default async function InvoicePage({
             <tr className="inv-tr">
               <td className="inv-td">
                 <div className="inv-item-name">{planLabel(invoice.plan)}</div>
-                <div className="inv-item-sub">VPN access · {invoice.currency} · Invoice {shortId}</div>
+                <div className="inv-item-sub">
+                  VPN access · {invoice.currency} · Invoice {shortId}
+                </div>
               </td>
               <td className="inv-td inv-td-right">1</td>
               <td className="inv-td inv-td-right">{money(invoice.amountUsd)}</td>
@@ -219,16 +228,16 @@ export default async function InvoicePage({
               <span>Total</span>
               <span>{money(invoice.amountUsd)}</span>
             </div>
-            {invoice.status === "settled" && (
-              <div className="inv-paid-stamp">PAID</div>
-            )}
+            {invoice.status === "settled" && <div className="inv-paid-stamp">PAID</div>}
           </div>
         </div>
 
         {/* Footer */}
         <div className="inv-footer">
           <span>Dei-Patrous VPN · Secure Infrastructure Services</span>
-          <span>Invoice {shortId} · Generated {fmt(new Date().toISOString())}</span>
+          <span>
+            Invoice {shortId} · Generated {fmt(new Date().toISOString())}
+          </span>
         </div>
       </div>
     </div>

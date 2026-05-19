@@ -20,24 +20,10 @@ const NAV = [
       },
       {
         href: "/dashboard/clients",
-        label: "Clients",
+        label: "Clients & Billing",
         icon: (
           <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
-          </svg>
-        ),
-      },
-      {
-        href: "/dashboard/billing",
-        label: "Billing",
-        icon: (
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
-            <path
-              fillRule="evenodd"
-              d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z"
-              clipRule="evenodd"
-            />
           </svg>
         ),
       },
@@ -48,25 +34,12 @@ const NAV = [
     items: [
       {
         href: "/dashboard/vpn-nodes",
-        label: "VPN Nodes",
+        label: "Nodes & IP Pools",
         icon: (
           <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path
               fillRule="evenodd"
               d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z"
-              clipRule="evenodd"
-            />
-          </svg>
-        ),
-      },
-      {
-        href: "/dashboard/ip-pools",
-        label: "IP Pools",
-        icon: (
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path
-              fillRule="evenodd"
-              d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h6a1 1 0 110 2H4a1 1 0 01-1-1z"
               clipRule="evenodd"
             />
           </svg>
@@ -106,6 +79,8 @@ export default function Sidebar() {
 
   function isActive(href: string) {
     if (href === "/dashboard") return pathname === "/dashboard";
+    if (href === "/dashboard/clients" && pathname.startsWith("/dashboard/billing")) return true;
+    if (href === "/dashboard/vpn-nodes" && pathname.startsWith("/dashboard/ip-pools")) return true;
     return pathname.startsWith(href);
   }
 

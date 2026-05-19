@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { FlagImg } from "../../components/FlagImg";
+import { Table, TableEmpty, Td, Th, Tr } from "../../components/Table";
 import { Pagination } from "../components/Pagination";
 import { CopyActionButton, MutationActionButton, TableActions } from "../components/TableActions";
-import { FlagImg } from "../../components/FlagImg";
-import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Pool = {
   id: string;
@@ -61,143 +61,154 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
 
   return (
     <>
-      <div className="app-content">
-        <div className="card">
-          <div className="card-hdr">
-            <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-              <input
-                className="input input-search"
-                placeholder="Search name or CIDR…"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
-              {regions.length > 0 && (
-                <select
-                  className="select"
-                  value={regionFilter}
-                  onChange={(e) => {
-                    setRegionFilter(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="all">All regions</option>
-                  {regions.map((r) => (
-                    <option key={r} value={r}>
-                      {r.toUpperCase()}
-                    </option>
-                  ))}
-                </select>
-              )}
+      <div className="card">
+        <div className="card-hdr">
+          <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
+            <div style={{ minWidth: 160 }}>
+              <div className="card-title">IP pools</div>
+              <div className="card-sub">Regions and utilization</div>
+            </div>
+            <input
+              className="input input-search"
+              placeholder="Search name or CIDR…"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+            {regions.length > 0 && (
               <select
                 className="select"
-                value={statusFilter}
+                value={regionFilter}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value);
+                  setRegionFilter(e.target.value);
                   setPage(1);
                 }}
               >
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="reserved">Reserved</option>
-                <option value="exhausted">Exhausted</option>
+                <option value="all">All regions</option>
+                {regions.map((r) => (
+                  <option key={r} value={r}>
+                    {r.toUpperCase()}
+                  </option>
+                ))}
               </select>
-              <div className="tbl-stats">
-                <span className="tbl-stat"><span className="tbl-stat-val green">{activePools}</span> active</span>
-                <span className="tbl-stat"><span className="tbl-stat-val red">{exhaustedPools}</span> exh</span>
-                <span className="tbl-stat"><span className="tbl-stat-val">{utilPct}%</span> util</span>
-              </div>
+            )}
+            <select
+              className="select"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="reserved">Reserved</option>
+              <option value="exhausted">Exhausted</option>
+            </select>
+            <div className="tbl-stats">
+              <span className="tbl-stat">
+                <span className="tbl-stat-val green">{activePools}</span> active
+              </span>
+              <span className="tbl-stat">
+                <span className="tbl-stat-val red">{exhaustedPools}</span> exh
+              </span>
+              <span className="tbl-stat">
+                <span className="tbl-stat-val">{utilPct}%</span> util
+              </span>
             </div>
-            <Pagination page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
           </div>
-          <Table>
-            <thead>
-              <tr>
-                <Th width={40}>#</Th>
-                <Th>Pool name</Th>
-                <Th>CIDR</Th>
-                <Th>Gateway</Th>
-                <Th>Region</Th>
-                <Th>Status</Th>
-                <Th>Utilisation</Th>
-                <Th />
-              </tr>
-            </thead>
-            <tbody>
-              {paged.length === 0 && (
-                <TableEmpty colSpan={8} title="No pools found" />
-              )}
-              {paged.map((p, i) => (
-                <Tr key={p.id}>
-                  <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
-                  <Td variant="primary">{p.name}</Td>
-                  <Td variant="mono">{p.cidr}</Td>
-                  <Td variant="mono" style={{ color: "var(--text-3)" }}>
-                    {p.gateway}
-                  </Td>
-                  <Td>
-                    {p.region ? (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                        <FlagImg cc={p.countryCode} />
-                        <span style={{ fontSize: 12, color: "var(--text-3)" }}>
-                          {p.region.toUpperCase()}
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="tbl-td--muted">—</span>
-                    )}
-                  </Td>
-                  <Td>
-                    {p.status === "active" && <span className="badge badge-green">Active</span>}
-                    {p.status === "reserved" && (
-                      <span className="badge badge-blue">Reserved</span>
-                    )}
-                    {p.status === "exhausted" && (
-                      <span className="badge badge-red">Exhausted</span>
-                    )}
-                  </Td>
-                  <Td style={{ minWidth: 160 }}>
-                    <UtilBar used={p.assignedIps} total={p.totalIps} />
-                  </Td>
-                  <Td variant="actions">
-                    <TableActions>
-                      <CopyActionButton value={p.cidr} label="Copy CIDR" />
-                      {p.status === "reserved" && (
-                        <MutationActionButton
-                          action="activate"
-                          url={`/api/admin/ip-pools/${p.id}`}
-                          label="Activate"
-                          variant="success"
-                          confirm={`Activate pool ${p.name}? It will start being used for device assignments.`}
-                        />
-                      )}
-                      {p.status === "active" && (
-                        <MutationActionButton
-                          action="reserve"
-                          url={`/api/admin/ip-pools/${p.id}`}
-                          label="Reserve"
-                          variant="ghost"
-                          confirm={`Reserve pool ${p.name}? It will stop accepting new assignments.`}
-                        />
-                      )}
-                      {p.status !== "exhausted" && (
-                        <MutationActionButton
-                          action="exhaust"
-                          url={`/api/admin/ip-pools/${p.id}`}
-                          label="Exhaust"
-                          variant="danger"
-                          confirm={`Mark ${p.name} as exhausted?`}
-                        />
-                      )}
-                    </TableActions>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={filtered.length}
+            onPage={setPage}
+            onPageSize={(n) => {
+              setPageSize(n);
+              setPage(1);
+            }}
+          />
         </div>
+        <Table>
+          <thead>
+            <tr>
+              <Th width={40}>#</Th>
+              <Th>Pool name</Th>
+              <Th>CIDR</Th>
+              <Th>Gateway</Th>
+              <Th>Region</Th>
+              <Th>Status</Th>
+              <Th>Utilisation</Th>
+              <Th />
+            </tr>
+          </thead>
+          <tbody>
+            {paged.length === 0 && <TableEmpty colSpan={8} title="No pools found" />}
+            {paged.map((p, i) => (
+              <Tr key={p.id}>
+                <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
+                <Td variant="primary">{p.name}</Td>
+                <Td variant="mono">{p.cidr}</Td>
+                <Td variant="mono" style={{ color: "var(--text-3)" }}>
+                  {p.gateway}
+                </Td>
+                <Td>
+                  {p.region ? (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      <FlagImg cc={p.countryCode} />
+                      <span style={{ fontSize: 12, color: "var(--text-3)" }}>
+                        {p.region.toUpperCase()}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="tbl-td--muted">—</span>
+                  )}
+                </Td>
+                <Td>
+                  {p.status === "active" && <span className="badge badge-green">Active</span>}
+                  {p.status === "reserved" && <span className="badge badge-blue">Reserved</span>}
+                  {p.status === "exhausted" && <span className="badge badge-red">Exhausted</span>}
+                </Td>
+                <Td style={{ minWidth: 160 }}>
+                  <UtilBar used={p.assignedIps} total={p.totalIps} />
+                </Td>
+                <Td variant="actions">
+                  <TableActions>
+                    <CopyActionButton value={p.cidr} label="Copy CIDR" />
+                    {p.status === "reserved" && (
+                      <MutationActionButton
+                        action="activate"
+                        url={`/api/admin/ip-pools/${p.id}`}
+                        label="Activate"
+                        variant="success"
+                        confirm={`Activate pool ${p.name}? It will start being used for device assignments.`}
+                      />
+                    )}
+                    {p.status === "active" && (
+                      <MutationActionButton
+                        action="reserve"
+                        url={`/api/admin/ip-pools/${p.id}`}
+                        label="Reserve"
+                        variant="ghost"
+                        confirm={`Reserve pool ${p.name}? It will stop accepting new assignments.`}
+                      />
+                    )}
+                    {p.status !== "exhausted" && (
+                      <MutationActionButton
+                        action="exhaust"
+                        url={`/api/admin/ip-pools/${p.id}`}
+                        label="Exhaust"
+                        variant="danger"
+                        confirm={`Mark ${p.name} as exhausted?`}
+                      />
+                    )}
+                  </TableActions>
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
       </div>
     </>
   );
