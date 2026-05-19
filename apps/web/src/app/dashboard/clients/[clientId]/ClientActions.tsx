@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
+import { ReactivationActionButton } from "../ReactivationAction";
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type ClientData = {
@@ -330,9 +332,21 @@ function StatusActionButton({
   const [state, setState] = useState<ActionState>({ type: "idle" });
 
   const isSuspended = client.status === "suspended";
-  const action = isSuspended ? "reactivate" : "suspend";
   const label = isSuspended ? "Reactivate" : "Suspend";
   const btnClass = isSuspended ? "btn btn-success btn-sm" : "btn btn-danger btn-sm";
+
+  if (isSuspended) {
+    return (
+      <ReactivationActionButton
+        clientId={client.id}
+        clientName={client.name}
+        url={`/api/admin/clients/${client.id}/actions`}
+        className={btnClass}
+        label={label}
+        onDone={(nextStatus) => onDone(nextStatus)}
+      />
+    );
+  }
 
   async function handleClick() {
     if (!confirm(`${label} client ${client.name}?`)) return;
@@ -340,7 +354,7 @@ function StatusActionButton({
     setState({ type: "busy", label: label + "…" });
     try {
       const res = await fetch(`/api/admin/clients/${client.id}/actions`, {
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action: "suspend" }),
         headers: { "content-type": "application/json" },
         method: "POST",
       });
@@ -352,7 +366,7 @@ function StatusActionButton({
       }
 
       setState({ type: "idle" });
-      onDone(isSuspended ? "active" : "suspended");
+      onDone("suspended");
     } catch {
       setState({ type: "error", message: "Network error." });
     }

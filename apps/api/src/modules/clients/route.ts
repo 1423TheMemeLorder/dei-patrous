@@ -16,6 +16,8 @@ const clientParamsSchema = z.object({
 const clientActionSchema = z.object({
   action: z.enum(["send-reset-email", "suspend", "reactivate", "set-plan"]),
   plan: z.enum(["free", "pro", "enterprise"]).optional(),
+  reactivationPeriodDays: z.number().int().positive().max(3650).nullable().optional(),
+  reactivationEndsAt: z.string().datetime({ offset: true }).optional(),
 });
 
 const clientProfileUpdateSchema = z
@@ -65,6 +67,42 @@ function serializeActivityEvent(event: {
 
 function addHours(date: Date, hours: number) {
   return new Date(date.getTime() + hours * 3_600_000);
+}
+
+function addDays(date: Date, days: number) {
+  return new Date(date.getTime() + days * 86_400_000);
+}
+
+function resolveReactivationAccessEndDate(
+  plan: string,
+  current: Date | null,
+  reactivationPeriodDays: number | null | undefined,
+  reactivationEndsAt: string | undefined,
+) {
+  if (plan === "free" || reactivationPeriodDays === null) {
+    return null;
+  }
+
+  if (reactivationEndsAt) {
+    return new Date(reactivationEndsAt);
+  }
+
+  const now = new Date();
+  const accessBase = current && current > now ? current : now;
+  return addDays(accessBase, reactivationPeriodDays ?? 30);
+}
+
+function describeReactivationWindow(days: number | null | undefined, endsAt: string | undefined) {
+  if (days === null) {
+    return "with no expiry";
+  }
+
+  if (endsAt) {
+    return `until ${new Date(endsAt).toISOString().slice(0, 10)}`;
+  }
+
+  const value = days ?? 30;
+  return `for ${value} day${value === 1 ? "" : "s"}`;
 }
 
 function describeClientProfileChanges(changes: Array<{ field: string; from: string; to: string }>) {
@@ -537,10 +575,24 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
         }
 
         if (payload.action === "reactivate") {
+          if (payload.reactivationEndsAt) {
+            const explicitEndDate = new Date(payload.reactivationEndsAt);
+            if (Number.isNaN(explicitEndDate.getTime()) || explicitEndDate <= new Date()) {
+              reply.code(400);
+              return { error: "Choose a reactivation date in the future." };
+            }
+          }
+
+          const accessEndsAt = resolveReactivationAccessEndDate(
+            client.plan,
+            client.accessEndsAt,
+            payload.reactivationPeriodDays,
+            payload.reactivationEndsAt,
+          );
           const reactivated = await tx.client.update({
             where: { id: client.id },
             data: {
-              accessEndsAt: nextGraceAccessDate(client.plan, client.accessEndsAt),
+              accessEndsAt,
               status: "active",
             },
           });
@@ -548,7 +600,7 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
 
           await logActivityEvent(tx, {
             clientEmail: reactivated.email,
-            message: `Client ${reactivated.email} was reactivated by an operator`,
+            message: `Client ${reactivated.email} was reactivated by an operator ${describeReactivationWindow(payload.reactivationPeriodDays, payload.reactivationEndsAt)}`,
             severity: "info",
             type: "admin",
           });

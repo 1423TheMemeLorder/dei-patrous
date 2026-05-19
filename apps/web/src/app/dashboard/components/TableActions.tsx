@@ -16,7 +16,12 @@ type ConfirmConfig = {
 
 const TableActionsContext = createContext<{
   requestConfirm: (config: ConfirmConfig) => void;
+  requestDialog: (renderDialog: (close: () => void) => React.ReactNode) => void;
 } | null>(null);
+
+export function useTableActions() {
+  return useContext(TableActionsContext);
+}
 
 function EyeIcon() {
   return (
@@ -110,11 +115,17 @@ export function TableActions({ children, label = "Operations" }: { children: Rea
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmConfig | null>(null);
+  const [pendingDialog, setPendingDialog] = useState<((close: () => void) => React.ReactNode) | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   function requestConfirm(config: ConfirmConfig) {
     setOpen(false);
     setPendingConfirm(config);
+  }
+
+  function requestDialog(renderDialog: (close: () => void) => React.ReactNode) {
+    setOpen(false);
+    setPendingDialog(() => renderDialog);
   }
 
   useEffect(() => {
@@ -134,7 +145,7 @@ export function TableActions({ children, label = "Operations" }: { children: Rea
   }
 
   return (
-    <TableActionsContext.Provider value={{ requestConfirm }}>
+    <TableActionsContext.Provider value={{ requestConfirm, requestDialog }}>
       <div className="ta-wrap">
         <button
           type="button"
@@ -175,6 +186,7 @@ export function TableActions({ children, label = "Operations" }: { children: Rea
           onCancel={() => setPendingConfirm(null)}
         />
       )}
+      {pendingDialog?.(() => setPendingDialog(null))}
     </TableActionsContext.Provider>
   );
 }
@@ -245,7 +257,7 @@ export function MutationActionButton({
   onDone?: () => void;
 }) {
   const router = useRouter();
-  const tableActionsCtx = useContext(TableActionsContext);
+  const tableActionsCtx = useTableActions();
   const [busy, setBusy] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

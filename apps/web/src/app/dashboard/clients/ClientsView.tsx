@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pagination } from "../components/Pagination";
 import { ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
+import { ReactivationActionButton } from "./ReactivationAction";
 import { FlagImg } from "../../components/FlagImg";
 import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
@@ -204,7 +205,7 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                         />
                         <MutationActionButton
                           action="send-reset-email"
-                          url={`/api/admin/clients/${c.id}`}
+                          url={`/api/admin/clients/${c.id}/actions`}
                           label="Reset"
                           variant="ghost"
                           confirm={`Send a password reset email to ${c.name}?`}
@@ -212,18 +213,16 @@ export default function ClientsView({ clients }: { clients: Client[] }) {
                         {c.status === "active" ? (
                           <MutationActionButton
                             action="suspend"
-                            url={`/api/admin/clients/${c.id}`}
+                            url={`/api/admin/clients/${c.id}/actions`}
                             label="Suspend"
                             variant="danger"
                             confirm={`Suspend ${c.name}?`}
                           />
                         ) : (
-                          <MutationActionButton
-                            action="reactivate"
-                            url={`/api/admin/clients/${c.id}`}
-                            label="Reactivate"
-                            variant="success"
-                            confirm={`Reactivate ${c.name}? They will regain access.`}
+                          <ReactivationActionButton
+                            clientId={c.id}
+                            clientName={c.name}
+                            url={`/api/admin/clients/${c.id}/actions`}
                           />
                         )}
                       </TableActions>
