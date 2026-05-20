@@ -9,6 +9,7 @@ import { registerBillingRoutes } from "./modules/billing/route.js";
 import { registerClientRoutes } from "./modules/clients/route.js";
 import { registerHealthRoutes } from "./modules/health/route.js";
 import { registerIpPoolRoutes } from "./modules/ip-pools/route.js";
+import { registerSettingsRoutes } from "./modules/settings/route.js";
 import { registerVpnRoutes } from "./modules/vpn/route.js";
 
 export async function buildApp() {
@@ -27,6 +28,7 @@ export async function buildApp() {
   await app.register(registerVpnRoutes, { prefix: "/vpn" });
   await app.register(registerActivityRoutes, { prefix: "/activity" });
   await app.register(registerIpPoolRoutes, { prefix: "/ip-pools" });
+  await app.register(registerSettingsRoutes, { prefix: "/settings" });
 
   return app;
 }

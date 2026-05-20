@@ -95,7 +95,7 @@ export default async function ProfilePage() {
       </div>
 
       {/* ── Tabbed forms ─────────────────────── */}
-      <ProfileTabs initialName={account.name} />
+      <ProfileTabs initialEmail={account.email} initialName={account.name} />
     </div>
   );
 }

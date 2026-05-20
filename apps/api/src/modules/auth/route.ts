@@ -20,10 +20,11 @@ const consumePasswordResetSchema = z.object({
 const updateAccountSchema = z
   .object({
     currentPassword: z.string().min(8).optional(),
+    email: z.string().email().optional(),
     name: z.string().trim().min(2).max(80).optional(),
     newPassword: z.string().min(8).optional(),
   })
-  .refine((value) => value.name !== undefined || value.newPassword !== undefined, {
+  .refine((value) => value.email !== undefined || value.name !== undefined || value.newPassword !== undefined, {
     message: "Nothing to update.",
   })
   .refine((value) => !value.newPassword || Boolean(value.currentPassword), {
@@ -159,17 +160,28 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const nextName = payload.name?.trim();
+    const nextEmail = payload.email?.trim().toLowerCase();
     const changedName = typeof nextName === "string" && nextName !== account.name;
+    const changedEmail = typeof nextEmail === "string" && nextEmail !== account.email;
     const changedPassword = Boolean(payload.newPassword);
 
-    if (!changedName && !changedPassword) {
+    if (!changedName && !changedEmail && !changedPassword) {
       reply.code(400);
       return { error: "No account changes detected." };
+    }
+
+    if (changedEmail) {
+      const existing = await prisma.account.findUnique({ where: { email: nextEmail! } });
+      if (existing && existing.id !== account.id) {
+        reply.code(409);
+        return { error: "That email address is already in use." };
+      }
     }
 
     await prisma.account.update({
       where: { id: account.id },
       data: {
+        ...(changedEmail ? { email: nextEmail! } : {}),
         ...(changedName ? { name: nextName } : {}),
         ...(changedPassword ? { passwordHash: hashPassword(payload.newPassword ?? "") } : {}),
       },
@@ -185,11 +197,37 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
 
     return {
       account: {
-        email: account.email,
+        email: changedEmail ? nextEmail! : account.email,
         name: changedName ? nextName : account.name,
       },
       ok: true,
     };
+  });
+
+  app.post("/account/sessions/revoke-others", async (request, reply) => {
+    const session = await getSessionFromRequest(request);
+
+    if (!session) {
+      reply.code(401);
+      return { error: "Authentication required." };
+    }
+
+    const result = await prisma.authSession.deleteMany({
+      where: {
+        accountId: session.account.id,
+        id: { not: session.id },
+      },
+    });
+
+    await logActivityEvent(prisma, {
+      clientEmail: session.account.client?.email ?? null,
+      message: `${session.account.email} revoked ${result.count} other sessions`,
+      severity: result.count > 0 ? "warn" : "info",
+      sourceIp: request.ip,
+      type: "auth",
+    });
+
+    return { ok: true, revoked: result.count };
   });
 
   app.post("/sign-out", async (request) => {

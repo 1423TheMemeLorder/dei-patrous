@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Tab = "identity" | "security";
+type Tab = "identity" | "security" | "sessions";
 
 const SpinIcon = () => (
   <svg
@@ -21,17 +21,23 @@ const SpinIcon = () => (
 );
 
 /* ── Identity tab ─────────────────────────────────────────── */
-function IdentityForm({ initialName }: { initialName: string }) {
+function IdentityForm({ initialEmail, initialName }: { initialEmail: string; initialName: string }) {
   const router = useRouter();
+  const [email, setEmail] = useState(initialEmail);
   const [name, setName] = useState(initialName);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedName) {
       setMsg({ type: "error", text: "Display name cannot be empty." });
+      return;
+    }
+    if (!trimmedEmail.includes("@")) {
+      setMsg({ type: "error", text: "Enter a valid login email." });
       return;
     }
     setBusy(true);
@@ -40,14 +46,14 @@ function IdentityForm({ initialName }: { initialName: string }) {
       const res = await fetch("/api/account", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: trimmed }),
+        body: JSON.stringify({ email: trimmedEmail, name: trimmedName }),
       });
       const payload = (await res.json()) as { error?: string };
       if (!res.ok) {
         setMsg({ type: "error", text: payload.error ?? "Failed to update name." });
         return;
       }
-      setMsg({ type: "success", text: "Display name updated." });
+      setMsg({ type: "success", text: "Profile updated." });
       router.refresh();
     } finally {
       setBusy(false);
@@ -71,12 +77,67 @@ function IdentityForm({ initialName }: { initialName: string }) {
           placeholder="e.g. Alex Mercer"
         />
       </div>
+      <div className="pf2-field-group">
+        <label className="pf2-field-label" htmlFor="pf-email">
+          Login email
+        </label>
+        <p className="pf2-field-hint">Used for admin sign-in and audit attribution.</p>
+        <input
+          id="pf-email"
+          className="input pf2-input"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          placeholder="admin@example.com"
+        />
+      </div>
       <div className="pf2-form-footer">
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? <><SpinIcon /> Saving…</> : "Save changes"}
         </button>
       </div>
     </form>
+  );
+}
+
+function SessionsForm() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  async function revokeOtherSessions() {
+    if (!window.confirm("Sign out your other active sessions?")) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/account/sessions", { method: "POST" });
+      const payload = (await res.json()) as { revoked?: number; error?: string };
+      if (!res.ok) {
+        setMsg({ type: "error", text: payload.error ?? "Could not revoke sessions." });
+        return;
+      }
+      setMsg({ type: "success", text: `Signed out ${payload.revoked ?? 0} other session(s).` });
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="pf2-form">
+      {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
+      <div className="stg2-danger-action">
+        <div className="stg2-danger-action-body">
+          <div className="stg2-danger-action-title">Other sessions</div>
+          <div className="stg2-danger-action-sub">
+            Keep this browser signed in and revoke every other session for your admin account.
+          </div>
+        </div>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={revokeOtherSessions}>
+          {busy ? "Signing out..." : "Sign out other sessions"}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -198,7 +259,7 @@ function SecurityForm() {
 }
 
 /* ── Exported tabbed shell ────────────────────────────────── */
-export function ProfileTabs({ initialName }: { initialName: string }) {
+export function ProfileTabs({ initialEmail, initialName }: { initialEmail: string; initialName: string }) {
   const [tab, setTab] = useState<Tab>("identity");
 
   return (
@@ -241,17 +302,41 @@ export function ProfileTabs({ initialName }: { initialName: string }) {
           </svg>
           Security
         </button>
+        <button
+          type="button"
+          className={`pf2-tab-btn${tab === "sessions" ? " pf2-tab-btn--active" : ""}`}
+          onClick={() => setTab("sessions")}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          Sessions
+        </button>
         <div className="pf2-tab-spacer" />
         <span className="pf2-tab-hint">
-          {tab === "identity" ? "Update your display name" : "Change your login password"}
+          {tab === "identity"
+            ? "Update your admin identity"
+            : tab === "security"
+              ? "Change your login password"
+              : "Control active sign-ins"}
         </span>
       </div>
 
       <div className="pf2-tab-body">
         {tab === "identity" ? (
-          <IdentityForm initialName={initialName} />
-        ) : (
+          <IdentityForm initialEmail={initialEmail} initialName={initialName} />
+        ) : tab === "security" ? (
           <SecurityForm />
+        ) : (
+          <SessionsForm />
         )}
       </div>
     </div>

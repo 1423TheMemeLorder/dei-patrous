@@ -8,6 +8,7 @@ import { createOpaqueToken, hashOpaqueToken, hashPassword } from "../auth/securi
 import { issueClientDevice, listClientDevices, revokeClientDevice, syncClientDeviceEntitlements, getPlanDeviceLimit } from "./device-service.js";
 import { nextGraceAccessDate, reconcileExpiredClientAccess, serializeInvoice } from "../billing/lifecycle.js";
 import { prisma } from "../../lib/prisma.js";
+import { readPlatformSettings } from "../settings/platform-settings.js";
 
 const clientParamsSchema = z.object({
   clientId: z.string().min(1),
@@ -648,6 +649,10 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
   app.get("/me", async (request, reply) => {
     try {
       const session = await requireRole(request, "customer");
+      if (!(await readPlatformSettings()).customerPortalEnabled) {
+        reply.code(403);
+        return { error: "Customer portal is currently disabled." };
+      }
       await reconcileExpiredClientAccess(prisma);
 
       const clientId = session.account.clientId;
@@ -673,7 +678,7 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
           region: client.region,
           status: client.status,
         },
-        deviceLimit: getPlanDeviceLimit(client.plan),
+        deviceLimit: await getPlanDeviceLimit(client.plan),
       };
     } catch (error) {
       const authError = error as AuthError;
@@ -685,6 +690,10 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
   app.get("/me/devices", async (request, reply) => {
     try {
       const session = await requireRole(request, "customer");
+      if (!(await readPlatformSettings()).customerPortalEnabled) {
+        reply.code(403);
+        return { error: "Customer portal is currently disabled." };
+      }
       if (!session.account.clientId) {
         reply.code(404);
         return { error: "Customer account is not linked to a client record." };
@@ -703,6 +712,10 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
   app.post("/me/devices/issue", async (request, reply) => {
     try {
       const session = await requireRole(request, "customer");
+      if (!(await readPlatformSettings()).customerPortalEnabled) {
+        reply.code(403);
+        return { error: "Customer portal is currently disabled." };
+      }
       const payload = issueDeviceSchema.parse(request.body);
       const clientId = session.account.clientId;
 
@@ -768,6 +781,10 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
   app.post("/me/devices/:deviceId/actions", async (request, reply) => {
     try {
       const session = await requireRole(request, "customer");
+      if (!(await readPlatformSettings()).customerPortalEnabled) {
+        reply.code(403);
+        return { error: "Customer portal is currently disabled." };
+      }
       const { deviceId } = meDeviceParamsSchema.parse(request.params);
       const payload = meDeviceActionSchema.parse(request.body);
 

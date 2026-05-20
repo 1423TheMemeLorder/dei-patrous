@@ -67,10 +67,10 @@ function formatDateTime(iso: string | null) {
   });
 }
 
-function staleness(lastSeenAt: string): "online" | "stale" | "offline" {
+function staleness(lastSeenAt: string, staleAfterSeconds: number): "online" | "stale" | "offline" {
   const secs = (Date.now() - new Date(lastSeenAt).getTime()) / 1000;
-  if (secs < 90) return "online";
-  if (secs < 600) return "stale";
+  if (secs < staleAfterSeconds) return "online";
+  if (secs < Math.max(600, staleAfterSeconds * 4)) return "stale";
   return "offline";
 }
 
@@ -86,8 +86,8 @@ function titleCase(value: string) {
     .join(" ");
 }
 
-function statusBadge(node: Node) {
-  const status = staleness(node.lastSeenAt);
+function statusBadge(node: Node, staleAfterSeconds: number) {
+  const status = staleness(node.lastSeenAt, staleAfterSeconds);
   if (status === "online") return <span className="badge badge-green">Online</span>;
   if (status === "stale") return <span className="badge badge-yellow">Stale</span>;
   return <span className="badge badge-red">Offline</span>;
@@ -126,9 +126,12 @@ export default async function NodeDetailPage({
   params: Promise<{ nodeId: string }>;
 }) {
   const { nodeId } = await params;
-  const [nodeData, activityData] = await Promise.all([
+  const [nodeData, activityData, settingsData] = await Promise.all([
     apiFetchJson<{ nodes: Node[] }>("/vpn/nodes", { nodes: [] }),
     apiFetchJson<{ events: Event[] }>("/activity", { events: [] }),
+    apiFetchJson<{ settings: { nodeStaleAfterSeconds: number } }>("/settings", {
+      settings: { nodeStaleAfterSeconds: Number(process.env.NODE_STALE_AFTER_SECONDS ?? 90) },
+    }),
   ]);
 
   const node = nodeData.nodes.find((entry) => entry.id === nodeId);
@@ -137,6 +140,7 @@ export default async function NodeDetailPage({
   }
 
   const logLabel = nodeLogLabel(node);
+  const staleAfterSeconds = settingsData.settings.nodeStaleAfterSeconds;
   const totalSlots = node.availableSlots + node.connectedClients;
   const capacityPct = totalSlots > 0 ? Math.round((node.connectedClients / totalSlots) * 100) : 0;
   const relatedEvents = activityData.events
@@ -186,7 +190,7 @@ export default async function NodeDetailPage({
               <span>Last heartbeat {timeAgo(node.lastSeenAt)}</span>
             </div>
             <div className="node-badges">
-              {statusBadge(node)}
+              {statusBadge(node, staleAfterSeconds)}
               {adminBadge(node.adminState)}
               <span className="badge badge-gray">{node.engine}</span>
             </div>
@@ -300,10 +304,10 @@ export default async function NodeDetailPage({
               <div className="node-check">
                 <span
                   className={
-                    staleness(node.lastSeenAt) === "online" ? "dot dot-green" : "dot dot-yellow"
+                    staleness(node.lastSeenAt, staleAfterSeconds) === "online" ? "dot dot-green" : "dot dot-yellow"
                   }
                 />
-                Heartbeat is {staleness(node.lastSeenAt)}; stale nodes should be checked for agent
+                Heartbeat is {staleness(node.lastSeenAt, staleAfterSeconds)}; stale nodes should be checked for agent
                 service health.
               </div>
               <div className="node-check">

@@ -1,11 +1,9 @@
 import type { Client, Prisma, PrismaClient } from "@prisma/client";
 
-import { env } from "../../lib/env.js";
 import { generateWireGuardKeyPair } from "../auth/security.js";
+import { getClientDeviceLimit, getDefaultDnsServer, getNodeStaleAfterSeconds } from "../settings/platform-settings.js";
 
 type DbClient = Prisma.TransactionClient | PrismaClient;
-
-const DEFAULT_DNS_SERVER = "1.1.1.1";
 
 function sanitizeFileSegment(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "device";
@@ -45,8 +43,8 @@ function statusAllowsVpn(client: Pick<Client, "accessEndsAt" | "plan" | "status"
   return Boolean(client.accessEndsAt && client.accessEndsAt.getTime() > Date.now());
 }
 
-export function getPlanDeviceLimit(plan: string) {
-  return env.CLIENT_DEVICE_LIMIT;
+export async function getPlanDeviceLimit(_plan: string) {
+  return getClientDeviceLimit();
 }
 
 export function ensureClientHasVpnAccess(client: Pick<Client, "accessEndsAt" | "email" | "plan" | "status">) {
@@ -56,7 +54,7 @@ export function ensureClientHasVpnAccess(client: Pick<Client, "accessEndsAt" | "
 }
 
 async function selectNodeForClient(db: DbClient, region: string) {
-  const staleCutoff = new Date(Date.now() - env.NODE_STALE_AFTER_SECONDS * 1000);
+  const staleCutoff = new Date(Date.now() - (await getNodeStaleAfterSeconds()) * 1000);
 
   const freshWhere = {
     adminState: "active",
@@ -259,7 +257,7 @@ export async function issueClientDevice(
     },
   });
 
-  const deviceLimit = getPlanDeviceLimit(input.client.plan);
+  const deviceLimit = await getPlanDeviceLimit(input.client.plan);
   if (liveDeviceCount >= deviceLimit) {
     throw new Error(`The ${input.client.plan} plan allows up to ${deviceLimit} devices.`);
   }
@@ -270,6 +268,7 @@ export async function issueClientDevice(
   }
 
   const { ipv4Address, pool } = await selectPoolAddress(db, input.client.region);
+  const dnsServer = await getDefaultDnsServer();
   const keys = generateWireGuardKeyPair();
   const issuedAt = new Date();
 
@@ -277,7 +276,7 @@ export async function issueClientDevice(
     data: {
       accountId: input.accountId,
       clientId: input.client.id,
-      dnsServer: DEFAULT_DNS_SERVER,
+      dnsServer,
       ipv4Address,
       lastConfigIssuedAt: issuedAt,
       name: input.deviceName,
@@ -300,7 +299,7 @@ export async function issueClientDevice(
   });
 
   const config = buildClientConfig({
-    dnsServer: DEFAULT_DNS_SERVER,
+    dnsServer,
     ipv4Address,
     node,
     privateKey: keys.privateKey,

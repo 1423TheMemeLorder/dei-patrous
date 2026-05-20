@@ -32,6 +32,14 @@ type InvoiceDetail = {
   } | null;
 };
 
+type SettingsResponse = {
+  settings: {
+    billingEmail: string;
+    providerName: string;
+    supportEmail: string;
+  };
+};
+
 function fmt(iso: string | null) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-US", {
@@ -62,10 +70,20 @@ const STATUS_INFO: Record<string, { label: string; color: string }> = {
 
 export default async function InvoicePage({ params }: { params: Promise<{ invoiceId: string }> }) {
   const { invoiceId } = await params;
-  const data = await apiFetchJson<InvoiceDetail | null>(`/billing/invoices/${invoiceId}`, null);
+  const [data, settingsData] = await Promise.all([
+    apiFetchJson<InvoiceDetail | null>(`/billing/invoices/${invoiceId}`, null),
+    apiFetchJson<SettingsResponse>("/settings", {
+      settings: {
+        billingEmail: process.env.BILLING_EMAIL ?? "billing@example.com",
+        providerName: process.env.PROVIDER_NAME ?? "Dei Patrous",
+        supportEmail: process.env.SUPPORT_EMAIL ?? "support@example.com",
+      },
+    }),
+  ]);
   if (!data) notFound();
 
   const { invoice, client } = data;
+  const provider = settingsData.settings;
   const statusInfo = STATUS_INFO[invoice.status] ?? {
     label: invoice.status.toUpperCase(),
     color: "var(--text-2)",
@@ -94,7 +112,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
         {/* Header */}
         <div className="inv-header">
           <div className="inv-brand">
-            <div className="inv-brand-name">DEI-PATROUS</div>
+            <div className="inv-brand-name">{provider.providerName.toUpperCase()}</div>
             <div className="inv-brand-sub">Secure VPN Infrastructure</div>
           </div>
           <div className="inv-meta">
@@ -125,8 +143,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
         <div className="inv-parties">
           <div className="inv-party">
             <div className="inv-party-label">FROM</div>
-            <div className="inv-party-name">Dei-Patrous VPN</div>
-            <div className="inv-party-detail">vpn@dei-patrous.net</div>
+            <div className="inv-party-name">{provider.providerName}</div>
+            <div className="inv-party-detail">{provider.billingEmail}</div>
             <div className="inv-party-detail">Secure Infrastructure Services</div>
           </div>
           <div className="inv-dates">

@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 
 import { env } from "../../lib/env.js";
 import { prisma } from "../../lib/prisma.js";
+import { getNodeStaleAfterSeconds } from "../settings/platform-settings.js";
 
 type EnrollmentTokenRecord = {
   city: string;
@@ -81,8 +82,6 @@ type HeartbeatInput = {
   txMbps?: number | undefined;
 };
 
-const staleAfterMs = env.NODE_STALE_AFTER_SECONDS * 1000;
-
 function hashSecret(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
@@ -129,7 +128,7 @@ function toNodeRecord(node: {
   rxMbps: number | null;
   txMbps: number | null;
   wireguardPublicKey: string | null;
-}): NodeRecord {
+}, staleAfterMs = env.NODE_STALE_AFTER_SECONDS * 1000): NodeRecord {
   return {
     agentVersion: node.agentVersion,
     adminState: node.adminState,
@@ -162,9 +161,10 @@ export async function listNodes() {
   const nodes = await prisma.vpnNode.findMany({
     orderBy: [{ countryName: "asc" }, { city: "asc" }, { enrolledAt: "asc" }],
   });
+  const staleAfterMs = (await getNodeStaleAfterSeconds()) * 1000;
 
   return nodes.map((node) => {
-    const mapped = toNodeRecord(node);
+    const mapped = toNodeRecord(node, staleAfterMs);
 
     return {
       agentVersion: mapped.agentVersion,
