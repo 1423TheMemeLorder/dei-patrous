@@ -360,9 +360,18 @@ export default async function DashboardPage() {
                   return (
                     <Tr key={n.id}>
                       <Td variant="primary">
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Link
+                          href={`/dashboard/vpn-nodes/${n.id}`}
+                          style={{
+                            color: "inherit",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            textDecoration: "none",
+                          }}
+                        >
                           <FlagImg cc={n.countryCode} /> {n.city}
-                        </span>
+                        </Link>
                       </Td>
                       <Td>
                         {status === "online" && <span className="badge badge-green">Online</span>}

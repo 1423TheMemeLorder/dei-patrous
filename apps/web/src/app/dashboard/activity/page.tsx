@@ -17,7 +17,12 @@ type Event = {
   createdAt: string;
 };
 
-export default async function ActivityPage() {
+export default async function ActivityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ node?: string; q?: string }>;
+}) {
+  const params = await searchParams;
   const data = await apiFetchJson<{ events: Event[] }>("/activity", { events: [] });
-  return <ActivityView events={data.events} />;
+  return <ActivityView events={data.events} initialSearch={params.node ?? params.q ?? ""} />;
 }

@@ -34,8 +34,14 @@ function timeAgo(iso: string) {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-export default function ActivityView({ events }: { events: Event[] }) {
-  const [search, setSearch] = useState("");
+export default function ActivityView({
+  events,
+  initialSearch = "",
+}: {
+  events: Event[];
+  initialSearch?: string;
+}) {
+  const [search, setSearch] = useState(initialSearch);
   const [typeFilter, setTypeFilter] = useState("all");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -63,51 +69,70 @@ export default function ActivityView({ events }: { events: Event[] }) {
     <>
       <div className="app-content">
         <div className="card">
-          <div className="card-hdr">
-            <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-              <input
-                className="input input-search"
-                placeholder="Search message, email, IP…"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
+          <div className="table-toolbar table-toolbar--inline">
+            <div className="table-toolbar-main">
+              <div className="table-controls">
+                <input
+                  className="input input-search"
+                  placeholder="Search message, email, IP…"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                />
+                <select
+                  className="select"
+                  value={typeFilter}
+                  onChange={(e) => {
+                    setTypeFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">All types</option>
+                  <option value="auth">Auth</option>
+                  <option value="connection">Connection</option>
+                  <option value="disconnect">Disconnect</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <select
+                  className="select"
+                  value={severityFilter}
+                  onChange={(e) => {
+                    setSeverityFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">All severities</option>
+                  <option value="info">Info</option>
+                  <option value="warn">Warning</option>
+                  <option value="error">Error</option>
+                </select>
+                <div className="tbl-stats">
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val red">{errorCount}</span> err
+                  </span>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val yellow">{warnCount}</span> warn
+                  </span>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val">{events.length}</span> total
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="table-toolbar-footer">
+              <Pagination
+                page={page}
+                pageSize={pageSize}
+                total={filtered.length}
+                onPage={setPage}
+                onPageSize={(n) => {
+                  setPageSize(n);
                   setPage(1);
                 }}
               />
-              <select
-                className="select"
-                value={typeFilter}
-                onChange={(e) => {
-                  setTypeFilter(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All types</option>
-                <option value="auth">Auth</option>
-                <option value="connection">Connection</option>
-                <option value="disconnect">Disconnect</option>
-                <option value="admin">Admin</option>
-              </select>
-              <select
-                className="select"
-                value={severityFilter}
-                onChange={(e) => {
-                  setSeverityFilter(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All severities</option>
-                <option value="info">Info</option>
-                <option value="warn">Warning</option>
-                <option value="error">Error</option>
-              </select>
-              <div className="tbl-stats">
-                <span className="tbl-stat"><span className="tbl-stat-val red">{errorCount}</span> err</span>
-                <span className="tbl-stat"><span className="tbl-stat-val yellow">{warnCount}</span> warn</span>
-                <span className="tbl-stat"><span className="tbl-stat-val">{events.length}</span> total</span>
-              </div>
             </div>
-            <Pagination page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
           </div>
           <Table>
             <thead>
@@ -123,9 +148,7 @@ export default function ActivityView({ events }: { events: Event[] }) {
               </tr>
             </thead>
             <tbody>
-              {paged.length === 0 && (
-                <TableEmpty colSpan={8} title="No events match" />
-              )}
+              {paged.length === 0 && <TableEmpty colSpan={8} title="No events match" />}
               {paged.map((ev, i) => (
                 <Tr key={ev.id}>
                   <Td variant="num">{(page - 1) * pageSize + i + 1}</Td>
@@ -160,11 +183,7 @@ export default function ActivityView({ events }: { events: Event[] }) {
                     )}
                   </Td>
                   <Td variant="muted">
-                    {ev.clientEmail ? (
-                      <span style={{ fontSize: 12 }}>{ev.clientEmail}</span>
-                    ) : (
-                      "—"
-                    )}
+                    {ev.clientEmail ? <span style={{ fontSize: 12 }}>{ev.clientEmail}</span> : "—"}
                   </Td>
                   <Td variant="mono">{ev.sourceIp ?? "—"}</Td>
                 </Tr>

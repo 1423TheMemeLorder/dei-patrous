@@ -79,70 +79,70 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
   return (
     <>
       <div className="card">
-        <div className="card-hdr">
-          <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-            <div style={{ minWidth: 160 }}>
-              <div className="card-title">Billing</div>
-              <div className="card-sub">Invoices and settlement</div>
+        <div className="table-toolbar">
+          <div className="table-toolbar-main">
+            <div className="table-controls">
+              <input
+                className="input input-search"
+                placeholder="Search email or invoice ID…"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+              <select
+                className="select"
+                value={planFilter}
+                onChange={(e) => {
+                  setPlanFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All plans</option>
+                <option value="free">Free</option>
+                <option value="pro">Pro</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+              <select
+                className="select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="settled">Settled</option>
+                <option value="expired">Expired</option>
+                <option value="invalid">Invalid</option>
+              </select>
+              <div className="tbl-stats">
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val yellow">{pendingCount}</span> pending
+                </span>
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val green">{money(settledRevenue)}</span> settled
+                </span>
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val">{invoices.length}</span> total
+                </span>
+              </div>
             </div>
-            <input
-              className="input input-search"
-              placeholder="Search email or invoice ID…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+          </div>
+          <div className="table-toolbar-footer">
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={filtered.length}
+              onPage={setPage}
+              onPageSize={(n) => {
+                setPageSize(n);
                 setPage(1);
               }}
             />
-            <select
-              className="select"
-              value={planFilter}
-              onChange={(e) => {
-                setPlanFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All plans</option>
-              <option value="free">Free</option>
-              <option value="pro">Pro</option>
-              <option value="enterprise">Enterprise</option>
-            </select>
-            <select
-              className="select"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="settled">Settled</option>
-              <option value="expired">Expired</option>
-              <option value="invalid">Invalid</option>
-            </select>
-            <div className="tbl-stats">
-              <span className="tbl-stat">
-                <span className="tbl-stat-val yellow">{pendingCount}</span> pending
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val green">{money(settledRevenue)}</span> settled
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val">{invoices.length}</span> total
-              </span>
-            </div>
           </div>
-          <Pagination
-            page={page}
-            pageSize={pageSize}
-            total={filtered.length}
-            onPage={setPage}
-            onPageSize={(n) => {
-              setPageSize(n);
-              setPage(1);
-            }}
-          />
         </div>
         <Table>
           <thead>

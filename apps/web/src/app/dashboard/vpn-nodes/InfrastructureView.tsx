@@ -20,6 +20,7 @@ type Node = {
   publicIp: string;
   listenPort: number;
   engine: string;
+  hostname: string;
   agentVersion: string;
   adminState: string;
   availableSlots: number;
@@ -30,6 +31,7 @@ type Node = {
   packetLossPct: number | null;
   rxMbps: number | null;
   txMbps: number | null;
+  handshakeAgeSeconds: number | null;
   wireguardPublicKey: string | null;
   enrolledAt: string;
   lastSeenAt: string;
@@ -115,6 +117,10 @@ function nodeStateBadge(node: Node) {
   );
 }
 
+function nodeLogLabel(node: Node) {
+  return `${node.countryCode.toLowerCase()}-${node.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+}
+
 export default function InfrastructureView({ nodes, pools }: { nodes: Node[]; pools: Pool[] }) {
   const [tab, setTab] = useState<"nodes" | "pools">("nodes");
   const [search, setSearch] = useState("");
@@ -172,136 +178,136 @@ export default function InfrastructureView({ nodes, pools }: { nodes: Node[]; po
       {showModal && <AddNodeModal onClose={() => setShowModal(false)} />}
 
       <div className="card">
-        <div className="card-hdr">
-          <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-            <div style={{ minWidth: 180 }}>
-              <div className="card-title">Network</div>
-              <div className="card-sub">Node operations and address pool allocation</div>
+        <div className="table-toolbar">
+          <div className="table-toolbar-main">
+            <div className="table-controls">
+              <div
+                style={{
+                  display: "flex",
+                  gap: 4,
+                  padding: 3,
+                  background: "var(--surface-2)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--r-md)",
+                }}
+              >
+                {(["nodes", "pools"] as const).map((nextTab) => (
+                  <button
+                    key={nextTab}
+                    type="button"
+                    className="btn btn-ghost btn-xs"
+                    onClick={() => resetFilters(nextTab)}
+                    style={{
+                      background: tab === nextTab ? "var(--surface-3)" : "transparent",
+                      color: tab === nextTab ? "var(--text-1)" : "var(--text-3)",
+                    }}
+                  >
+                    {nextTab === "nodes" ? "Nodes" : "IP pools"}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="input input-search"
+                placeholder={
+                  tab === "nodes" ? "Search city, IP, country..." : "Search pool, CIDR, gateway..."
+                }
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+              <select
+                className="select"
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
+                {tab === "nodes" ? (
+                  <>
+                    <option value="all">All node states</option>
+                    <option value="online">Online</option>
+                    <option value="stale">Stale</option>
+                    <option value="offline">Offline</option>
+                    <option value="active">Active</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="draining">Draining</option>
+                    <option value="disabled">Disabled</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="all">All pool states</option>
+                    <option value="active">Active</option>
+                    <option value="reserved">Reserved</option>
+                    <option value="exhausted">Exhausted</option>
+                  </>
+                )}
+              </select>
+              <div className="tbl-stats">
+                {tab === "nodes" ? (
+                  <>
+                    <span className="tbl-stat">
+                      <span className="tbl-stat-val green">{onlineCount}</span> online
+                    </span>
+                    <span className="tbl-stat">
+                      <span className="tbl-stat-val yellow">{staleCount}</span> stale
+                    </span>
+                    <span className="tbl-stat">
+                      <span className="tbl-stat-val">{nodes.length}</span> nodes
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="tbl-stat">
+                      <span className="tbl-stat-val green">{activePools}</span> active
+                    </span>
+                    <span className="tbl-stat">
+                      <span className="tbl-stat-val red">{exhaustedPools}</span> exhausted
+                    </span>
+                    <span className="tbl-stat">
+                      <span className="tbl-stat-val">{utilPct}%</span> IP util
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
-            <div
-              style={{
-                display: "flex",
-                gap: 4,
-                padding: 3,
-                background: "var(--surface-2)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--r-md)",
-              }}
-            >
-              {(["nodes", "pools"] as const).map((nextTab) => (
-                <button
-                  key={nextTab}
-                  type="button"
-                  className="btn btn-ghost btn-xs"
-                  onClick={() => resetFilters(nextTab)}
-                  style={{
-                    background: tab === nextTab ? "var(--surface-3)" : "transparent",
-                    color: tab === nextTab ? "var(--text-1)" : "var(--text-3)",
-                  }}
+          </div>
+          <div className="table-toolbar-footer">
+            {tab === "nodes" && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setShowModal(true)}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
                 >
-                  {nextTab === "nodes" ? "Nodes" : "IP pools"}
-                </button>
-              ))}
-            </div>
-            <input
-              className="input input-search"
-              placeholder={
-                tab === "nodes" ? "Search city, IP, country..." : "Search pool, CIDR, gateway..."
-              }
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
+                  <path
+                    fillRule="evenodd"
+                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                Enroll node
+              </button>
+            )}
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={filtered.length}
+              onPage={setPage}
+              onPageSize={(nextPageSize) => {
+                setPageSize(nextPageSize);
                 setPage(1);
               }}
             />
-            <select
-              className="select"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value);
-                setPage(1);
-              }}
-            >
-              {tab === "nodes" ? (
-                <>
-                  <option value="all">All node states</option>
-                  <option value="online">Online</option>
-                  <option value="stale">Stale</option>
-                  <option value="offline">Offline</option>
-                  <option value="active">Active</option>
-                  <option value="maintenance">Maintenance</option>
-                  <option value="draining">Draining</option>
-                  <option value="disabled">Disabled</option>
-                </>
-              ) : (
-                <>
-                  <option value="all">All pool states</option>
-                  <option value="active">Active</option>
-                  <option value="reserved">Reserved</option>
-                  <option value="exhausted">Exhausted</option>
-                </>
-              )}
-            </select>
-            <div className="tbl-stats">
-              {tab === "nodes" ? (
-                <>
-                  <span className="tbl-stat">
-                    <span className="tbl-stat-val green">{onlineCount}</span> online
-                  </span>
-                  <span className="tbl-stat">
-                    <span className="tbl-stat-val yellow">{staleCount}</span> stale
-                  </span>
-                  <span className="tbl-stat">
-                    <span className="tbl-stat-val">{nodes.length}</span> nodes
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="tbl-stat">
-                    <span className="tbl-stat-val green">{activePools}</span> active
-                  </span>
-                  <span className="tbl-stat">
-                    <span className="tbl-stat-val red">{exhaustedPools}</span> exhausted
-                  </span>
-                  <span className="tbl-stat">
-                    <span className="tbl-stat-val">{utilPct}%</span> IP util
-                  </span>
-                </>
-              )}
-            </div>
           </div>
-          {tab === "nodes" && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => setShowModal(true)}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              Enroll node
-            </button>
-          )}
-          <Pagination
-            page={page}
-            pageSize={pageSize}
-            total={filtered.length}
-            onPage={setPage}
-            onPageSize={(nextPageSize) => {
-              setPageSize(nextPageSize);
-              setPage(1);
-            }}
-          />
         </div>
         {tab === "nodes" ? <NodesTable nodes={pagedNodes} offset={(page - 1) * pageSize} /> : null}
         {tab === "pools" ? <PoolsTable pools={pagedPools} offset={(page - 1) * pageSize} /> : null}
@@ -386,8 +392,12 @@ function NodesTable({ nodes, offset }: { nodes: Node[]; offset: number }) {
             <Td variant="muted">{timeAgo(node.lastSeenAt)} ago</Td>
             <Td variant="actions">
               <TableActions>
+                <ActionLink href={`/dashboard/vpn-nodes/${node.id}`} label="Open node" />
+                <ActionLink
+                  href={`/dashboard/activity?node=${nodeLogLabel(node)}`}
+                  label="View logs"
+                />
                 <CopyActionButton value={node.publicIp} label="Copy IP" />
-                <ActionLink href={`/dashboard/activity?node=${node.id}`} label="Logs" />
                 {node.adminState === "active" && (
                   <MutationActionButton
                     action="maintenance"

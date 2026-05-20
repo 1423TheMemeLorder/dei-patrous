@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { FlagImg } from "../../components/FlagImg";
 import { Table, TableEmpty, Td, Th, Tr } from "../../components/Table";
@@ -48,6 +47,10 @@ function staleness(lastSeenAt: string): "online" | "stale" | "offline" {
   if (secs < 90) return "online";
   if (secs < 600) return "stale";
   return "offline";
+}
+
+function nodeLogLabel(node: Node) {
+  return `${node.countryCode.toLowerCase()}-${node.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
 function CapBar({ value, max }: { value: number; max: number }) {
@@ -313,74 +316,80 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
       {showModal && <AddNodeModal onClose={() => setShowModal(false)} />}
 
       <div className="card">
-        <div className="card-hdr">
-          <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-            <div style={{ minWidth: 160 }}>
-              <div className="card-title">VPN nodes</div>
-              <div className="card-sub">Health and capacity</div>
+        <div className="table-toolbar">
+          <div className="table-toolbar-main">
+            <div className="table-controls">
+              <input
+                className="input input-search"
+                placeholder="Search city, IP, country…"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+              <select
+                className="select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All states</option>
+                <option value="online">Online</option>
+                <option value="stale">Stale</option>
+                <option value="offline">Offline</option>
+                <option value="active">Admin: active</option>
+                <option value="maintenance">Admin: maintenance</option>
+                <option value="draining">Admin: draining</option>
+                <option value="disabled">Admin: disabled</option>
+              </select>
+              <div className="tbl-stats">
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val green">{onlineCount}</span> online
+                </span>
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val yellow">{staleCount}</span> stale
+                </span>
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val">{nodes.length}</span> nodes
+                </span>
+              </div>
             </div>
-            <input
-              className="input input-search"
-              placeholder="Search city, IP, country…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+          </div>
+          <div className="table-toolbar-footer">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setShowModal(true)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              Enroll node
+            </button>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={filtered.length}
+              onPage={setPage}
+              onPageSize={(n) => {
+                setPageSize(n);
                 setPage(1);
               }}
             />
-            <select
-              className="select"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All states</option>
-              <option value="online">Online</option>
-              <option value="stale">Stale</option>
-              <option value="offline">Offline</option>
-              <option value="active">Admin: active</option>
-              <option value="maintenance">Admin: maintenance</option>
-              <option value="draining">Admin: draining</option>
-              <option value="disabled">Admin: disabled</option>
-            </select>
-            <div className="tbl-stats">
-              <span className="tbl-stat">
-                <span className="tbl-stat-val green">{onlineCount}</span> online
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val yellow">{staleCount}</span> stale
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val">{nodes.length}</span> nodes
-              </span>
-            </div>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => setShowModal(true)}
-          >
-            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path
-                fillRule="evenodd"
-                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-            Enroll node
-          </button>
-          <Pagination
-            page={page}
-            pageSize={pageSize}
-            total={filtered.length}
-            onPage={setPage}
-            onPageSize={(n) => {
-              setPageSize(n);
-              setPage(1);
-            }}
-          />
         </div>
         <Table>
           <thead>
@@ -475,8 +484,12 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
                   <Td variant="muted">{timeAgo(n.lastSeenAt)} ago</Td>
                   <Td variant="actions">
                     <TableActions>
+                      <ActionLink href={`/dashboard/vpn-nodes/${n.id}`} label="Open node" />
+                      <ActionLink
+                        href={`/dashboard/activity?node=${nodeLogLabel(n)}`}
+                        label="View logs"
+                      />
                       <CopyActionButton value={n.publicIp} label="Copy IP" />
-                      <ActionLink href={`/dashboard/activity?node=${n.id}`} label="Logs" />
                       {n.adminState === "active" && (
                         <MutationActionButton
                           action="maintenance"

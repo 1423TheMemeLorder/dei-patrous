@@ -236,71 +236,72 @@ export default function ClientsView({
 
   return (
     <div className="card">
-      <div className="card-hdr">
-        <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-          <div style={{ minWidth: 180 }}>
-            <div className="card-title">Customers</div>
-            <div className="card-sub">Accounts, access, devices, and invoice history</div>
+      <div className="table-toolbar">
+        <div className="table-toolbar-main">
+          <div className="table-controls">
+            <input
+              className="input input-search"
+              placeholder="Search customer, email, latest invoice..."
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+            />
+            <select
+              className="select"
+              value={planFilter}
+              onChange={(event) => {
+                setPlanFilter(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All plans</option>
+              <option value="free">Free</option>
+              <option value="pro">Pro</option>
+              <option value="enterprise">Enterprise</option>
+            </select>
+            <select
+              className="select"
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All statuses</option>
+              <option value="active">Active customers</option>
+              <option value="suspended">Suspended customers</option>
+              <option value="pending-invoice">Has pending invoices</option>
+              <option value="settled-invoice">Has settled invoices</option>
+              <option value="billing-contact">Invoice-only contacts</option>
+            </select>
+            <div className="tbl-stats">
+              <span className="tbl-stat">
+                <span className="tbl-stat-val green">{activeCount}</span> active
+              </span>
+              <span className="tbl-stat">
+                <span className="tbl-stat-val yellow">{pendingInvoices.length}</span> pending
+                invoices
+              </span>
+              <span className="tbl-stat">
+                <span className="tbl-stat-val green">{money(settledRevenue)}</span> settled
+              </span>
+            </div>
           </div>
-          <input
-            className="input input-search"
-            placeholder="Search customer, email, latest invoice..."
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
+        </div>
+        <div className="table-toolbar-footer">
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={filtered.length}
+            onPage={setPage}
+            onPageSize={(nextPageSize) => {
+              setPageSize(nextPageSize);
               setPage(1);
             }}
           />
-          <select
-            className="select"
-            value={planFilter}
-            onChange={(event) => {
-              setPlanFilter(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All plans</option>
-            <option value="free">Free</option>
-            <option value="pro">Pro</option>
-            <option value="enterprise">Enterprise</option>
-          </select>
-          <select
-            className="select"
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All statuses</option>
-            <option value="active">Active customers</option>
-            <option value="suspended">Suspended customers</option>
-            <option value="pending-invoice">Has pending invoices</option>
-            <option value="settled-invoice">Has settled invoices</option>
-            <option value="billing-contact">Invoice-only contacts</option>
-          </select>
-          <div className="tbl-stats">
-            <span className="tbl-stat">
-              <span className="tbl-stat-val green">{activeCount}</span> active
-            </span>
-            <span className="tbl-stat">
-              <span className="tbl-stat-val yellow">{pendingInvoices.length}</span> pending invoices
-            </span>
-            <span className="tbl-stat">
-              <span className="tbl-stat-val green">{money(settledRevenue)}</span> settled
-            </span>
-          </div>
         </div>
-        <Pagination
-          page={page}
-          pageSize={pageSize}
-          total={filtered.length}
-          onPage={setPage}
-          onPageSize={(nextPageSize) => {
-            setPageSize(nextPageSize);
-            setPage(1);
-          }}
-        />
       </div>
       <Table>
         <thead>

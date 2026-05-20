@@ -62,73 +62,73 @@ export default function IpPoolsView({ pools }: { pools: Pool[] }) {
   return (
     <>
       <div className="card">
-        <div className="card-hdr">
-          <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-            <div style={{ minWidth: 160 }}>
-              <div className="card-title">IP pools</div>
-              <div className="card-sub">Regions and utilization</div>
-            </div>
-            <input
-              className="input input-search"
-              placeholder="Search name or CIDR…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-            {regions.length > 0 && (
+        <div className="table-toolbar">
+          <div className="table-toolbar-main">
+            <div className="table-controls">
+              <input
+                className="input input-search"
+                placeholder="Search name or CIDR…"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+              {regions.length > 0 && (
+                <select
+                  className="select"
+                  value={regionFilter}
+                  onChange={(e) => {
+                    setRegionFilter(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">All regions</option>
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select
                 className="select"
-                value={regionFilter}
+                value={statusFilter}
                 onChange={(e) => {
-                  setRegionFilter(e.target.value);
+                  setStatusFilter(e.target.value);
                   setPage(1);
                 }}
               >
-                <option value="all">All regions</option>
-                {regions.map((r) => (
-                  <option key={r} value={r}>
-                    {r.toUpperCase()}
-                  </option>
-                ))}
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="reserved">Reserved</option>
+                <option value="exhausted">Exhausted</option>
               </select>
-            )}
-            <select
-              className="select"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All statuses</option>
-              <option value="active">Active</option>
-              <option value="reserved">Reserved</option>
-              <option value="exhausted">Exhausted</option>
-            </select>
-            <div className="tbl-stats">
-              <span className="tbl-stat">
-                <span className="tbl-stat-val green">{activePools}</span> active
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val red">{exhaustedPools}</span> exh
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val">{utilPct}%</span> util
-              </span>
+              <div className="tbl-stats">
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val green">{activePools}</span> active
+                </span>
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val red">{exhaustedPools}</span> exh
+                </span>
+                <span className="tbl-stat">
+                  <span className="tbl-stat-val">{utilPct}%</span> util
+                </span>
+              </div>
             </div>
           </div>
-          <Pagination
-            page={page}
-            pageSize={pageSize}
-            total={filtered.length}
-            onPage={setPage}
-            onPageSize={(n) => {
-              setPageSize(n);
-              setPage(1);
-            }}
-          />
+          <div className="table-toolbar-footer">
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={filtered.length}
+              onPage={setPage}
+              onPageSize={(n) => {
+                setPageSize(n);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
         <Table>
           <thead>

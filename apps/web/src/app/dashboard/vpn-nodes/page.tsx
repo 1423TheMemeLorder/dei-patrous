@@ -14,6 +14,7 @@ type Node = {
   publicIp: string;
   listenPort: number;
   engine: string;
+  hostname: string;
   agentVersion: string;
   adminState: string;
   availableSlots: number;
@@ -24,6 +25,7 @@ type Node = {
   packetLossPct: number | null;
   rxMbps: number | null;
   txMbps: number | null;
+  handshakeAgeSeconds: number | null;
   wireguardPublicKey: string | null;
   enrolledAt: string;
   lastSeenAt: string;
