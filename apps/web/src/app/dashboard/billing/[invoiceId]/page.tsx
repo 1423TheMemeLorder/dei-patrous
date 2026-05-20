@@ -84,7 +84,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
               clipRule="evenodd"
             />
           </svg>
-          Back to Clients & Billing
+          Back to Customers
         </Link>
         <PrintButton />
       </div>

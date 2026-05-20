@@ -48,20 +48,6 @@ type Pool = {
   createdAt: string;
 };
 
-type ResourceRow =
-  | {
-      key: string;
-      type: "node";
-      node: Node;
-      pool?: never;
-    }
-  | {
-      key: string;
-      type: "pool";
-      node?: never;
-      pool: Pool;
-    };
-
 function timeAgo(iso: string) {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
   if (diff < 60) return `${diff}s`;
@@ -114,55 +100,72 @@ function UtilBar({ used, total }: { used: number; total: number }) {
   );
 }
 
-function rowTime(row: ResourceRow) {
-  return new Date(row.type === "node" ? row.node.lastSeenAt : row.pool.createdAt).getTime();
+function nodeStateBadge(node: Node) {
+  const status = staleness(node.lastSeenAt);
+  return (
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {status === "online" && <span className="badge badge-green">Online</span>}
+      {status === "stale" && <span className="badge badge-yellow">Stale</span>}
+      {status === "offline" && <span className="badge badge-red">Offline</span>}
+      {node.adminState === "active" && <span className="badge badge-gray">Active</span>}
+      {node.adminState === "maintenance" && <span className="badge badge-blue">Maintenance</span>}
+      {node.adminState === "draining" && <span className="badge badge-yellow">Draining</span>}
+      {node.adminState === "disabled" && <span className="badge badge-red">Disabled</span>}
+    </div>
+  );
 }
 
 export default function InfrastructureView({ nodes, pools }: { nodes: Node[]; pools: Pool[] }) {
+  const [tab, setTab] = useState<"nodes" | "pools">("nodes");
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [showModal, setShowModal] = useState(false);
 
-  const rows: ResourceRow[] = [
-    ...nodes.map((node) => ({ key: `node-${node.id}`, type: "node" as const, node })),
-    ...pools.map((pool) => ({ key: `pool-${pool.id}`, type: "pool" as const, pool })),
-  ].sort((a, b) => rowTime(b) - rowTime(a));
+  const onlineCount = nodes.filter((node) => staleness(node.lastSeenAt) === "online").length;
+  const staleCount = nodes.filter((node) => staleness(node.lastSeenAt) === "stale").length;
+  const activePools = pools.filter((pool) => pool.status === "active").length;
+  const exhaustedPools = pools.filter((pool) => pool.status === "exhausted").length;
+  const totalIps = pools.reduce((sum, pool) => sum + pool.totalIps, 0);
+  const assignedIps = pools.reduce((sum, pool) => sum + pool.assignedIps, 0);
+  const utilPct = totalIps > 0 ? Math.round((assignedIps / totalIps) * 100) : 0;
 
-  const filtered = rows.filter((row) => {
+  const filteredNodes = nodes.filter((node) => {
     const q = search.toLowerCase();
-    const matchType = typeFilter === "all" || row.type === typeFilter;
     const matchSearch =
       !q ||
-      (row.type === "node" &&
-        (row.node.city.toLowerCase().includes(q) ||
-          row.node.publicIp.includes(q) ||
-          row.node.countryName.toLowerCase().includes(q))) ||
-      (row.type === "pool" &&
-        (row.pool.name.toLowerCase().includes(q) ||
-          row.pool.cidr.includes(q) ||
-          row.pool.gateway.includes(q) ||
-          row.pool.region.toLowerCase().includes(q)));
-    const nodeState = row.type === "node" ? staleness(row.node.lastSeenAt) : null;
+      node.city.toLowerCase().includes(q) ||
+      node.publicIp.includes(q) ||
+      node.countryName.toLowerCase().includes(q);
+    const state = staleness(node.lastSeenAt);
     const matchStatus =
-      statusFilter === "all" ||
-      (row.type === "node" &&
-        (statusFilter === nodeState || statusFilter === row.node.adminState)) ||
-      (row.type === "pool" && statusFilter === row.pool.status);
-
-    return matchType && matchSearch && matchStatus;
+      statusFilter === "all" || statusFilter === state || statusFilter === node.adminState;
+    return matchSearch && matchStatus;
   });
 
-  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
-  const onlineCount = nodes.filter((n) => staleness(n.lastSeenAt) === "online").length;
-  const staleCount = nodes.filter((n) => staleness(n.lastSeenAt) === "stale").length;
-  const activePools = pools.filter((p) => p.status === "active").length;
-  const exhaustedPools = pools.filter((p) => p.status === "exhausted").length;
-  const totalIps = pools.reduce((s, p) => s + p.totalIps, 0);
-  const assignedIps = pools.reduce((s, p) => s + p.assignedIps, 0);
-  const utilPct = totalIps > 0 ? Math.round((assignedIps / totalIps) * 100) : 0;
+  const filteredPools = pools.filter((pool) => {
+    const q = search.toLowerCase();
+    const matchSearch =
+      !q ||
+      pool.name.toLowerCase().includes(q) ||
+      pool.cidr.includes(q) ||
+      pool.gateway.includes(q) ||
+      pool.region.toLowerCase().includes(q);
+    const matchStatus = statusFilter === "all" || statusFilter === pool.status;
+    return matchSearch && matchStatus;
+  });
+
+  const filtered = tab === "nodes" ? filteredNodes : filteredPools;
+  const pagedNodes = filteredNodes.slice((page - 1) * pageSize, page * pageSize);
+  const pagedPools = filteredPools.slice((page - 1) * pageSize, page * pageSize);
+
+  function resetFilters(nextTab: "nodes" | "pools") {
+    setTab(nextTab);
+    setSearch("");
+    setStatusFilter("all");
+    setPage(1);
+  }
 
   return (
     <>
@@ -171,318 +174,339 @@ export default function InfrastructureView({ nodes, pools }: { nodes: Node[]; po
       <div className="card">
         <div className="card-hdr">
           <div className="filters-bar" style={{ margin: 0, flex: 1 }}>
-            <div style={{ minWidth: 190 }}>
-              <div className="card-title">Nodes & IP pools</div>
-              <div className="card-sub">
-                Infrastructure resources, capacity, and routing inventory
-              </div>
+            <div style={{ minWidth: 180 }}>
+              <div className="card-title">Network</div>
+              <div className="card-sub">Node operations and address pool allocation</div>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                gap: 4,
+                padding: 3,
+                background: "var(--surface-2)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--r-md)",
+              }}
+            >
+              {(["nodes", "pools"] as const).map((nextTab) => (
+                <button
+                  key={nextTab}
+                  type="button"
+                  className="btn btn-ghost btn-xs"
+                  onClick={() => resetFilters(nextTab)}
+                  style={{
+                    background: tab === nextTab ? "var(--surface-3)" : "transparent",
+                    color: tab === nextTab ? "var(--text-1)" : "var(--text-3)",
+                  }}
+                >
+                  {nextTab === "nodes" ? "Nodes" : "IP pools"}
+                </button>
+              ))}
             </div>
             <input
               className="input input-search"
-              placeholder="Search city, IP, CIDR, pool..."
+              placeholder={
+                tab === "nodes" ? "Search city, IP, country..." : "Search pool, CIDR, gateway..."
+              }
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(event) => {
+                setSearch(event.target.value);
                 setPage(1);
               }}
             />
             <select
               className="select"
-              value={typeFilter}
-              onChange={(e) => {
-                setTypeFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All resources</option>
-              <option value="node">Nodes</option>
-              <option value="pool">IP pools</option>
-            </select>
-            <select
-              className="select"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
                 setPage(1);
               }}
             >
-              <option value="all">All states</option>
-              <option value="online">Node: online</option>
-              <option value="stale">Node: stale</option>
-              <option value="offline">Node: offline</option>
-              <option value="active">Active</option>
-              <option value="maintenance">Node: maintenance</option>
-              <option value="draining">Node: draining</option>
-              <option value="disabled">Node: disabled</option>
-              <option value="reserved">Pool: reserved</option>
-              <option value="exhausted">Pool: exhausted</option>
+              {tab === "nodes" ? (
+                <>
+                  <option value="all">All node states</option>
+                  <option value="online">Online</option>
+                  <option value="stale">Stale</option>
+                  <option value="offline">Offline</option>
+                  <option value="active">Active</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="draining">Draining</option>
+                  <option value="disabled">Disabled</option>
+                </>
+              ) : (
+                <>
+                  <option value="all">All pool states</option>
+                  <option value="active">Active</option>
+                  <option value="reserved">Reserved</option>
+                  <option value="exhausted">Exhausted</option>
+                </>
+              )}
             </select>
             <div className="tbl-stats">
-              <span className="tbl-stat">
-                <span className="tbl-stat-val green">{onlineCount}</span> online
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val yellow">{staleCount}</span> stale
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val green">{activePools}</span> active pools
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val red">{exhaustedPools}</span> exhausted
-              </span>
-              <span className="tbl-stat">
-                <span className="tbl-stat-val">{utilPct}%</span> IP util
-              </span>
+              {tab === "nodes" ? (
+                <>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val green">{onlineCount}</span> online
+                  </span>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val yellow">{staleCount}</span> stale
+                  </span>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val">{nodes.length}</span> nodes
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val green">{activePools}</span> active
+                  </span>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val red">{exhaustedPools}</span> exhausted
+                  </span>
+                  <span className="tbl-stat">
+                    <span className="tbl-stat-val">{utilPct}%</span> IP util
+                  </span>
+                </>
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => setShowModal(true)}
-          >
-            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path
-                fillRule="evenodd"
-                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-            Enroll node
-          </button>
+          {tab === "nodes" && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setShowModal(true)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              Enroll node
+            </button>
+          )}
           <Pagination
             page={page}
             pageSize={pageSize}
             total={filtered.length}
             onPage={setPage}
-            onPageSize={(n) => {
-              setPageSize(n);
+            onPageSize={(nextPageSize) => {
+              setPageSize(nextPageSize);
               setPage(1);
             }}
           />
         </div>
-        <Table>
-          <thead>
-            <tr>
-              <Th width={40}>#</Th>
-              <Th>Resource</Th>
-              <Th>Network</Th>
-              <Th>State</Th>
-              <Th>Capacity</Th>
-              <Th>Telemetry</Th>
-              <Th>Updated</Th>
-              <Th />
-            </tr>
-          </thead>
-          <tbody>
-            {paged.length === 0 && (
-              <TableEmpty
-                colSpan={8}
-                title="No infrastructure resources found"
-                sub="Try adjusting your filters"
-              />
-            )}
-            {paged.map((row, i) =>
-              row.type === "node" ? (
-                <NodeResourceRow
-                  key={row.key}
-                  index={(page - 1) * pageSize + i + 1}
-                  node={row.node}
-                />
-              ) : (
-                <PoolResourceRow
-                  key={row.key}
-                  index={(page - 1) * pageSize + i + 1}
-                  pool={row.pool}
-                />
-              ),
-            )}
-          </tbody>
-        </Table>
+        {tab === "nodes" ? <NodesTable nodes={pagedNodes} offset={(page - 1) * pageSize} /> : null}
+        {tab === "pools" ? <PoolsTable pools={pagedPools} offset={(page - 1) * pageSize} /> : null}
       </div>
     </>
   );
 }
 
-function NodeResourceRow({ index, node }: { index: number; node: Node }) {
-  const status = staleness(node.lastSeenAt);
-
+function NodesTable({ nodes, offset }: { nodes: Node[]; offset: number }) {
   return (
-    <Tr>
-      <Td variant="num">{index}</Td>
-      <Td>
-        <div
-          className="tbl-td--primary"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-        >
-          <FlagImg cc={node.countryCode} /> {node.city}
-        </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>
-          <span className="badge badge-blue" style={{ marginRight: 6 }}>
-            Node
-          </span>
-          {node.countryName}
-        </div>
-      </Td>
-      <Td variant="mono">
-        {node.publicIp}
-        <span style={{ color: "var(--text-4)" }}>:{node.listenPort}</span>
-      </Td>
-      <Td>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {status === "online" && <span className="badge badge-green">Online</span>}
-          {status === "stale" && <span className="badge badge-yellow">Stale</span>}
-          {status === "offline" && <span className="badge badge-red">Offline</span>}
-          {node.adminState === "active" && <span className="badge badge-gray">Active</span>}
-          {node.adminState === "maintenance" && (
-            <span className="badge badge-blue">Maintenance</span>
-          )}
-          {node.adminState === "draining" && <span className="badge badge-yellow">Draining</span>}
-          {node.adminState === "disabled" && <span className="badge badge-red">Disabled</span>}
-        </div>
-      </Td>
-      <Td>
-        <CapBar value={node.connectedClients} max={node.availableSlots} />
-      </Td>
-      <Td>
-        <div className="health-row" style={{ gap: 10 }}>
-          {node.cpuLoadPct !== null && (
-            <div className="h-metric">
+    <Table>
+      <thead>
+        <tr>
+          <Th width={40}>#</Th>
+          <Th>Node</Th>
+          <Th>Public endpoint</Th>
+          <Th>State</Th>
+          <Th>Client capacity</Th>
+          <Th>Health</Th>
+          <Th>Last seen</Th>
+          <Th />
+        </tr>
+      </thead>
+      <tbody>
+        {nodes.length === 0 && (
+          <TableEmpty colSpan={8} title="No nodes found" sub="Enroll a node to get started" />
+        )}
+        {nodes.map((node, index) => (
+          <Tr key={node.id}>
+            <Td variant="num">{offset + index + 1}</Td>
+            <Td>
               <div
-                className="h-metric-v"
-                style={{
-                  color:
-                    node.cpuLoadPct > 80
-                      ? "var(--red)"
-                      : node.cpuLoadPct > 60
-                        ? "var(--yellow)"
-                        : "var(--text-1)",
-                }}
+                className="tbl-td--primary"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
-                {node.cpuLoadPct}%
+                <FlagImg cc={node.countryCode} /> {node.city}
               </div>
-              <div className="h-metric-k">CPU</div>
-            </div>
-          )}
-          {node.memoryUsedPct !== null && (
-            <div className="h-metric">
-              <div className="h-metric-v">{node.memoryUsedPct}%</div>
-              <div className="h-metric-k">RAM</div>
-            </div>
-          )}
-          {node.latencyMs !== null && (
-            <div className="h-metric">
-              <div className="h-metric-v">{node.latencyMs}ms</div>
-              <div className="h-metric-k">RTT</div>
-            </div>
-          )}
-        </div>
-      </Td>
-      <Td variant="muted">{timeAgo(node.lastSeenAt)} ago</Td>
-      <Td variant="actions">
-        <TableActions>
-          <CopyActionButton value={node.publicIp} label="Copy IP" />
-          <ActionLink href={`/dashboard/activity?node=${node.id}`} label="Logs" />
-          {node.adminState === "active" && (
-            <MutationActionButton
-              action="maintenance"
-              url={`/api/admin/nodes/${node.id}`}
-              label="Maintain"
-              variant="ghost"
-              confirm={`Put ${node.city} into maintenance mode? It will stop accepting new connections.`}
-            />
-          )}
-          {node.adminState === "maintenance" && (
-            <MutationActionButton
-              action="activate"
-              url={`/api/admin/nodes/${node.id}`}
-              label="Activate"
-              variant="success"
-              confirm={`Activate ${node.city}? It will resume accepting connections.`}
-            />
-          )}
-          {node.adminState !== "disabled" && node.adminState !== "draining" && (
-            <MutationActionButton
-              action="drain"
-              url={`/api/admin/nodes/${node.id}`}
-              label="Drain"
-              variant="danger"
-              confirm={`Drain ${node.city}?`}
-            />
-          )}
-        </TableActions>
-      </Td>
-    </Tr>
+              <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>{node.countryName}</div>
+            </Td>
+            <Td variant="mono">
+              {node.publicIp}
+              <span style={{ color: "var(--text-4)" }}>:{node.listenPort}</span>
+            </Td>
+            <Td>{nodeStateBadge(node)}</Td>
+            <Td>
+              <CapBar value={node.connectedClients} max={node.availableSlots} />
+            </Td>
+            <Td>
+              <div className="health-row" style={{ gap: 10 }}>
+                {node.cpuLoadPct !== null && (
+                  <div className="h-metric">
+                    <div
+                      className="h-metric-v"
+                      style={{
+                        color:
+                          node.cpuLoadPct > 80
+                            ? "var(--red)"
+                            : node.cpuLoadPct > 60
+                              ? "var(--yellow)"
+                              : "var(--text-1)",
+                      }}
+                    >
+                      {node.cpuLoadPct}%
+                    </div>
+                    <div className="h-metric-k">CPU</div>
+                  </div>
+                )}
+                {node.memoryUsedPct !== null && (
+                  <div className="h-metric">
+                    <div className="h-metric-v">{node.memoryUsedPct}%</div>
+                    <div className="h-metric-k">RAM</div>
+                  </div>
+                )}
+                {node.latencyMs !== null && (
+                  <div className="h-metric">
+                    <div className="h-metric-v">{node.latencyMs}ms</div>
+                    <div className="h-metric-k">RTT</div>
+                  </div>
+                )}
+              </div>
+            </Td>
+            <Td variant="muted">{timeAgo(node.lastSeenAt)} ago</Td>
+            <Td variant="actions">
+              <TableActions>
+                <CopyActionButton value={node.publicIp} label="Copy IP" />
+                <ActionLink href={`/dashboard/activity?node=${node.id}`} label="Logs" />
+                {node.adminState === "active" && (
+                  <MutationActionButton
+                    action="maintenance"
+                    url={`/api/admin/nodes/${node.id}`}
+                    label="Maintain"
+                    variant="ghost"
+                    confirm={`Put ${node.city} into maintenance mode? It will stop accepting new connections.`}
+                  />
+                )}
+                {node.adminState === "maintenance" && (
+                  <MutationActionButton
+                    action="activate"
+                    url={`/api/admin/nodes/${node.id}`}
+                    label="Activate"
+                    variant="success"
+                    confirm={`Activate ${node.city}? It will resume accepting connections.`}
+                  />
+                )}
+                {node.adminState !== "disabled" && node.adminState !== "draining" && (
+                  <MutationActionButton
+                    action="drain"
+                    url={`/api/admin/nodes/${node.id}`}
+                    label="Drain"
+                    variant="danger"
+                    confirm={`Drain ${node.city}?`}
+                  />
+                )}
+              </TableActions>
+            </Td>
+          </Tr>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
-function PoolResourceRow({ index, pool }: { index: number; pool: Pool }) {
+function PoolsTable({ pools, offset }: { pools: Pool[]; offset: number }) {
   return (
-    <Tr>
-      <Td variant="num">{index}</Td>
-      <Td>
-        <div
-          className="tbl-td--primary"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-        >
-          <FlagImg cc={pool.countryCode} /> {pool.name}
-        </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>
-          <span className="badge badge-purple" style={{ marginRight: 6 }}>
-            IP pool
-          </span>
-          {pool.region || "Unmapped"}
-        </div>
-      </Td>
-      <Td>
-        <div className="tbl-td--primary" style={{ fontFamily: "var(--font-mono)" }}>
-          {pool.cidr}
-        </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>
-          Gateway {pool.gateway}
-        </div>
-      </Td>
-      <Td>
-        {pool.status === "active" && <span className="badge badge-green">Active</span>}
-        {pool.status === "reserved" && <span className="badge badge-blue">Reserved</span>}
-        {pool.status === "exhausted" && <span className="badge badge-red">Exhausted</span>}
-      </Td>
-      <Td style={{ minWidth: 160 }}>
-        <UtilBar used={pool.assignedIps} total={pool.totalIps} />
-      </Td>
-      <Td variant="muted">Address allocation</Td>
-      <Td variant="muted">{formatDate(pool.createdAt)}</Td>
-      <Td variant="actions">
-        <TableActions>
-          <CopyActionButton value={pool.cidr} label="Copy CIDR" />
-          {pool.status === "reserved" && (
-            <MutationActionButton
-              action="activate"
-              url={`/api/admin/ip-pools/${pool.id}`}
-              label="Activate"
-              variant="success"
-              confirm={`Activate pool ${pool.name}? It will start being used for device assignments.`}
-            />
-          )}
-          {pool.status === "active" && (
-            <MutationActionButton
-              action="reserve"
-              url={`/api/admin/ip-pools/${pool.id}`}
-              label="Reserve"
-              variant="ghost"
-              confirm={`Reserve pool ${pool.name}? It will stop accepting new assignments.`}
-            />
-          )}
-          {pool.status !== "exhausted" && (
-            <MutationActionButton
-              action="exhaust"
-              url={`/api/admin/ip-pools/${pool.id}`}
-              label="Exhaust"
-              variant="danger"
-              confirm={`Mark ${pool.name} as exhausted?`}
-            />
-          )}
-        </TableActions>
-      </Td>
-    </Tr>
+    <Table>
+      <thead>
+        <tr>
+          <Th width={40}>#</Th>
+          <Th>Pool</Th>
+          <Th>CIDR</Th>
+          <Th>Gateway</Th>
+          <Th>Region</Th>
+          <Th>Status</Th>
+          <Th>Address usage</Th>
+          <Th />
+        </tr>
+      </thead>
+      <tbody>
+        {pools.length === 0 && <TableEmpty colSpan={8} title="No IP pools found" />}
+        {pools.map((pool, index) => (
+          <Tr key={pool.id}>
+            <Td variant="num">{offset + index + 1}</Td>
+            <Td variant="primary">{pool.name}</Td>
+            <Td variant="mono">{pool.cidr}</Td>
+            <Td variant="mono" style={{ color: "var(--text-3)" }}>
+              {pool.gateway}
+            </Td>
+            <Td>
+              {pool.region ? (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <FlagImg cc={pool.countryCode} />
+                  <span style={{ fontSize: 12, color: "var(--text-3)" }}>
+                    {pool.region.toUpperCase()}
+                  </span>
+                </span>
+              ) : (
+                <span className="tbl-td--muted">-</span>
+              )}
+              <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 5 }}>
+                Created {formatDate(pool.createdAt)}
+              </div>
+            </Td>
+            <Td>
+              {pool.status === "active" && <span className="badge badge-green">Active</span>}
+              {pool.status === "reserved" && <span className="badge badge-blue">Reserved</span>}
+              {pool.status === "exhausted" && <span className="badge badge-red">Exhausted</span>}
+            </Td>
+            <Td style={{ minWidth: 160 }}>
+              <UtilBar used={pool.assignedIps} total={pool.totalIps} />
+            </Td>
+            <Td variant="actions">
+              <TableActions>
+                <CopyActionButton value={pool.cidr} label="Copy CIDR" />
+                {pool.status === "reserved" && (
+                  <MutationActionButton
+                    action="activate"
+                    url={`/api/admin/ip-pools/${pool.id}`}
+                    label="Activate"
+                    variant="success"
+                    confirm={`Activate pool ${pool.name}? It will start being used for device assignments.`}
+                  />
+                )}
+                {pool.status === "active" && (
+                  <MutationActionButton
+                    action="reserve"
+                    url={`/api/admin/ip-pools/${pool.id}`}
+                    label="Reserve"
+                    variant="ghost"
+                    confirm={`Reserve pool ${pool.name}? It will stop accepting new assignments.`}
+                  />
+                )}
+                {pool.status !== "exhausted" && (
+                  <MutationActionButton
+                    action="exhaust"
+                    url={`/api/admin/ip-pools/${pool.id}`}
+                    label="Exhaust"
+                    variant="danger"
+                    confirm={`Mark ${pool.name} as exhausted?`}
+                  />
+                )}
+              </TableActions>
+            </Td>
+          </Tr>
+        ))}
+      </tbody>
+    </Table>
   );
 }
