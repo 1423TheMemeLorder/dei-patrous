@@ -6,7 +6,6 @@ import { Table, TableEmpty, Td, Th, Tr } from "../../components/Table";
 import { Pagination } from "../components/Pagination";
 import {
   ActionLink,
-  CopyActionButton,
   MutationActionButton,
   TableActions,
 } from "../components/TableActions";
@@ -39,10 +38,7 @@ type Invoice = {
   createdAt: string;
 };
 
-type CustomerRow = {
-  key: string;
-  email: string;
-  client: Client | null;
+type SubscriberRow = Client & {
   invoices: Invoice[];
 };
 
@@ -104,6 +100,7 @@ function clientStatusBadge(status: string) {
 function invoiceStatusBadge(status: string) {
   if (status === "settled") return <span className="badge badge-green">Settled</span>;
   if (status === "pending") return <span className="badge badge-yellow">Pending</span>;
+  if (status === "new") return <span className="badge badge-blue">Open</span>;
   if (status === "invalid") return <span className="badge badge-red">Invalid</span>;
   return <span className="badge badge-gray">Expired</span>;
 }
@@ -139,15 +136,7 @@ function latestInvoice(invoices: Invoice[]) {
   return invoices[0] ?? null;
 }
 
-function actionableInvoice(invoices: Invoice[]) {
-  return (
-    invoices.find((invoice) => invoice.status === "pending") ??
-    invoices.find((invoice) => invoice.status === "settled") ??
-    null
-  );
-}
-
-function buildRows(clients: Client[], invoices: Invoice[]): CustomerRow[] {
+function buildRows(clients: Client[], invoices: Invoice[]): SubscriberRow[] {
   const invoicesByEmail = new Map<string, Invoice[]>();
 
   for (const invoice of invoices) {
@@ -159,32 +148,12 @@ function buildRows(clients: Client[], invoices: Invoice[]): CustomerRow[] {
     entries.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  const rows: CustomerRow[] = clients.map((client) => ({
-    key: `client-${client.id}`,
-    email: client.email,
-    client,
+  return clients.map((client) => ({
+    ...client,
     invoices: invoicesByEmail.get(client.email.toLowerCase()) ?? [],
-  }));
-
-  const clientEmails = new Set(clients.map((client) => client.email.toLowerCase()));
-  for (const [email, emailInvoices] of invoicesByEmail) {
-    if (!clientEmails.has(email)) {
-      rows.push({
-        key: `billing-contact-${email}`,
-        email: emailInvoices[0]?.clientEmail ?? email,
-        client: null,
-        invoices: emailInvoices,
-      });
-    }
-  }
-
-  return rows.sort((a, b) => {
-    const aTime = new Date(
-      latestInvoice(a.invoices)?.createdAt ?? a.client?.lastPaidAt ?? 0,
-    ).getTime();
-    const bTime = new Date(
-      latestInvoice(b.invoices)?.createdAt ?? b.client?.lastPaidAt ?? 0,
-    ).getTime();
+  })).sort((a, b) => {
+    const aTime = new Date(latestInvoice(a.invoices)?.createdAt ?? a.lastPaidAt ?? 0).getTime();
+    const bTime = new Date(latestInvoice(b.invoices)?.createdAt ?? b.lastPaidAt ?? 0).getTime();
     return bTime - aTime;
   });
 }
@@ -205,32 +174,21 @@ export default function ClientsView({
   const rows = buildRows(clients, invoices);
   const filtered = rows.filter((row) => {
     const q = search.toLowerCase();
-    const latest = latestInvoice(row.invoices);
     const matchSearch =
       !q ||
       row.email.toLowerCase().includes(q) ||
-      row.client?.name.toLowerCase().includes(q) ||
-      latest?.btcpayId.toLowerCase().includes(q);
-    const matchPlan =
-      planFilter === "all" || row.client?.plan === planFilter || latest?.plan === planFilter;
-    const hasPending = row.invoices.some((invoice) => invoice.status === "pending");
-    const hasSettled = row.invoices.some((invoice) => invoice.status === "settled");
-    const matchStatus =
-      statusFilter === "all" ||
-      row.client?.status === statusFilter ||
-      (statusFilter === "pending-invoice" && hasPending) ||
-      (statusFilter === "settled-invoice" && hasSettled) ||
-      (statusFilter === "billing-contact" && !row.client);
+      row.name.toLowerCase().includes(q);
+    const matchPlan = planFilter === "all" || row.plan === planFilter;
+    const matchStatus = statusFilter === "all" || row.status === statusFilter;
 
     return matchSearch && matchPlan && matchStatus;
   });
 
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
   const activeCount = clients.filter((client) => client.status === "active").length;
+  const suspendedCount = clients.filter((client) => client.status === "suspended").length;
+  const deviceCount = clients.reduce((sum, client) => sum + client.devices, 0);
   const pendingInvoices = invoices.filter((invoice) => invoice.status === "pending");
-  const settledRevenue = invoices
-    .filter((invoice) => invoice.status === "settled")
-    .reduce((sum, invoice) => sum + Number(invoice.amountUsd), 0);
 
   return (
     <div className="card">
@@ -239,7 +197,7 @@ export default function ClientsView({
           <div className="table-controls">
             <input
               className="input input-search"
-              placeholder="Search subscriber, email, latest invoice..."
+              placeholder="Search name or email..."
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
@@ -271,20 +229,19 @@ export default function ClientsView({
               <option value="active">Active subscribers</option>
               <option value="pending">Pending subscribers</option>
               <option value="suspended">Suspended subscribers</option>
-              <option value="pending-invoice">Has pending invoices</option>
-              <option value="settled-invoice">Has settled invoices</option>
-              <option value="billing-contact">Invoice-only contacts</option>
             </select>
             <div className="tbl-stats">
               <span className="tbl-stat">
                 <span className="tbl-stat-val green">{activeCount}</span> active
               </span>
               <span className="tbl-stat">
-                <span className="tbl-stat-val yellow">{pendingInvoices.length}</span> pending
-                invoices
+                <span className="tbl-stat-val red">{suspendedCount}</span> suspended
               </span>
               <span className="tbl-stat">
-                <span className="tbl-stat-val green">{money(settledRevenue)}</span> settled
+                <span className="tbl-stat-val">{deviceCount}</span> devices
+              </span>
+              <span className="tbl-stat">
+                <span className="tbl-stat-val yellow">{pendingInvoices.length}</span> pending bills
               </span>
             </div>
           </div>
@@ -307,176 +264,125 @@ export default function ClientsView({
           <tr>
             <Th width={40}>#</Th>
             <Th>Subscriber</Th>
-            <Th>Access</Th>
-            <Th>Region / devices</Th>
-            <Th>Invoices</Th>
-            <Th>Latest invoice</Th>
-            <Th>Revenue</Th>
+            <Th>Plan</Th>
+            <Th>Status</Th>
+            <Th>Devices</Th>
+            <Th>Region</Th>
+            <Th>Access until</Th>
+            <Th>Billing</Th>
             <Th />
           </tr>
         </thead>
         <tbody>
           {paged.length === 0 && (
-            <TableEmpty colSpan={8} title="No customers found" sub="Try adjusting your filters" />
+            <TableEmpty colSpan={9} title="No subscribers found" sub="Try adjusting your filters" />
           )}
           {paged.map((row, index) => {
             const latest = latestInvoice(row.invoices);
-            const actionable = actionableInvoice(row.invoices);
             const pendingCount = row.invoices.filter(
               (invoice) => invoice.status === "pending",
             ).length;
             const settledCount = row.invoices.filter(
               (invoice) => invoice.status === "settled",
             ).length;
-            const settledTotal = row.invoices
-              .filter((invoice) => invoice.status === "settled")
-              .reduce((sum, invoice) => sum + Number(invoice.amountUsd), 0);
             const pendingTotal = row.invoices
               .filter((invoice) => invoice.status === "pending")
               .reduce((sum, invoice) => sum + Number(invoice.amountUsd), 0);
 
             return (
-              <Tr key={row.key}>
+              <Tr key={row.id}>
                 <Td variant="num">{(page - 1) * pageSize + index + 1}</Td>
                 <Td>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div className="avatar">{initials(row.client?.name ?? row.email)}</div>
+                    <div className="avatar">{initials(row.name)}</div>
                     <div>
-                      <div className="tbl-td--primary">
-                        {row.client?.name ?? "Invoice-only contact"}
-                      </div>
+                      <div className="tbl-td--primary">{row.name}</div>
                       <div style={{ fontSize: 12, color: "var(--text-3)" }}>{row.email}</div>
                     </div>
                   </div>
                 </Td>
                 <Td>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {planBadge(row.client?.plan ?? latest?.plan ?? "free")}
-                    {row.client ? (
-                      clientStatusBadge(row.client.status)
-                    ) : (
-                      <span className="badge badge-gray">No account</span>
-                    )}
+                  {planBadge(row.plan)}
+                </Td>
+                <Td>
+                  {clientStatusBadge(row.status)}
+                </Td>
+                <Td>
+                  <div className="tbl-td--primary">
+                    {row.devices} / 3
                   </div>
                   <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 5 }}>
-                    Access ends {formatDate(row.client?.accessEndsAt ?? null)}
+                    active devices
                   </div>
                 </Td>
                 <Td>
-                  {row.client?.region ? (
+                  {row.region ? (
                     <span
                       style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                      title={row.client.region}
+                      title={row.region}
                     >
-                      <FlagImg cc={regionCC(row.client.region)} />
+                      <FlagImg cc={regionCC(row.region)} />
                       <span style={{ fontSize: 12, color: "var(--text-3)" }}>
-                        {row.client.region.toUpperCase()}
+                        {row.region.toUpperCase()}
                       </span>
                     </span>
                   ) : (
                     <span className="tbl-td--muted">-</span>
                   )}
-                  {row.client && (
-                    <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 5 }}>
-                      {row.client.devices} device{row.client.devices === 1 ? "" : "s"}
-                    </div>
-                  )}
+                </Td>
+                <Td variant="muted">
+                  {formatDate(row.accessEndsAt)}
                 </Td>
                 <Td>
-                  <div className="tbl-td--primary">
-                    {row.invoices.length} invoice{row.invoices.length === 1 ? "" : "s"}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 5 }}>
-                    {pendingCount} pending / {settledCount} settled
-                  </div>
-                </Td>
-                <Td>
-                  {latest ? (
+                  {row.plan === "free" ? (
+                    <>
+                      <span className="badge badge-gray">Free plan</span>
+                      <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 5 }}>
+                        No payment required
+                      </div>
+                    </>
+                  ) : latest ? (
                     <>
                       <div
                         style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}
                       >
                         {invoiceStatusBadge(latest.status)}
-                        <span className="tbl-td--mono" style={{ fontSize: 11.5 }}>
-                          {latest.btcpayId.slice(0, 14)}...
-                        </span>
                       </div>
                       <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 5 }}>
-                        {money(latest.amountUsd)} / {formatDate(latest.createdAt)}
+                        {pendingCount > 0
+                          ? `${money(pendingTotal)} pending`
+                          : `${settledCount} settled invoice${settledCount === 1 ? "" : "s"}`}
                       </div>
                     </>
                   ) : (
-                    <span className="tbl-td--muted">No invoices</span>
+                    <span className="tbl-td--muted">No billing</span>
                   )}
                 </Td>
-                <Td>
-                  <div className="tbl-td--primary">{money(settledTotal)}</div>
-                  <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 5 }}>
-                    {money(pendingTotal)} pending
-                  </div>
-                </Td>
                 <Td variant="actions">
-                  <TableActions>
-                    {row.client && (
-                      <ActionLink href={`/dashboard/clients/${row.client.id}`} label="View" />
-                    )}
-                    {row.client && (
-                      <ActionLink
-                        href={`/dashboard/clients/${row.client.id}/billing`}
-                        label="Invoices"
-                      />
-                    )}
-                    {latest && <CopyActionButton value={latest.btcpayId} label="Copy latest ID" />}
-                    {row.client && (
-                      <MutationActionButton
-                        action="send-reset-email"
-                        url={`/api/admin/clients/${row.client.id}/actions`}
-                        label="Reset"
-                        variant="ghost"
-                        confirm={`Send a password reset email to ${row.client.name}?`}
-                      />
-                    )}
-                    {row.client?.status === "active" && (
+                  <TableActions label="Subscriber">
+                    <ActionLink href={`/dashboard/clients/${row.id}`} label="Open profile" />
+                    <ActionLink href={`/dashboard/clients/${row.id}/billing`} label="Billing" />
+                    <MutationActionButton
+                      action="send-reset-email"
+                      url={`/api/admin/clients/${row.id}/actions`}
+                      label="Send reset"
+                      variant="ghost"
+                      confirm={`Send a password reset email to ${row.name}?`}
+                    />
+                    {row.status === "active" && (
                       <MutationActionButton
                         action="suspend"
-                        url={`/api/admin/clients/${row.client.id}/actions`}
+                        url={`/api/admin/clients/${row.id}/actions`}
                         label="Suspend"
                         variant="danger"
-                        confirm={`Suspend ${row.client.name}?`}
+                        confirm={`Suspend VPN access for ${row.name}?`}
                       />
                     )}
-                    {row.client?.status === "suspended" && (
+                    {row.status === "suspended" && (
                       <ReactivationActionButton
-                        clientId={row.client.id}
-                        clientName={row.client.name}
-                        url={`/api/admin/clients/${row.client.id}/actions`}
-                      />
-                    )}
-                    {actionable?.status === "pending" && (
-                      <MutationActionButton
-                        action="settle"
-                        url={`/api/admin/invoices/${actionable.id}`}
-                        label="Settle latest pending"
-                        variant="success"
-                        confirm="Manually settle this pending invoice?"
-                      />
-                    )}
-                    {actionable?.status === "pending" && (
-                      <MutationActionButton
-                        action="expire"
-                        url={`/api/admin/invoices/${actionable.id}`}
-                        label="Expire latest pending"
-                        variant="danger"
-                        confirm="Expire this pending invoice? This cannot be undone."
-                      />
-                    )}
-                    {actionable?.status === "settled" && (
-                      <MutationActionButton
-                        action="invalidate"
-                        url={`/api/admin/invoices/${actionable.id}`}
-                        label="Invalidate latest settled"
-                        variant="danger"
-                        confirm="Invalidate this settled invoice?"
+                        clientId={row.id}
+                        clientName={row.name}
+                        url={`/api/admin/clients/${row.id}/actions`}
                       />
                     )}
                   </TableActions>

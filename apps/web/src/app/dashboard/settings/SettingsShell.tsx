@@ -11,6 +11,7 @@ interface Config {
   btcpay: string | null;
   sessionTtl: number;
   staleAfter: number;
+  clientDeviceLimit: number;
 }
 
 function EnvBadge({ value }: { value: string }) {
@@ -188,6 +189,18 @@ function PoliciesSection({ config }: { config: Config }) {
           </div>
           <div className="stg2-dial-hint">
             <code className="stg2-code">NODE_STALE_AFTER_SECONDS</code> — API env
+          </div>
+        </div>
+      </div>
+
+      <div className="stg2-endpoint-table" style={{ borderTop: "1px solid var(--border)" }}>
+        <div className="stg2-endpoint-row">
+          <div className="stg2-endpoint-left">
+            <span className="dot dot-green" />
+            <span className="stg2-endpoint-key">CLIENT_DEVICE_LIMIT</span>
+          </div>
+          <div className="stg2-endpoint-val">
+            <span className="stg2-mono">{config.clientDeviceLimit} devices per user</span>
           </div>
         </div>
       </div>

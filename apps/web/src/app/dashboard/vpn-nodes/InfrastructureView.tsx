@@ -6,7 +6,6 @@ import { Table, TableEmpty, Td, Th, Tr } from "../../components/Table";
 import { Pagination } from "../components/Pagination";
 import {
   ActionLink,
-  CopyActionButton,
   MutationActionButton,
   TableActions,
 } from "../components/TableActions";
@@ -119,6 +118,51 @@ function nodeStateBadge(node: Node) {
 
 function nodeLogLabel(node: Node) {
   return `${node.countryCode.toLowerCase()}-${node.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+}
+
+function PingActionButton({ node }: { node: Node }) {
+  const [state, setState] = useState<
+    | { type: "idle" }
+    | { type: "busy" }
+    | { type: "ok"; latencyMs: number | null }
+    | { type: "fail" }
+  >({ type: "idle" });
+
+  async function pingNode() {
+    setState({ type: "busy" });
+    try {
+      const response = await fetch(`/api/admin/nodes/${node.id}/ping`, { method: "POST" });
+      const payload = (await response.json()) as { online?: boolean; latencyMs?: number | null };
+      if (response.ok && payload.online) {
+        setState({ type: "ok", latencyMs: payload.latencyMs ?? null });
+        return;
+      }
+      setState({ type: "fail" });
+    } catch {
+      setState({ type: "fail" });
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-ghost btn-xs"
+        onClick={pingNode}
+        disabled={state.type === "busy"}
+      >
+        {state.type === "busy" ? "Pinging..." : "Ping node"}
+      </button>
+      {state.type === "ok" && (
+        <span className="badge badge-green">
+          Online{state.latencyMs !== null ? ` ${state.latencyMs}ms` : ""}
+        </span>
+      )}
+      {state.type === "fail" && (
+        <ActionLink href={`/dashboard/activity?node=${nodeLogLabel(node)}`} label="Ping failed - open logs" />
+      )}
+    </>
+  );
 }
 
 export default function InfrastructureView({ nodes, pools }: { nodes: Node[]; pools: Pool[] }) {
@@ -392,12 +436,8 @@ function NodesTable({ nodes, offset }: { nodes: Node[]; offset: number }) {
             <Td variant="muted">{timeAgo(node.lastSeenAt)} ago</Td>
             <Td variant="actions">
               <TableActions>
-                <ActionLink href={`/dashboard/vpn-nodes/${node.id}`} label="Open node" />
-                <ActionLink
-                  href={`/dashboard/activity?node=${nodeLogLabel(node)}`}
-                  label="View logs"
-                />
-                <CopyActionButton value={node.publicIp} label="Copy IP" />
+                <ActionLink href={`/dashboard/vpn-nodes/${node.id}`} label="Open node details" />
+                <PingActionButton node={node} />
                 {node.adminState === "active" && (
                   <MutationActionButton
                     action="maintenance"
@@ -484,7 +524,6 @@ function PoolsTable({ pools, offset }: { pools: Pool[]; offset: number }) {
             </Td>
             <Td variant="actions">
               <TableActions>
-                <CopyActionButton value={pool.cidr} label="Copy CIDR" />
                 {pool.status === "reserved" && (
                   <MutationActionButton
                     action="activate"
@@ -501,15 +540,6 @@ function PoolsTable({ pools, offset }: { pools: Pool[]; offset: number }) {
                     label="Reserve"
                     variant="ghost"
                     confirm={`Reserve pool ${pool.name}? It will stop accepting new assignments.`}
-                  />
-                )}
-                {pool.status !== "exhausted" && (
-                  <MutationActionButton
-                    action="exhaust"
-                    url={`/api/admin/ip-pools/${pool.id}`}
-                    label="Exhaust"
-                    variant="danger"
-                    confirm={`Mark ${pool.name} as exhausted?`}
                   />
                 )}
               </TableActions>

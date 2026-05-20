@@ -15,6 +15,7 @@ export default async function SettingsPage() {
     btcpay: process.env.BTCPAY_SERVER_URL ?? null,
     sessionTtl: Number(process.env.SESSION_TTL_HOURS ?? 336),
     staleAfter: Number(process.env.NODE_STALE_AFTER_SECONDS ?? 90),
+    clientDeviceLimit: Number(process.env.CLIENT_DEVICE_LIMIT ?? 3),
   };
 
   return <SettingsShell config={config} />;

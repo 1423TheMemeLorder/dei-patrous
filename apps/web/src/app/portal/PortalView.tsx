@@ -98,7 +98,7 @@ export default function PortalView({
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
 
   const client = profile?.client;
-  const deviceLimit = profile?.deviceLimit ?? 5;
+  const deviceLimit = profile?.deviceLimit ?? 3;
   const activeDevices = devices.filter((d) => d.status === "active");
   const canIssue = activeDevices.length < deviceLimit;
   const activeExitNodes = new Set(

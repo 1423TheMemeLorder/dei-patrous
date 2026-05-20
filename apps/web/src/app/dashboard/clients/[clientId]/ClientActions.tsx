@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { ReactivationActionButton } from "../ReactivationAction";
@@ -436,6 +437,14 @@ export function ClientActions({ initialClient }: { initialClient: ClientData }) 
         </button>
 
         <StatusActionButton client={client} onDone={handleStatusChange} />
+
+        <Link href={`/dashboard/clients/${client.id}/activity`} className="btn btn-secondary btn-sm">
+          Activity log
+        </Link>
+
+        <Link href={`/dashboard/clients/${client.id}/billing`} className="btn btn-secondary btn-sm">
+          Billing
+        </Link>
       </div>
 
       {showEdit && (

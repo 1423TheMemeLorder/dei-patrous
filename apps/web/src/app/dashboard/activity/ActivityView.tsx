@@ -68,14 +68,6 @@ export default function ActivityView({
   return (
     <>
       <div className="app-content">
-        <div className="page-hdr">
-          <div>
-            <div className="page-title">VPN activity</div>
-            <div className="page-sub">
-              Audit authentication, node heartbeats, tunnel sessions, and admin changes.
-            </div>
-          </div>
-        </div>
         <div className="card">
           <div className="table-toolbar table-toolbar--inline">
             <div className="table-toolbar-main">

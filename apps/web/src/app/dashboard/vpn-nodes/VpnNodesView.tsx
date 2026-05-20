@@ -55,7 +55,6 @@ function nodeLogLabel(node: Node) {
 
 function CapBar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
-  const cls = pct > 85 ? "bad" : pct > 60 ? "warn" : "good";
   return (
     <div className="cap-bar">
       <div className="cap-track">
@@ -69,11 +68,7 @@ function CapBar({ value, max }: { value: number; max: number }) {
 }
 
 export function AddNodeModal({ onClose }: { onClose: () => void }) {
-  const [enrollMode, setEnrollMode] = useState<"remote" | "local">("remote");
   const [label, setLabel] = useState("");
-  const [city, setCity] = useState("");
-  const [countryCode, setCountryCode] = useState("");
-  const [countryName, setCountryName] = useState("");
   const [hours, setHours] = useState("24");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,11 +79,9 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
     setError("");
     setBusy(true);
     try {
+      const cleanLabel = label.trim();
       const params = new URLSearchParams({
-        label: label || (enrollMode === "local" ? "dashboard-server" : "node"),
-        city,
-        countryCode,
-        countryName,
+        label: cleanLabel,
         expiresInHours: hours,
       });
       const res = await fetch(`/api/node-installer?${params}`);
@@ -101,7 +94,7 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `install-node-${city.toLowerCase().replace(/\s+/g, "-")}.sh`;
+      a.download = `install-node-${cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.sh`;
       a.click();
       URL.revokeObjectURL(url);
       setDone(true);
@@ -119,7 +112,7 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
     >
       <div className="modal">
         <div className="modal-hdr">
-          <div className="modal-title">Enroll VPN node</div>
+          <div className="modal-title">Create node installer</div>
           <button
             type="button"
             className="btn btn-ghost btn-icon btn-sm"
@@ -136,120 +129,53 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="modal-body">
-          {/* Enroll mode switcher */}
-          <div
-            style={{
-              display: "flex",
-              gap: 4,
-              marginBottom: 16,
-              padding: 3,
-              background: "var(--surface-2)",
-              borderRadius: "var(--r-md)",
-              border: "1px solid var(--border)",
-            }}
-          >
-            {(["remote", "local"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setEnrollMode(mode)}
-                style={{
-                  flex: 1,
-                  padding: "6px 10px",
-                  borderRadius: "var(--r-sm)",
-                  border: "none",
-                  background: enrollMode === mode ? "var(--surface-3)" : "transparent",
-                  color: enrollMode === mode ? "var(--text-1)" : "var(--text-3)",
-                  cursor: "pointer",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  transition: "all var(--t)",
-                }}
-              >
-                {mode === "remote" ? "Remote server" : "This server"}
-              </button>
-            ))}
-          </div>
-
           {done ? (
             <div>
               <div className="alert alert-success" style={{ marginBottom: 12 }}>
-                Installer script downloaded.
+                Installer downloaded.
               </div>
-              <p style={{ fontSize: 13, color: "var(--text-2)" }}>
-                {enrollMode === "local"
-                  ? "Run the script directly on this machine: sudo bash install-node-*.sh"
-                  : "Transfer the script to your server and run: sudo bash install-node-*.sh"}
-              </p>
+              <div className="kv-list" style={{ marginTop: 8 }}>
+                <div className="kv-row">
+                  <span className="kv-key">Upload</span>
+                  <span className="kv-val">Copy the script to the VPN server</span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Run</span>
+                  <span className="kv-val" style={{ fontFamily: "var(--font-mono)" }}>
+                    sudo bash install-node-*.sh
+                  </span>
+                </div>
+                <div className="kv-row">
+                  <span className="kv-key">Verify</span>
+                  <span className="kv-val">Wait for the first heartbeat in this table</span>
+                </div>
+              </div>
             </div>
           ) : (
             <form id="add-node-form" onSubmit={handleSubmit}>
-              {enrollMode === "local" && (
-                <div className="alert alert-info" style={{ marginBottom: 14 }}>
-                  This will enroll the machine where this dashboard is running as a VPN node.
-                  Download the installer and run it locally with{" "}
-                  <code>sudo bash install-node-*.sh</code>.
-                </div>
-              )}
+              <div className="alert alert-info" style={{ marginBottom: 14 }}>
+                Set a label, download the installer, and run it on the Linux VPN server. The agent
+                collects the server hostname, public IP, WireGuard port, capacity, and health.
+              </div>
               {error && <div className="alert alert-error">{error}</div>}
-              <div className="grid-2" style={{ gap: 12 }}>
-                <div className="form-field" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="node-label">
-                    Label *
-                  </label>
-                  <input
-                    id="node-label"
-                    className="input w-full"
-                    placeholder={enrollMode === "local" ? "dashboard-server" : "nyc-01"}
-                    value={label}
-                    onChange={(e) => setLabel(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-field" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="node-city">
-                    City *
-                  </label>
-                  <input
-                    id="node-city"
-                    className="input w-full"
-                    placeholder="New York"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-field" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="node-country-code">
-                    Country code *
-                  </label>
-                  <input
-                    id="node-country-code"
-                    className="input w-full"
-                    placeholder="US"
-                    maxLength={2}
-                    value={countryCode}
-                    onChange={(e) => setCountryCode(e.target.value.toUpperCase())}
-                    required
-                  />
-                </div>
-                <div className="form-field" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="node-country-name">
-                    Country name *
-                  </label>
-                  <input
-                    id="node-country-name"
-                    className="input w-full"
-                    placeholder="United States"
-                    value={countryName}
-                    onChange={(e) => setCountryName(e.target.value)}
-                    required
-                  />
-                </div>
+              <div className="form-field" style={{ marginBottom: 0 }}>
+                <label className="form-label" htmlFor="node-label">
+                  Node label
+                </label>
+                <input
+                  id="node-label"
+                  className="input w-full"
+                  placeholder="us-nyc-01"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  required
+                  minLength={2}
+                  maxLength={120}
+                />
               </div>
               <div className="form-field" style={{ marginTop: 12 }}>
                 <label className="form-label" htmlFor="node-token-hours">
-                  Token expires in (hours)
+                  Enrollment token expiry
                 </label>
                 <select
                   id="node-token-hours"
@@ -263,6 +189,10 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
                   <option value="72">72 hours</option>
                   <option value="168">1 week</option>
                 </select>
+                <div className="form-hint">
+                  The node will report its public IP, hostname, WireGuard port, capacity, and
+                  health after the installer runs.
+                </div>
               </div>
             </form>
           )}
@@ -273,7 +203,7 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
               Cancel
             </button>
             <button className="btn btn-primary" form="add-node-form" type="submit" disabled={busy}>
-              {busy ? "Generating…" : "Download installer"}
+              {busy ? "Generating..." : "Download installer"}
             </button>
           </div>
         )}

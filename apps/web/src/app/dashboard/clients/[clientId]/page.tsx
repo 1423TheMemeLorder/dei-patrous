@@ -350,50 +350,6 @@ export default async function ClientOverviewPage({
         </div>
       </div>
 
-      {/* ── Activity & Billing ── */}
-      <div className="client-subnav-grid">
-        <Link href={`/dashboard/clients/${clientId}/activity`} className="client-subnav-card">
-          <div className="client-subnav-icon client-subnav-icon--activity">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h4a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
-            </svg>
-          </div>
-          <div className="client-subnav-body">
-            <div className="client-subnav-title">Activity log</div>
-            <div className="client-subnav-sub">
-              {session.connectionEvents30d + session.adminEvents30d > 0
-                ? `${session.connectionEvents30d} connection event${session.connectionEvents30d !== 1 ? "s" : ""} · ${session.adminEvents30d} admin event${session.adminEvents30d !== 1 ? "s" : ""} in the last 30 days`
-                : "No activity recorded yet"}
-            </div>
-            <span className="client-subnav-cta">View full log</span>
-          </div>
-          <svg className="client-subnav-arrow" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-          </svg>
-        </Link>
-
-        <Link href={`/dashboard/clients/${clientId}/billing`} className="client-subnav-card">
-          <div className="client-subnav-icon client-subnav-icon--billing">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
-              <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
-            </svg>
-          </div>
-          <div className="client-subnav-body">
-            <div className="client-subnav-title">Billing history</div>
-            <div className="client-subnav-sub">
-              {commercial.totalTransactions > 0
-                ? `${commercial.totalTransactions} invoice${commercial.totalTransactions !== 1 ? "s" : ""} · ${money(commercial.settledRevenueUsd)} settled · ${money(commercial.pendingRevenueUsd)} pending`
-                : "No invoices on record"}
-            </div>
-            <span className="client-subnav-cta">View invoices</span>
-          </div>
-          <svg className="client-subnav-arrow" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-          </svg>
-        </Link>
-      </div>
-
       {/* ── Account & operational details ── */}
       <section className="grid-2 client-summary-grid">
         <article className="card">

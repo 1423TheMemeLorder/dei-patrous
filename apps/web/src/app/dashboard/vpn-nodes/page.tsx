@@ -52,14 +52,6 @@ export default async function VpnNodesPage() {
 
   return (
     <div className="app-content">
-      <div className="page-hdr">
-        <div>
-          <div className="page-title">VPN network</div>
-          <div className="page-sub">
-            Operate WireGuard exit nodes, address pools, node lifecycle, and capacity by region.
-          </div>
-        </div>
-      </div>
       <InfrastructureView nodes={nodes.nodes} pools={pools.pools} />
     </div>
   );

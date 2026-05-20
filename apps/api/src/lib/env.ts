@@ -9,6 +9,7 @@ const envSchema = z.object({
   BTCPAY_SERVER_URL: z.string().url().optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().positive().default(336),
   NODE_STALE_AFTER_SECONDS: z.coerce.number().int().positive().default(90),
+  CLIENT_DEVICE_LIMIT: z.coerce.number().int().positive().default(3),
 });
 
 export const env = envSchema.parse({
@@ -20,4 +21,5 @@ export const env = envSchema.parse({
   BTCPAY_SERVER_URL: process.env.BTCPAY_SERVER_URL,
   SESSION_TTL_HOURS: process.env.SESSION_TTL_HOURS,
   NODE_STALE_AFTER_SECONDS: process.env.NODE_STALE_AFTER_SECONDS,
+  CLIENT_DEVICE_LIMIT: process.env.CLIENT_DEVICE_LIMIT,
 });

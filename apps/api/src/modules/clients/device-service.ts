@@ -6,11 +6,6 @@ import { generateWireGuardKeyPair } from "../auth/security.js";
 type DbClient = Prisma.TransactionClient | PrismaClient;
 
 const DEFAULT_DNS_SERVER = "1.1.1.1";
-const PLAN_DEVICE_LIMITS: Record<string, number> = {
-  enterprise: 20,
-  free: 1,
-  pro: 5,
-};
 
 function sanitizeFileSegment(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "device";
@@ -51,7 +46,7 @@ function statusAllowsVpn(client: Pick<Client, "accessEndsAt" | "plan" | "status"
 }
 
 export function getPlanDeviceLimit(plan: string) {
-  return PLAN_DEVICE_LIMITS[plan] ?? 1;
+  return env.CLIENT_DEVICE_LIMIT;
 }
 
 export function ensureClientHasVpnAccess(client: Pick<Client, "accessEndsAt" | "email" | "plan" | "status">) {

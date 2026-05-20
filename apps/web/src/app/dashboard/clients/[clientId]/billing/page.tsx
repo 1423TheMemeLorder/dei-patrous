@@ -203,18 +203,17 @@ export default async function ClientBillingPage({
               <Th>Amount (sats)</Th>
               <Th>Created</Th>
               <Th>Settled</Th>
+              <Th>Bill</Th>
             </tr>
           </thead>
           <tbody>
             {pageItems.length === 0 ? (
-              <TableEmpty colSpan={7} title="No invoices found" sub="Try adjusting your filters." />
+              <TableEmpty colSpan={8} title="No invoices found" sub="Try adjusting your filters." />
             ) : (
               pageItems.map((invoice) => (
                 <Tr key={invoice.id}>
                   <Td>
-                    <Link href={`/dashboard/billing/${invoice.id}`} className="client-inline-link">
-                      <span className="client-table-primary">#{invoice.btcpayId.slice(0, 12).toUpperCase()}</span>
-                    </Link>
+                    <span className="client-table-primary">#{invoice.btcpayId.slice(0, 12).toUpperCase()}</span>
                     <div className="client-table-sub">{invoice.confirmations} confirmations</div>
                   </Td>
                   <Td>{invoiceBadge(invoice.status)}</Td>
@@ -225,6 +224,11 @@ export default async function ClientBillingPage({
                   <Td variant="mono">{invoice.amountSats.toLocaleString()}</Td>
                   <Td variant="muted">{formatDateTime(invoice.createdAt)}</Td>
                   <Td variant="muted">{formatDateTime(invoice.settledAt)}</Td>
+                  <Td>
+                    <Link href={`/dashboard/billing/${invoice.id}`} className="btn btn-secondary btn-xs">
+                      View PDF
+                    </Link>
+                  </Td>
                 </Tr>
               ))
             )}

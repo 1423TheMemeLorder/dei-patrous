@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { apiFetchJson } from "../../../_lib/auth";
 import { FlagImg } from "../../../components/FlagImg";
 import { Table, TableEmpty, Td, Th, Tr } from "../../../components/Table";
-import { CopyActionButton, MutationActionButton } from "../../components/TableActions";
+import { MutationActionButton } from "../../components/TableActions";
 
 export const metadata: Metadata = {
   title: "Node Detail",
@@ -193,7 +193,6 @@ export default async function NodeDetailPage({
           </div>
         </div>
         <div className="node-actions">
-          <CopyActionButton value={`${node.publicIp}:${node.listenPort}`} label="Copy endpoint" />
           <Link href={`/dashboard/activity?node=${logLabel}`} className="btn btn-secondary btn-sm">
             View logs
           </Link>

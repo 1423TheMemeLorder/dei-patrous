@@ -3,11 +3,11 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME } from "../../_lib/auth";
 
 const defaultPayload = {
-  city: "Frankfurt",
-  countryCode: "DE",
-  countryName: "Germany",
+  city: "Auto",
+  countryCode: "ZZ",
+  countryName: "Auto-detected",
   expiresInHours: "24",
-  label: "Germany bootstrap node",
+  label: "vpn-node",
 };
 
 export async function GET(request: Request) {
@@ -15,12 +15,13 @@ export async function GET(request: Request) {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const url = new URL(request.url);
 
+  const label = url.searchParams.get("label") ?? defaultPayload.label;
   const payload = {
-    city: url.searchParams.get("city") ?? defaultPayload.city,
+    city: url.searchParams.get("city") ?? label,
     countryCode: url.searchParams.get("countryCode") ?? defaultPayload.countryCode,
     countryName: url.searchParams.get("countryName") ?? defaultPayload.countryName,
     expiresInHours: url.searchParams.get("expiresInHours") ?? defaultPayload.expiresInHours,
-    label: url.searchParams.get("label") ?? defaultPayload.label,
+    label,
   };
 
   const response = await fetch(`${apiBaseUrl}/vpn/installers/script`, {
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const fileName = `dei-patrous-node-${payload.countryCode.toLowerCase()}-${payload.city
+  const fileName = `dei-patrous-node-${payload.label
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")}.sh`;
 
