@@ -68,13 +68,21 @@ export default function ActivityView({
   return (
     <>
       <div className="app-content">
+        <div className="page-hdr">
+          <div>
+            <div className="page-title">VPN activity</div>
+            <div className="page-sub">
+              Audit authentication, node heartbeats, tunnel sessions, and admin changes.
+            </div>
+          </div>
+        </div>
         <div className="card">
           <div className="table-toolbar table-toolbar--inline">
             <div className="table-toolbar-main">
               <div className="table-controls">
                 <input
                   className="input input-search"
-                  placeholder="Search message, email, IP…"
+                  placeholder="Search message, email, IP..."
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -179,13 +187,13 @@ export default function ActivityView({
                         {ev.nodeLabel}
                       </Link>
                     ) : (
-                      "—"
+                      "-"
                     )}
                   </Td>
                   <Td variant="muted">
-                    {ev.clientEmail ? <span style={{ fontSize: 12 }}>{ev.clientEmail}</span> : "—"}
+                    {ev.clientEmail ? <span style={{ fontSize: 12 }}>{ev.clientEmail}</span> : "-"}
                   </Td>
-                  <Td variant="mono">{ev.sourceIp ?? "—"}</Td>
+                  <Td variant="mono">{ev.sourceIp ?? "-"}</Td>
                 </Tr>
               ))}
             </tbody>

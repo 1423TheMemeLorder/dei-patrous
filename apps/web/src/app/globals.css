@@ -2380,6 +2380,296 @@ body {
   border-color: var(--red-border);
 }
 
+/* ─────────────────────────────────── Public Landing */
+.landing-page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text-1);
+}
+.landing-nav {
+  min-height: 64px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.landing-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-1);
+  text-decoration: none;
+  font-weight: 750;
+}
+.landing-brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(145deg, #0ea5e9, #22c55e);
+}
+.landing-nav-links {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 13px;
+}
+.landing-nav-links a {
+  color: var(--text-3);
+  text-decoration: none;
+}
+.landing-nav-links a:hover {
+  color: var(--text-1);
+}
+.landing-hero {
+  max-width: 1180px;
+  min-height: calc(100vh - 64px);
+  margin: 0 auto;
+  padding: 54px 28px 76px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(420px, 1fr);
+  gap: 52px;
+  align-items: center;
+}
+.landing-hero-copy {
+  max-width: 560px;
+}
+.landing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--green-border);
+  background: var(--green-bg);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 22px;
+}
+.landing-hero h1 {
+  font-size: 58px;
+  line-height: 1.02;
+  letter-spacing: 0;
+  font-weight: 850;
+  margin-bottom: 18px;
+}
+.landing-hero p {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--text-2);
+  max-width: 500px;
+}
+.landing-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+.landing-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.landing-trust-row span {
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.025);
+}
+.landing-network-visual {
+  background: linear-gradient(160deg, var(--surface-1), color-mix(in srgb, var(--surface-2) 76%, #0f766e 24%));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-3);
+}
+.landing-map-header,
+.landing-signal-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.landing-map-header {
+  font-size: 13px;
+  font-weight: 700;
+}
+.landing-node-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 18px;
+}
+.landing-node-card {
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.04);
+}
+.landing-node-top,
+.landing-node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.landing-node-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--green);
+}
+.landing-node-city {
+  font-size: 17px;
+  font-weight: 750;
+}
+.landing-node-meta {
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+}
+.landing-signal-band {
+  border-bottom: none;
+  border-top: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.18);
+}
+.landing-signal-band > div {
+  min-width: 0;
+}
+.landing-signal-label {
+  display: block;
+  font-size: 10px;
+  color: var(--text-4);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.landing-signal-band strong {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.landing-section {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 28px 72px;
+}
+.landing-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 20px;
+}
+.landing-section-head h2 {
+  max-width: 560px;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.landing-section-head p {
+  max-width: 470px;
+  color: var(--text-3);
+  line-height: 1.6;
+}
+.landing-feature-grid,
+.landing-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.landing-feature,
+.landing-plan {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  padding: 22px;
+}
+.landing-feature-kicker {
+  display: block;
+  color: var(--green);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 10.5px;
+  font-weight: 750;
+  margin-bottom: 10px;
+}
+.landing-feature h3,
+.landing-plan h3 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+.landing-feature p,
+.landing-plan p {
+  color: var(--text-3);
+  line-height: 1.55;
+}
+.landing-plan strong {
+  display: block;
+  color: var(--text-1);
+  margin-bottom: 8px;
+  font-size: 22px;
+}
+
+@media (max-width: 920px) {
+  .landing-nav {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .landing-nav-links {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+  .landing-hero {
+    min-height: auto;
+    grid-template-columns: 1fr;
+    padding-top: 30px;
+  }
+  .landing-hero h1 {
+    font-size: 40px;
+  }
+  .landing-network-visual {
+    min-width: 0;
+  }
+  .landing-section-head {
+    display: block;
+  }
+  .landing-section-head h2 {
+    margin-bottom: 10px;
+  }
+  .landing-feature-grid,
+  .landing-plan-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .landing-node-grid {
+    grid-template-columns: 1fr;
+  }
+  .landing-signal-band {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 /* ─────────────────────────────────── Sign-In Page */
 .signin-shell {
   min-height: 100vh;
@@ -2616,6 +2906,20 @@ body {
   max-width: 920px;
   margin: 0 auto;
   padding: 36px 24px;
+}
+.platform-chip {
+  width: 34px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
 }
 
 @media (max-width: 980px) {

@@ -42,7 +42,7 @@ const PLATFORMS = [
 ];
 
 function flagEmoji(cc: string) {
-  if (!cc || cc.length !== 2) return "🌐";
+  if (!cc || cc.length !== 2) return "VPN";
   return cc
     .toUpperCase()
     .split("")
@@ -51,7 +51,7 @@ function flagEmoji(cc: string) {
 }
 
 function fmtDate(iso: string | null) {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -70,14 +70,14 @@ function timeAgo(iso: string | null) {
 
 function platformIcon(platform: string) {
   const icons: Record<string, string> = {
-    macos: "🍎",
-    windows: "🪟",
-    ios: "📱",
-    android: "🤖",
-    linux: "🐧",
-    router: "🔀",
+    macos: "Mac",
+    windows: "Win",
+    ios: "iOS",
+    android: "And",
+    linux: "Lin",
+    router: "RTR",
   };
-  return icons[platform] ?? "💻";
+  return icons[platform] ?? "VPN";
 }
 
 export default function PortalView({
@@ -101,6 +101,11 @@ export default function PortalView({
   const deviceLimit = profile?.deviceLimit ?? 5;
   const activeDevices = devices.filter((d) => d.status === "active");
   const canIssue = activeDevices.length < deviceLimit;
+  const activeExitNodes = new Set(
+    activeDevices
+      .map((device) => device.node?.city)
+      .filter((city): city is string => Boolean(city)),
+  );
 
   async function handleSignOut() {
     await fetch("/api/auth/sign-out", { method: "POST" });
@@ -204,7 +209,10 @@ export default function PortalView({
               marginBottom: 6,
             }}
           >
-            Welcome back{client?.name ? `, ${client.name.split(" ")[0]}` : ""}
+            VPN access{client?.name ? ` for ${client.name.split(" ")[0]}` : ""}
+          </div>
+          <div style={{ color: "var(--text-3)", fontSize: 13, marginBottom: 12 }}>
+            Manage your WireGuard profiles, assigned VPN IPs, and device access.
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             {client?.status === "active" ? (
@@ -243,7 +251,7 @@ export default function PortalView({
             )}
           </div>
           <div className="stat-card">
-            <div className="stat-label">Devices</div>
+            <div className="stat-label">Active devices</div>
             <div className="stat-value">
               {activeDevices.length}
               <span style={{ fontSize: 16, color: "var(--text-3)", fontWeight: 400 }}>
@@ -256,6 +264,15 @@ export default function PortalView({
                 : "Limit reached"}
             </div>
           </div>
+          <div className="stat-card">
+            <div className="stat-label">Exit nodes</div>
+            <div className="stat-value">{activeExitNodes.size}</div>
+            <div className="stat-sub">
+              {activeExitNodes.size > 0
+                ? Array.from(activeExitNodes).slice(0, 2).join(", ")
+                : "No active tunnel assigned"}
+            </div>
+          </div>
         </div>
 
         <div className="grid-2" style={{ marginBottom: 24 }}>
@@ -263,8 +280,8 @@ export default function PortalView({
           <div className="card">
             <div className="card-hdr">
               <div>
-                <div className="card-title">Add a new device</div>
-                <div className="card-sub">Download a WireGuard config file</div>
+                <div className="card-title">Add a VPN device</div>
+                <div className="card-sub">Issue a unique WireGuard profile</div>
               </div>
             </div>
             <div className="card-body">
@@ -276,6 +293,9 @@ export default function PortalView({
               ) : (
                 <form onSubmit={handleIssueDevice}>
                   {error && <div className="alert alert-error">{error}</div>}
+                  <div className="alert alert-info" style={{ marginBottom: 14 }}>
+                    Each device receives its own private config and can be revoked independently.
+                  </div>
                   <div className="form-field">
                     <label className="form-label" htmlFor="device-name">
                       Device name
@@ -311,7 +331,7 @@ export default function PortalView({
                     </select>
                   </div>
                   <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
-                    {busy ? "Generating…" : "Download WireGuard config"}
+                    {busy ? "Generating..." : "Download WireGuard config"}
                   </button>
                   <div className="form-hint" style={{ textAlign: "center", marginTop: 8 }}>
                     Import the downloaded{" "}
@@ -332,18 +352,18 @@ export default function PortalView({
               <div className="kv-list">
                 <div className="kv-row">
                   <span className="kv-key">Name</span>
-                  <span className="kv-val">{client?.name ?? "—"}</span>
+                  <span className="kv-val">{client?.name ?? "-"}</span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-key">Email</span>
                   <span className="kv-val" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
-                    {client?.email ?? "—"}
+                    {client?.email ?? "-"}
                   </span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-key">Plan</span>
                   <span className="kv-val" style={{ textTransform: "capitalize" }}>
-                    {client?.plan ?? "—"}
+                    {client?.plan ?? "-"}
                   </span>
                 </div>
                 <div className="kv-row">
@@ -355,7 +375,7 @@ export default function PortalView({
                   <span className="kv-val">
                     {client?.region
                       ? `${flagEmoji(client.region)} ${client.region.toUpperCase()}`
-                      : "—"}
+                      : "-"}
                   </span>
                 </div>
               </div>
@@ -374,7 +394,7 @@ export default function PortalView({
               <tr>
                 <Th>Device</Th>
                 <Th>Status</Th>
-                <Th>IP Address</Th>
+                <Th>VPN IP</Th>
                 <Th>Exit node</Th>
                 <Th>Config issued</Th>
                 <Th>Last seen</Th>
@@ -393,7 +413,7 @@ export default function PortalView({
                 <Tr key={d.id}>
                   <Td>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span style={{ fontSize: 18 }}>{platformIcon(d.platform)}</span>
+                      <span className="platform-chip">{platformIcon(d.platform)}</span>
                       <div>
                         <div className="tbl-td--primary">{d.name}</div>
                         <div
@@ -417,7 +437,7 @@ export default function PortalView({
                   </Td>
                   <Td variant="mono">{d.ipv4Address}</Td>
                   <Td variant="muted">
-                    {d.node ? `${flagEmoji(d.node.countryCode)} ${d.node.city}` : "—"}
+                    {d.node ? `${flagEmoji(d.node.countryCode)} ${d.node.city}` : "-"}
                   </Td>
                   <Td variant="muted">{fmtDate(d.lastConfigIssuedAt)}</Td>
                   <Td variant="muted">{timeAgo(d.lastSeenAt)}</Td>
@@ -429,7 +449,7 @@ export default function PortalView({
                         onClick={() => handleRevoke(d.id, d.name)}
                         disabled={revoking === d.id}
                       >
-                        {revoking === d.id ? "Revoking…" : "Revoke"}
+                        {revoking === d.id ? "Revoking..." : "Revoke"}
                       </button>
                     )}
                   </Td>

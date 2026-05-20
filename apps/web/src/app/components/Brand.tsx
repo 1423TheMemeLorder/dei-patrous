@@ -1,5 +1,5 @@
-export const BRAND_NAME = "Dei Patrous";
-export const BRAND_TAGLINE = "Private network control plane";
+export const BRAND_NAME = "Dei Patrous VPN";
+export const BRAND_TAGLINE = "WireGuard privacy network for teams and subscribers";
 
 export function BrandMark({
   className,

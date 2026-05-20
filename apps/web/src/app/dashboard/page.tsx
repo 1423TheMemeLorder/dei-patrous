@@ -17,6 +17,9 @@ type Node = {
   adminState: string;
   availableSlots: number;
   connectedClients: number;
+  packetLossPct: number | null;
+  rxMbps: number | null;
+  txMbps: number | null;
   lastSeenAt: string;
   cpuLoadPct: number | null;
   memoryUsedPct: number | null;
@@ -110,6 +113,20 @@ export default async function DashboardPage() {
   const staleNodes = nodeList.filter((n) => nodeStaleness(n.lastSeenAt) === "stale").length;
   const totalSlots = nodeList.reduce((s, n) => s + n.availableSlots, 0);
   const usedSlots = nodeList.reduce((s, n) => s + n.connectedClients, 0);
+  const totalCapacity = totalSlots + usedSlots;
+  const capacityPct = totalCapacity > 0 ? Math.round((usedSlots / totalCapacity) * 100) : 0;
+  const serviceReadyNodes = nodeList.filter(
+    (n) => nodeStaleness(n.lastSeenAt) === "online" && n.adminState === "active",
+  ).length;
+  const fleetReadiness = nodeList.length > 0 ? Math.round((serviceReadyNodes / nodeList.length) * 100) : 0;
+  const exitRegions = new Set(nodeList.map((n) => n.countryCode)).size;
+  const rxMbps = nodeList.reduce((s, n) => s + (n.rxMbps ?? 0), 0);
+  const txMbps = nodeList.reduce((s, n) => s + (n.txMbps ?? 0), 0);
+  const packetLossSamples = nodeList.filter((n) => n.packetLossPct !== null);
+  const avgPacketLoss =
+    packetLossSamples.length > 0
+      ? packetLossSamples.reduce((s, n) => s + (n.packetLossPct ?? 0), 0) / packetLossSamples.length
+      : null;
   const activeClients = clientList.filter((c) => c.status === "active").length;
   const suspended = clientList.filter((c) => c.status === "suspended").length;
   const settledRevenue = invoiceList
@@ -202,18 +219,35 @@ export default async function DashboardPage() {
   return (
     <>
       <div className="app-content">
+        <div className="page-hdr">
+          <div>
+            <div className="page-title">VPN provider operations</div>
+            <div className="page-sub">
+              WireGuard fleet health, subscriber access, address pools, and billing readiness.
+            </div>
+          </div>
+          <div className="page-actions">
+            <Link href="/dashboard/vpn-nodes" className="btn btn-primary btn-sm">
+              Enroll node
+            </Link>
+            <Link href="/dashboard/clients" className="btn btn-secondary btn-sm">
+              Review customers
+            </Link>
+          </div>
+        </div>
+
         {/* Stat cards */}
         <div className="stats-grid">
           <div className="stat-card">
-            <div className="stat-label">Fleet health</div>
+            <div className="stat-label">Service-ready nodes</div>
             <div
               className="stat-value"
-              style={{ color: staleNodes > 0 ? "var(--yellow)" : "var(--green)" }}
+              style={{ color: fleetReadiness < 80 ? "var(--yellow)" : "var(--green)" }}
             >
-              {onlineNodes}/{nodeList.length}
+              {serviceReadyNodes}/{nodeList.length}
             </div>
             <div className="stat-sub">
-              {staleNodes > 0 ? `${staleNodes} stale` : "All nodes reporting"}
+              {fleetReadiness}% ready · {exitRegions} exit region{exitRegions !== 1 ? "s" : ""}
             </div>
             <div className="stat-icon" style={{ background: "var(--green-bg)" }}>
               <svg
@@ -234,7 +268,9 @@ export default async function DashboardPage() {
           <div className="stat-card">
             <div className="stat-label">Live tunnels</div>
             <div className="stat-value">{usedSlots}</div>
-            <div className="stat-sub">{totalSlots - usedSlots} slots available</div>
+            <div className="stat-sub">
+              {totalSlots} slots free · {capacityPct}% capacity used
+            </div>
             <div className="stat-icon" style={{ background: "var(--accent-bg)" }}>
               <svg
                 width="16"
@@ -305,27 +341,26 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Expiring / 7d</div>
+            <div className="stat-label">Traffic now</div>
             <div
               className="stat-value"
-              style={{ color: expiringClients > 0 ? "var(--yellow)" : "var(--text-1)" }}
+              style={{ fontSize: 24 }}
             >
-              {expiringClients}
+              {(rxMbps + txMbps).toFixed(1)}
             </div>
-            <div className="stat-sub">client access expiring soon</div>
-            <div className="stat-icon" style={{ background: "var(--yellow-bg)" }}>
+            <div className="stat-sub">
+              Mbps total · loss {avgPacketLoss === null ? "n/a" : `${avgPacketLoss.toFixed(2)}%`}
+            </div>
+            <div className="stat-icon" style={{ background: "var(--purple-bg)" }}>
               <svg
                 width="16"
                 height="16"
                 viewBox="0 0 20 20"
-                fill="var(--yellow)"
+                fill="var(--purple)"
                 aria-hidden="true"
               >
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
-                  clipRule="evenodd"
-                />
+                <path d="M3 12a1 1 0 011-1h3.586l2-2H8a1 1 0 110-2h4a1 1 0 011 1v4a1 1 0 11-2 0v-1.586l-2.293 2.293A1 1 0 018 13H4a1 1 0 01-1-1z" />
+                <path d="M17 8a1 1 0 01-1 1h-3.586l-2 2H12a1 1 0 110 2H8a1 1 0 01-1-1V8a1 1 0 112 0v1.586l2.293-2.293A1 1 0 0112 7h4a1 1 0 011 1z" />
               </svg>
             </div>
           </div>

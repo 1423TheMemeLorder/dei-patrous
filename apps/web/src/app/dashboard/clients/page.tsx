@@ -41,6 +41,14 @@ export default async function ClientsPage() {
 
   return (
     <div className="app-content">
+      <div className="page-hdr">
+        <div>
+          <div className="page-title">VPN subscribers</div>
+          <div className="page-sub">
+            Manage customer access, device limits, billing status, and support actions.
+          </div>
+        </div>
+      </div>
       <ClientsView clients={clients.clients} invoices={invoices.invoices} />
     </div>
   );

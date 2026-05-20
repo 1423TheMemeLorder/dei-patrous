@@ -96,11 +96,9 @@ function planBadge(plan: string) {
 }
 
 function clientStatusBadge(status: string) {
-  return status === "active" ? (
-    <span className="badge badge-green">Active</span>
-  ) : (
-    <span className="badge badge-red">Suspended</span>
-  );
+  if (status === "active") return <span className="badge badge-green">Active</span>;
+  if (status === "pending") return <span className="badge badge-yellow">Pending</span>;
+  return <span className="badge badge-red">Suspended</span>;
 }
 
 function invoiceStatusBadge(status: string) {
@@ -241,7 +239,7 @@ export default function ClientsView({
           <div className="table-controls">
             <input
               className="input input-search"
-              placeholder="Search customer, email, latest invoice..."
+              placeholder="Search subscriber, email, latest invoice..."
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
@@ -270,8 +268,9 @@ export default function ClientsView({
               }}
             >
               <option value="all">All statuses</option>
-              <option value="active">Active customers</option>
-              <option value="suspended">Suspended customers</option>
+              <option value="active">Active subscribers</option>
+              <option value="pending">Pending subscribers</option>
+              <option value="suspended">Suspended subscribers</option>
               <option value="pending-invoice">Has pending invoices</option>
               <option value="settled-invoice">Has settled invoices</option>
               <option value="billing-contact">Invoice-only contacts</option>
@@ -307,7 +306,7 @@ export default function ClientsView({
         <thead>
           <tr>
             <Th width={40}>#</Th>
-            <Th>Customer</Th>
+            <Th>Subscriber</Th>
             <Th>Access</Th>
             <Th>Region / devices</Th>
             <Th>Invoices</Th>

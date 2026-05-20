@@ -45,9 +45,13 @@ export default function SignInForm({
   return (
     <>
       <div className="signin-form-hdr">
-        <h2 className="signin-form-title">{isAdmin ? "Sign in" : "Customer portal"}</h2>
+        <h2 className="signin-form-title">
+          {isAdmin ? "Operations sign in" : "Customer VPN portal"}
+        </h2>
         <p className="signin-form-sub">
-          {isAdmin ? "Access the control plane" : "Manage your VPN access"}
+          {isAdmin
+            ? "Manage nodes, customers, billing, and VPN health"
+            : "Download configs and manage your devices"}
         </p>
       </div>
 
@@ -78,7 +82,7 @@ export default function SignInForm({
             id="password"
             type="password"
             className="input w-full"
-            placeholder="••••••••"
+            placeholder="Password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -93,10 +97,10 @@ export default function SignInForm({
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{ animation: "spin 0.8s linear infinite" }}>
                 <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
               </svg>
-              Signing in…
+              Signing in...
             </>
           ) : (
-            "Sign in →"
+            "Sign in"
           )}
         </button>
       </form>
