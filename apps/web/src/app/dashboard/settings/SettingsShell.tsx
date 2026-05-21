@@ -3,13 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Section = "provider" | "access" | "network" | "danger";
+type Section = "provider" | "access" | "network" | "ldap" | "danger";
 
 type PlatformSettings = {
   billingEmail: string;
   clientDeviceLimit: number;
   customerPortalEnabled: boolean;
   dnsServer: string;
+  ldapBaseDn: string;
+  ldapBindDn: string;
+  ldapEnabled: boolean;
+  ldapImportGroup: string;
+  ldapUrl: string;
+  ldapUserFilter: string;
   nodeStaleAfterSeconds: number;
   providerName: string;
   supportEmail: string;
@@ -70,14 +76,28 @@ function NavItem({
 function RuntimeTable({ config }: { config: Config }) {
   const rows = [
     ["ENVIRONMENT", <EnvBadge key="env" value={config.nodeEnv} />],
-    ["APP_ORIGIN", <span key="origin" className="stg2-mono">{config.appOrigin}</span>],
-    ["API_BASE_URL", <span key="api" className="stg2-mono">{config.apiUrl}</span>],
+    [
+      "APP_ORIGIN",
+      <span key="origin" className="stg2-mono">
+        {config.appOrigin}
+      </span>,
+    ],
+    [
+      "API_BASE_URL",
+      <span key="api" className="stg2-mono">
+        {config.apiUrl}
+      </span>,
+    ],
     [
       "BTCPAY_SERVER_URL",
       config.btcpay ? (
-        <span key="btcpay" className="stg2-mono">{config.btcpay}</span>
+        <span key="btcpay" className="stg2-mono">
+          {config.btcpay}
+        </span>
       ) : (
-        <span key="btcpay" className="badge badge-yellow">Not configured</span>
+        <span key="btcpay" className="badge badge-yellow">
+          Not configured
+        </span>
       ),
     ],
   ] as const;
@@ -152,7 +172,9 @@ function ProviderSection({
         {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
         <div className="grid-2" style={{ gap: 14 }}>
           <div className="pf2-field-group">
-            <label className="pf2-field-label" htmlFor="provider-name">Provider name</label>
+            <label className="pf2-field-label" htmlFor="provider-name">
+              Provider name
+            </label>
             <input
               id="provider-name"
               className="input pf2-input"
@@ -161,7 +183,9 @@ function ProviderSection({
             />
           </div>
           <div className="pf2-field-group">
-            <label className="pf2-field-label" htmlFor="support-email">Support email</label>
+            <label className="pf2-field-label" htmlFor="support-email">
+              Support email
+            </label>
             <input
               id="support-email"
               className="input pf2-input"
@@ -171,7 +195,9 @@ function ProviderSection({
             />
           </div>
           <div className="pf2-field-group">
-            <label className="pf2-field-label" htmlFor="billing-email">Billing email</label>
+            <label className="pf2-field-label" htmlFor="billing-email">
+              Billing email
+            </label>
             <input
               id="billing-email"
               className="input pf2-input"
@@ -247,7 +273,9 @@ function AccessSection({
         {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
         <div className="grid-2" style={{ gap: 14 }}>
           <div className="pf2-field-group">
-            <label className="pf2-field-label" htmlFor="device-limit">Device limit per customer</label>
+            <label className="pf2-field-label" htmlFor="device-limit">
+              Device limit per customer
+            </label>
             <p className="pf2-field-hint">Applies when customers issue new WireGuard profiles.</p>
             <input
               id="device-limit"
@@ -260,8 +288,12 @@ function AccessSection({
             />
           </div>
           <div className="pf2-field-group">
-            <label className="pf2-field-label" htmlFor="portal-enabled">Customer portal</label>
-            <p className="pf2-field-hint">Disabling it blocks customer profile and device endpoints.</p>
+            <label className="pf2-field-label" htmlFor="portal-enabled">
+              Customer portal
+            </label>
+            <p className="pf2-field-hint">
+              Disabling it blocks customer profile and device endpoints.
+            </p>
             <label style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
               <input
                 id="portal-enabled"
@@ -335,16 +367,13 @@ function NetworkSection({
         </div>
       </div>
 
-      <div className="alert alert-info" style={{ marginBottom: 16 }}>
-        Customer tunnel IPs are still allocated by the control plane so addresses do not collide.
-        Nodes report endpoint, capacity, and health; operators should not need a daily IP pool table.
-      </div>
-
       <form className="pf2-form" onSubmit={save}>
         {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
         <div className="grid-2" style={{ gap: 14 }}>
           <div className="pf2-field-group">
-            <label className="pf2-field-label" htmlFor="dns-server">VPN DNS server</label>
+            <label className="pf2-field-label" htmlFor="dns-server">
+              VPN DNS server
+            </label>
             <p className="pf2-field-hint">Written into newly issued WireGuard configs.</p>
             <input
               id="dns-server"
@@ -354,8 +383,12 @@ function NetworkSection({
             />
           </div>
           <div className="pf2-field-group">
-            <label className="pf2-field-label" htmlFor="stale-after">Node stale threshold</label>
-            <p className="pf2-field-hint">Seconds without heartbeat before a node is marked stale.</p>
+            <label className="pf2-field-label" htmlFor="stale-after">
+              Node stale threshold
+            </label>
+            <p className="pf2-field-hint">
+              Seconds without heartbeat before a node is marked stale.
+            </p>
             <input
               id="stale-after"
               className="input pf2-input"
@@ -364,6 +397,147 @@ function NetworkSection({
               type="number"
               value={staleAfter}
               onChange={(event) => setStaleAfter(event.target.value)}
+            />
+          </div>
+        </div>
+        <div className="pf2-form-footer">
+          <SaveButton busy={busy} />
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function LdapSection({
+  settings,
+  onSettings,
+}: {
+  settings: PlatformSettings;
+  onSettings: (settings: PlatformSettings) => void;
+}) {
+  const router = useRouter();
+  const [form, setForm] = useState(settings);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+
+    try {
+      const response = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ldapBaseDn: form.ldapBaseDn,
+          ldapBindDn: form.ldapBindDn,
+          ldapEnabled: form.ldapEnabled,
+          ldapImportGroup: form.ldapImportGroup,
+          ldapUrl: form.ldapUrl,
+          ldapUserFilter: form.ldapUserFilter,
+        }),
+      });
+      const payload = (await response.json()) as { settings?: PlatformSettings; error?: string };
+      if (!response.ok || !payload.settings) {
+        setMessage({ type: "error", text: payload.error ?? "LDAP settings update failed." });
+        return;
+      }
+      onSettings(payload.settings);
+      setForm(payload.settings);
+      setMessage({ type: "success", text: "LDAP import settings saved." });
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="stg2-section">
+      <div className="stg2-section-hdr">
+        <div className="stg2-section-icon stg2-section-icon--purple" />
+        <div>
+          <div className="stg2-section-title">LDAP imports</div>
+          <div className="stg2-section-sub">Directory connection used when importing customers</div>
+        </div>
+      </div>
+
+      <form className="pf2-form" onSubmit={save}>
+        {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
+        <div className="grid-2" style={{ gap: 14 }}>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="ldap-enabled">
+              LDAP import
+            </label>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+              <input
+                id="ldap-enabled"
+                type="checkbox"
+                checked={form.ldapEnabled}
+                onChange={(event) => setForm({ ...form, ldapEnabled: event.target.checked })}
+              />
+              <span className={form.ldapEnabled ? "badge badge-green" : "badge badge-gray"}>
+                {form.ldapEnabled ? "Enabled" : "Disabled"}
+              </span>
+            </label>
+          </div>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="ldap-url">
+              LDAP URL
+            </label>
+            <input
+              id="ldap-url"
+              className="input pf2-input"
+              placeholder="ldaps://directory.example.com"
+              value={form.ldapUrl}
+              onChange={(event) => setForm({ ...form, ldapUrl: event.target.value })}
+            />
+          </div>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="ldap-base-dn">
+              Base DN
+            </label>
+            <input
+              id="ldap-base-dn"
+              className="input pf2-input"
+              placeholder="dc=example,dc=com"
+              value={form.ldapBaseDn}
+              onChange={(event) => setForm({ ...form, ldapBaseDn: event.target.value })}
+            />
+          </div>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="ldap-bind-dn">
+              Bind DN
+            </label>
+            <input
+              id="ldap-bind-dn"
+              className="input pf2-input"
+              placeholder="cn=vpn-import,ou=service,dc=example,dc=com"
+              value={form.ldapBindDn}
+              onChange={(event) => setForm({ ...form, ldapBindDn: event.target.value })}
+            />
+          </div>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="ldap-user-filter">
+              User filter
+            </label>
+            <input
+              id="ldap-user-filter"
+              className="input pf2-input"
+              value={form.ldapUserFilter}
+              onChange={(event) => setForm({ ...form, ldapUserFilter: event.target.value })}
+            />
+          </div>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="ldap-group">
+              Import group
+            </label>
+            <input
+              id="ldap-group"
+              className="input pf2-input"
+              placeholder="cn=vpn-customers,ou=groups,dc=example,dc=com"
+              value={form.ldapImportGroup}
+              onChange={(event) => setForm({ ...form, ldapImportGroup: event.target.value })}
             />
           </div>
         </div>
@@ -416,7 +590,12 @@ function DangerSection() {
             Signs every customer out of the portal without touching admin sessions or VPN devices.
           </div>
         </div>
-        <button type="button" className="btn btn-danger" disabled={busy} onClick={revokeCustomerSessions}>
+        <button
+          type="button"
+          className="btn btn-danger"
+          disabled={busy}
+          onClick={revokeCustomerSessions}
+        >
           {busy ? "Revoking..." : "Revoke customer sessions"}
         </button>
       </div>
@@ -433,6 +612,7 @@ export function SettingsShell({ config }: { config: Config }) {
     { id: "provider", label: "Provider" },
     { id: "access", label: "Access" },
     { id: "network", label: "Network" },
+    { id: "ldap", label: "LDAP" },
     { id: "danger", label: "Controls" },
   ];
 
@@ -455,9 +635,12 @@ export function SettingsShell({ config }: { config: Config }) {
         </nav>
 
         <div className="stg2-panel">
-          {section === "provider" && <ProviderSection config={liveConfig} onSettings={setSettings} />}
+          {section === "provider" && (
+            <ProviderSection config={liveConfig} onSettings={setSettings} />
+          )}
           {section === "access" && <AccessSection settings={settings} onSettings={setSettings} />}
           {section === "network" && <NetworkSection settings={settings} onSettings={setSettings} />}
+          {section === "ldap" && <LdapSection settings={settings} onSettings={setSettings} />}
           {section === "danger" && <DangerSection />}
         </div>
       </div>

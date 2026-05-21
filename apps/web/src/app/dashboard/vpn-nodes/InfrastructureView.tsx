@@ -4,11 +4,7 @@ import { useState } from "react";
 import { FlagImg } from "../../components/FlagImg";
 import { Table, TableEmpty, Td, Th, Tr } from "../../components/Table";
 import { Pagination } from "../components/Pagination";
-import {
-  ActionLink,
-  MutationActionButton,
-  TableActions,
-} from "../components/TableActions";
+import { ActionLink, MutationActionButton, TableActions } from "../components/TableActions";
 import { AddNodeModal } from "./VpnNodesView";
 
 type Node = {
@@ -34,19 +30,6 @@ type Node = {
   wireguardPublicKey: string | null;
   enrolledAt: string;
   lastSeenAt: string;
-};
-
-type Pool = {
-  id: string;
-  name: string;
-  cidr: string;
-  gateway: string;
-  countryCode: string;
-  region: string;
-  status: string;
-  assignedIps: number;
-  totalIps: number;
-  createdAt: string;
 };
 
 function timeAgo(iso: string) {
@@ -93,10 +76,6 @@ function nodeStateBadge(node: Node, staleAfterSeconds: number) {
   );
 }
 
-function nodeLogLabel(node: Node) {
-  return `${node.countryCode.toLowerCase()}-${node.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-}
-
 function PingActionButton({ node }: { node: Node }) {
   const [state, setState] = useState<
     | { type: "idle" }
@@ -128,6 +107,13 @@ function PingActionButton({ node }: { node: Node }) {
         onClick={pingNode}
         disabled={state.type === "busy"}
       >
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fillRule="evenodd"
+            d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm8-5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+            clipRule="evenodd"
+          />
+        </svg>
         {state.type === "busy" ? "Pinging..." : "Ping node"}
       </button>
       {state.type === "ok" && (
@@ -135,20 +121,16 @@ function PingActionButton({ node }: { node: Node }) {
           Online{state.latencyMs !== null ? ` ${state.latencyMs}ms` : ""}
         </span>
       )}
-      {state.type === "fail" && (
-        <ActionLink href={`/dashboard/activity?node=${nodeLogLabel(node)}`} label="Ping failed - open logs" />
-      )}
+      {state.type === "fail" && <span className="badge badge-red">No ping response</span>}
     </>
   );
 }
 
 export default function InfrastructureView({
   nodes,
-  pools,
   staleAfterSeconds,
 }: {
   nodes: Node[];
-  pools: Pool[];
   staleAfterSeconds: number;
 }) {
   const [search, setSearch] = useState("");
@@ -157,13 +139,12 @@ export default function InfrastructureView({
   const [pageSize, setPageSize] = useState(10);
   const [showModal, setShowModal] = useState(false);
 
-  const onlineCount = nodes.filter((node) => staleness(node.lastSeenAt, staleAfterSeconds) === "online").length;
-  const staleCount = nodes.filter((node) => staleness(node.lastSeenAt, staleAfterSeconds) === "stale").length;
-  const activePools = pools.filter((pool) => pool.status === "active").length;
-  const totalIps = pools.reduce((sum, pool) => sum + pool.totalIps, 0);
-  const assignedIps = pools.reduce((sum, pool) => sum + pool.assignedIps, 0);
-  const utilPct = totalIps > 0 ? Math.round((assignedIps / totalIps) * 100) : 0;
-
+  const onlineCount = nodes.filter(
+    (node) => staleness(node.lastSeenAt, staleAfterSeconds) === "online",
+  ).length;
+  const staleCount = nodes.filter(
+    (node) => staleness(node.lastSeenAt, staleAfterSeconds) === "stale",
+  ).length;
   const filteredNodes = nodes.filter((node) => {
     const q = search.toLowerCase();
     const matchSearch =
@@ -182,12 +163,6 @@ export default function InfrastructureView({
   return (
     <>
       {showModal && <AddNodeModal onClose={() => setShowModal(false)} />}
-
-      <div className="alert alert-info" style={{ marginBottom: 12 }}>
-        Address allocation is automatic: {activePools} active allocator range
-        {activePools === 1 ? "" : "s"}, {assignedIps}/{totalIps || 0} tunnel IPs assigned
-        {totalIps > 0 ? ` (${utilPct}%)` : ""}.
-      </div>
 
       <div className="card">
         <div className="table-toolbar">
@@ -229,9 +204,6 @@ export default function InfrastructureView({
                 <span className="tbl-stat">
                   <span className="tbl-stat-val">{nodes.length}</span> nodes
                 </span>
-                <span className="tbl-stat">
-                  <span className="tbl-stat-val">{utilPct}%</span> address use
-                </span>
               </div>
             </div>
           </div>
@@ -268,7 +240,11 @@ export default function InfrastructureView({
             />
           </div>
         </div>
-        <NodesTable nodes={pagedNodes} offset={(page - 1) * pageSize} staleAfterSeconds={staleAfterSeconds} />
+        <NodesTable
+          nodes={pagedNodes}
+          offset={(page - 1) * pageSize}
+          staleAfterSeconds={staleAfterSeconds}
+        />
       </div>
     </>
   );
@@ -359,6 +335,7 @@ function NodesTable({
             <Td variant="actions">
               <TableActions>
                 <ActionLink href={`/dashboard/vpn-nodes/${node.id}`} label="Open node details" />
+                <ActionLink href={`/dashboard/vpn-nodes/${node.id}/logs`} label="Node logs" />
                 <PingActionButton node={node} />
                 {node.adminState === "active" && (
                   <MutationActionButton

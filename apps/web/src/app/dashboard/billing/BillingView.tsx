@@ -120,7 +120,7 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
               </select>
               <div className="tbl-stats">
                 <span className="tbl-stat">
-                  <span className="tbl-stat-val yellow">{pendingCount}</span> pending
+                  <span className="tbl-stat-val yellow">{pendingCount}</span> awaiting payment
                 </span>
                 <span className="tbl-stat">
                   <span className="tbl-stat-val green">{money(settledRevenue)}</span> settled
@@ -191,7 +191,9 @@ export default function BillingView({ invoices }: { invoices: Invoice[] }) {
                 </Td>
                 <Td>
                   {inv.status === "settled" && <span className="badge badge-green">Settled</span>}
-                  {inv.status === "pending" && <span className="badge badge-yellow">Pending</span>}
+                  {inv.status === "pending" && (
+                    <span className="badge badge-yellow">Awaiting payment</span>
+                  )}
                   {inv.status === "expired" && <span className="badge badge-gray">Expired</span>}
                   {inv.status === "invalid" && <span className="badge badge-red">Invalid</span>}
                 </Td>

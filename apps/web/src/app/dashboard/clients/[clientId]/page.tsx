@@ -228,7 +228,7 @@ function severityBadge(severity: string) {
 
 function invoiceBadge(status: string) {
   if (status === "settled") return <span className="badge badge-green">Settled</span>;
-  if (status === "pending") return <span className="badge badge-yellow">Pending</span>;
+  if (status === "pending") return <span className="badge badge-yellow">Awaiting payment</span>;
   if (status === "expired" || status === "invalid") {
     return <span className="badge badge-red">{titleCase(status)}</span>;
   }
@@ -267,7 +267,8 @@ export default async function ClientOverviewPage({
     notFound();
   }
 
-  const { client, commercial, devices, events, passwordReset, session, traffic, transactions } = data;
+  const { client, commercial, devices, events, passwordReset, session, traffic, transactions } =
+    data;
   const trafficHealth =
     traffic.provisionedDevices > 0
       ? Math.round((traffic.activeDevices / traffic.provisionedDevices) * 100)
@@ -276,12 +277,15 @@ export default async function ClientOverviewPage({
 
   return (
     <div className="app-content client-page">
-
       {/* ── Breadcrumb ── */}
       <nav className="client-nav">
         <Link href="/dashboard/clients" className="client-nav-back">
           <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
+              clipRule="evenodd"
+            />
           </svg>
           All Clients
         </Link>
@@ -290,7 +294,9 @@ export default async function ClientOverviewPage({
       </nav>
 
       {/* ── Compact banner ── */}
-      <div className={`client-banner${client.status === "suspended" ? " client-banner--suspended" : ""}`}>
+      <div
+        className={`client-banner${client.status === "suspended" ? " client-banner--suspended" : ""}`}
+      >
         <div className="client-banner-body">
           <div className="client-avatar-xl">{initials(client.name)}</div>
           <div className="client-banner-info">
@@ -323,6 +329,7 @@ export default async function ClientOverviewPage({
             region: client.region,
             plan: client.plan,
             status: client.status,
+            lastPasswordResetAt: passwordReset?.createdAt ?? null,
           }}
         />
       </div>
@@ -345,7 +352,9 @@ export default async function ClientOverviewPage({
         </div>
         <div className="client-metric-sep" />
         <div className="client-metric-chip">
-          <div className="client-metric-chip-value client-metric-chip-value--green">{money(commercial.settledRevenueUsd)}</div>
+          <div className="client-metric-chip-value client-metric-chip-value--green">
+            {money(commercial.settledRevenueUsd)}
+          </div>
           <div className="client-metric-chip-label">Settled revenue</div>
         </div>
       </div>
@@ -357,13 +366,32 @@ export default async function ClientOverviewPage({
             <div className="card-title">Account details</div>
           </div>
           <div className="card-body client-detail-stack">
-            <DetailRow label="Client ID"        value={<span className="client-mono">{displayId(client.id)}</span>} />
-            <DetailRow label="Region"            value={titleCase(client.region || "Unassigned")} />
-            <DetailRow label="Access ends"       value={formatDate(client.accessEndsAt)} />
-            <DetailRow label="Last payment"      value={formatDate(client.lastPaidAt)} />
-            <DetailRow label="Last signed in"    value={formatDateTime(session.lastSignedInAt)} />
-            <DetailRow label="Linked account"    value={session.registeredAccountEmail ?? <span style={{ color: "var(--text-4)" }}>No account linked</span>} />
-            <DetailRow label="Password reset"    value={passwordReset ? `Requested ${timeAgo(passwordReset.createdAt)}` : <span style={{ color: "var(--text-4)" }}>No recent request</span>} />
+            <DetailRow
+              label="Client ID"
+              value={<span className="client-mono">{displayId(client.id)}</span>}
+            />
+            <DetailRow label="Region" value={titleCase(client.region || "Unassigned")} />
+            <DetailRow label="Access ends" value={formatDate(client.accessEndsAt)} />
+            <DetailRow label="Last payment" value={formatDate(client.lastPaidAt)} />
+            <DetailRow label="Last signed in" value={formatDateTime(session.lastSignedInAt)} />
+            <DetailRow
+              label="Linked account"
+              value={
+                session.registeredAccountEmail ?? (
+                  <span style={{ color: "var(--text-4)" }}>No account linked</span>
+                )
+              }
+            />
+            <DetailRow
+              label="Password reset"
+              value={
+                passwordReset ? (
+                  `Requested ${timeAgo(passwordReset.createdAt)}`
+                ) : (
+                  <span style={{ color: "var(--text-4)" }}>No recent request</span>
+                )
+              }
+            />
           </div>
         </article>
 
@@ -387,15 +415,21 @@ export default async function ClientOverviewPage({
               </div>
               <div className="client-pill-card">
                 <div className="client-pill-label">Pending revenue</div>
-                <div className="client-pill-value client-pill-value--small">{money(commercial.pendingRevenueUsd)}</div>
+                <div className="client-pill-value client-pill-value--small">
+                  {money(commercial.pendingRevenueUsd)}
+                </div>
               </div>
               <div className="client-pill-card">
                 <div className="client-pill-label">Admin events (30d)</div>
-                <div className="client-pill-value client-pill-value--small">{session.adminEvents30d}</div>
+                <div className="client-pill-value client-pill-value--small">
+                  {session.adminEvents30d}
+                </div>
               </div>
               <div className="client-pill-card">
                 <div className="client-pill-label">Last activity</div>
-                <div className="client-pill-value client-pill-value--small">{timeAgo(session.lastActivityAt)}</div>
+                <div className="client-pill-value client-pill-value--small">
+                  {timeAgo(session.lastActivityAt)}
+                </div>
               </div>
             </div>
             {session.exitRegions.length > 0 && (
@@ -403,7 +437,9 @@ export default async function ClientOverviewPage({
                 <div className="client-note-title">Exit regions — last 30 days</div>
                 <div className="client-chip-row">
                   {session.exitRegions.map((region) => (
-                    <span key={region} className="badge badge-gray">{formatExitRegion(region)}</span>
+                    <span key={region} className="badge badge-gray">
+                      {formatExitRegion(region)}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -416,11 +452,17 @@ export default async function ClientOverviewPage({
       <div className="client-section-hdr">
         <div className="client-section-title">
           <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M3 5a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2h-2.22l.123.489.804.804A1 1 0 0113 18H7a1 1 0 01-.707-1.707l.804-.804L7.22 15H5a2 2 0 01-2-2V5zm5.771 7H5V5h10v7H8.771z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M3 5a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2h-2.22l.123.489.804.804A1 1 0 0113 18H7a1 1 0 01-.707-1.707l.804-.804L7.22 15H5a2 2 0 01-2-2V5zm5.771 7H5V5h10v7H8.771z"
+              clipRule="evenodd"
+            />
           </svg>
           Provisioned devices
         </div>
-        <div className="client-section-meta">{traffic.activeDevices} active · {traffic.provisionedDevices} total</div>
+        <div className="client-section-meta">
+          {traffic.activeDevices} active · {traffic.provisionedDevices} total
+        </div>
       </div>
 
       <section className="card">
@@ -438,13 +480,19 @@ export default async function ClientOverviewPage({
           </thead>
           <tbody>
             {devices.length === 0 ? (
-              <TableEmpty colSpan={7} title="No devices provisioned" sub="This client has not issued any WireGuard peers yet." />
+              <TableEmpty
+                colSpan={7}
+                title="No devices provisioned"
+                sub="This client has not issued any WireGuard peers yet."
+              />
             ) : (
               devices.map((device) => (
                 <Tr key={device.id}>
                   <Td>
                     <div className="client-table-primary">{device.name}</div>
-                    <div className="client-table-sub">{titleCase(device.platform)} · {device.publicKeyPreview}</div>
+                    <div className="client-table-sub">
+                      {titleCase(device.platform)} · {device.publicKeyPreview}
+                    </div>
                   </Td>
                   <Td>{deviceBadge(device.status)}</Td>
                   <Td>
@@ -482,4 +530,3 @@ export default async function ClientOverviewPage({
     </div>
   );
 }
-

@@ -2266,6 +2266,14 @@ body {
 .modal-overlay {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
   background: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
@@ -2489,7 +2497,11 @@ body {
   background: rgba(255, 255, 255, 0.025);
 }
 .landing-network-visual {
-  background: linear-gradient(160deg, var(--surface-1), color-mix(in srgb, var(--surface-2) 76%, #0f766e 24%));
+  background: linear-gradient(
+    160deg,
+    var(--surface-1),
+    color-mix(in srgb, var(--surface-2) 76%, #0f766e 24%)
+  );
   border: 1px solid var(--border-strong);
   border-radius: var(--r-xl);
   overflow: hidden;
@@ -3044,6 +3056,18 @@ body {
   justify-content: flex-end;
   flex-shrink: 0;
 }
+.node-action-stack {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.node-ping-result {
+  width: 100%;
+  margin: 4px 0 0;
+  text-align: left;
+}
 .node-mono {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -3126,6 +3150,28 @@ body {
 .node-check .dot {
   margin-top: 6px;
 }
+.node-ops-band,
+.node-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+}
+.node-ops-title {
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 700;
+}
+.node-ops-sub {
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
 
 @media (max-width: 980px) {
   .node-hero {
@@ -3137,8 +3183,18 @@ body {
     justify-content: flex-start;
   }
 
+  .node-action-stack {
+    justify-content: flex-start;
+  }
+
   .node-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .node-ops-band,
+  .node-log-header {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 
@@ -4148,9 +4204,6 @@ body {
 
 .inv-th-right {
   text-align: right;
-}
-
-.inv-tr {
 }
 
 .inv-td {

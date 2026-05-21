@@ -49,10 +49,6 @@ function staleness(lastSeenAt: string): "online" | "stale" | "offline" {
   return "offline";
 }
 
-function nodeLogLabel(node: Node) {
-  return `${node.countryCode.toLowerCase()}-${node.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-}
-
 function CapBar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   return (
@@ -68,6 +64,7 @@ function CapBar({ value, max }: { value: number; max: number }) {
 }
 
 export function AddNodeModal({ onClose }: { onClose: () => void }) {
+  const [target, setTarget] = useState<"remote" | "dashboard">("remote");
   const [label, setLabel] = useState("");
   const [hours, setHours] = useState("24");
   const [done, setDone] = useState(false);
@@ -81,7 +78,7 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
     try {
       const cleanLabel = label.trim();
       const params = new URLSearchParams({
-        label: cleanLabel,
+        label: cleanLabel || (target === "dashboard" ? "dashboard-node" : "vpn-node"),
         expiresInHours: hours,
       });
       const res = await fetch(`/api/node-installer?${params}`);
@@ -94,7 +91,7 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `install-node-${cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.sh`;
+      a.download = `install-node-${(cleanLabel || target).toLowerCase().replace(/[^a-z0-9]+/g, "-")}.sh`;
       a.click();
       URL.revokeObjectURL(url);
       setDone(true);
@@ -158,6 +155,28 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
                 collects the server hostname, public IP, WireGuard port, capacity, and health.
               </div>
               {error && <div className="alert alert-error">{error}</div>}
+              <div className="form-field" style={{ marginBottom: 12 }}>
+                <label className="form-label" htmlFor="node-target">
+                  Install target
+                </label>
+                <select
+                  id="node-target"
+                  className="select w-full"
+                  value={target}
+                  onChange={(e) => {
+                    const next = e.target.value as "remote" | "dashboard";
+                    setTarget(next);
+                    if (next === "dashboard" && !label.trim()) setLabel("dashboard-node");
+                  }}
+                >
+                  <option value="remote">Another VPN server</option>
+                  <option value="dashboard">This dashboard server</option>
+                </select>
+                <div className="form-hint">
+                  Choose this dashboard server when the control plane machine should also run the
+                  node agent.
+                </div>
+              </div>
               <div className="form-field" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="node-label">
                   Node label
@@ -165,7 +184,7 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
                 <input
                   id="node-label"
                   className="input w-full"
-                  placeholder="us-nyc-01"
+                  placeholder={target === "dashboard" ? "dashboard-node" : "us-nyc-01"}
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   required
@@ -190,8 +209,8 @@ export function AddNodeModal({ onClose }: { onClose: () => void }) {
                   <option value="168">1 week</option>
                 </select>
                 <div className="form-hint">
-                  The node will report its public IP, hostname, WireGuard port, capacity, and
-                  health after the installer runs.
+                  The node will report its public IP, hostname, WireGuard port, capacity, and health
+                  after the installer runs.
                 </div>
               </div>
             </form>
@@ -415,10 +434,7 @@ export default function VpnNodesView({ nodes }: { nodes: Node[] }) {
                   <Td variant="actions">
                     <TableActions>
                       <ActionLink href={`/dashboard/vpn-nodes/${n.id}`} label="Open node" />
-                      <ActionLink
-                        href={`/dashboard/activity?node=${nodeLogLabel(n)}`}
-                        label="View logs"
-                      />
+                      <ActionLink href={`/dashboard/vpn-nodes/${n.id}/logs`} label="View logs" />
                       <CopyActionButton value={n.publicIp} label="Copy IP" />
                       {n.adminState === "active" && (
                         <MutationActionButton

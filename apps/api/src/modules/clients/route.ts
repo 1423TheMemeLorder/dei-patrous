@@ -2,16 +2,36 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
 import { env } from "../../lib/env.js";
-import { logActivityEvent } from "../activity/log-event.js";
-import { AuthError, requireRole } from "../auth/session.js";
-import { createOpaqueToken, hashOpaqueToken, hashPassword } from "../auth/security.js";
-import { issueClientDevice, listClientDevices, revokeClientDevice, syncClientDeviceEntitlements, getPlanDeviceLimit } from "./device-service.js";
-import { nextGraceAccessDate, reconcileExpiredClientAccess, serializeInvoice } from "../billing/lifecycle.js";
 import { prisma } from "../../lib/prisma.js";
+import { logActivityEvent } from "../activity/log-event.js";
+import { createOpaqueToken, hashOpaqueToken, hashPassword } from "../auth/security.js";
+import { AuthError, requireRole } from "../auth/session.js";
+import {
+  nextGraceAccessDate,
+  reconcileExpiredClientAccess,
+  serializeInvoice,
+} from "../billing/lifecycle.js";
 import { readPlatformSettings } from "../settings/platform-settings.js";
+import {
+  getPlanDeviceLimit,
+  issueClientDevice,
+  listClientDevices,
+  revokeClientDevice,
+  syncClientDeviceEntitlements,
+} from "./device-service.js";
 
 const clientParamsSchema = z.object({
   clientId: z.string().min(1),
+});
+
+const manualClientCreateSchema = z.object({
+  accessEndsAt: z.string().datetime({ offset: true }).nullable().optional(),
+  createAccount: z.boolean().default(true),
+  email: z.string().trim().email(),
+  name: z.string().trim().min(2).max(120),
+  plan: z.enum(["free", "pro", "enterprise"]).default("pro"),
+  region: z.string().trim().min(2).max(80).default("Unassigned"),
+  status: z.enum(["active", "pending", "suspended"]).default("active"),
 });
 
 const clientActionSchema = z.object({
@@ -27,9 +47,12 @@ const clientProfileUpdateSchema = z
     name: z.string().trim().min(2).max(120).optional(),
     region: z.string().trim().min(2).max(80).optional(),
   })
-  .refine((value) => value.email !== undefined || value.name !== undefined || value.region !== undefined, {
-    message: "Provide at least one field to update.",
-  });
+  .refine(
+    (value) => value.email !== undefined || value.name !== undefined || value.region !== undefined,
+    {
+      message: "Provide at least one field to update.",
+    },
+  );
 
 const issueDeviceSchema = z.object({
   name: z.string().min(2).max(80),
@@ -74,6 +97,38 @@ function addDays(date: Date, days: number) {
   return new Date(date.getTime() + days * 86_400_000);
 }
 
+function addMinutes(date: Date, minutes: number) {
+  return new Date(date.getTime() + minutes * 60_000);
+}
+
+function serializeClient(client: {
+  accessEndsAt: Date | null;
+  devices: number;
+  email: string;
+  id: string;
+  joinedAt: Date;
+  lastInvoiceBtcpayId: string | null;
+  lastPaidAt: Date | null;
+  name: string;
+  plan: string;
+  region: string;
+  status: string;
+}) {
+  return {
+    accessEndsAt: client.accessEndsAt?.toISOString() ?? null,
+    devices: client.devices,
+    email: client.email,
+    id: client.id,
+    joinedAt: client.joinedAt.toISOString(),
+    lastInvoiceBtcpayId: client.lastInvoiceBtcpayId,
+    lastPaidAt: client.lastPaidAt?.toISOString() ?? null,
+    name: client.name,
+    plan: client.plan,
+    region: client.region,
+    status: client.status,
+  };
+}
+
 function resolveReactivationAccessEndDate(
   plan: string,
   current: Date | null,
@@ -107,7 +162,9 @@ function describeReactivationWindow(days: number | null | undefined, endsAt: str
 }
 
 function describeClientProfileChanges(changes: Array<{ field: string; from: string; to: string }>) {
-  return changes.map((change) => `${change.field} from "${change.from}" to "${change.to}"`).join("; ");
+  return changes
+    .map((change) => `${change.field} from "${change.from}" to "${change.to}"`)
+    .join("; ");
 }
 
 export const registerClientRoutes: FastifyPluginAsync = async (app) => {
@@ -126,6 +183,96 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
       orderBy: { joinedAt: "desc" },
     });
     return { clients };
+  });
+
+  app.post("/", async (request, reply) => {
+    try {
+      const session = await requireRole(request, "admin");
+      const payload = manualClientCreateSchema.parse(request.body);
+
+      const duplicateClient = await prisma.client.findUnique({
+        where: { email: payload.email },
+        select: { id: true },
+      });
+      if (duplicateClient) {
+        reply.code(409);
+        return { error: "A client with that email already exists." };
+      }
+
+      const duplicateAccount = await prisma.account.findUnique({
+        where: { email: payload.email },
+        select: { id: true },
+      });
+      if (duplicateAccount && payload.createAccount) {
+        reply.code(409);
+        return { error: "An account with that email already exists." };
+      }
+
+      const now = new Date();
+      const accessEndsAt =
+        payload.plan === "free"
+          ? null
+          : payload.accessEndsAt
+            ? new Date(payload.accessEndsAt)
+            : payload.status === "active"
+              ? addDays(now, 30)
+              : null;
+
+      if (accessEndsAt && accessEndsAt <= now) {
+        reply.code(400);
+        return { error: "Access end date must be in the future." };
+      }
+
+      const client = await prisma.$transaction(async (tx) => {
+        const created = await tx.client.create({
+          data: {
+            accessEndsAt,
+            email: payload.email,
+            name: payload.name,
+            plan: payload.plan,
+            region: payload.region,
+            status: payload.status,
+          },
+        });
+
+        if (payload.createAccount) {
+          await tx.account.create({
+            data: {
+              clientId: created.id,
+              email: created.email,
+              name: created.name,
+              passwordHash: hashPassword(createOpaqueToken(18)),
+              role: "customer",
+            },
+          });
+        }
+
+        await logActivityEvent(tx, {
+          clientEmail: created.email,
+          message: `${session.account.email} manually added client ${created.email}`,
+          severity: "info",
+          sourceIp: request.ip,
+          type: "admin",
+        });
+
+        return created;
+      });
+
+      reply.code(201);
+      return {
+        client: serializeClient(client),
+        message: "Client added.",
+      };
+    } catch (error) {
+      const authError = error as AuthError;
+      if (authError?.statusCode) {
+        reply.code(authError.statusCode);
+        return { error: authError.message };
+      }
+
+      reply.code(400);
+      return { error: error instanceof Error ? error.message : "Client creation failed." };
+    }
   });
 
   app.get("/:clientId/overview", async (request, reply) => {
@@ -353,7 +500,9 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
       const changes = [
         nextName !== client.name ? { field: "name", from: client.name, to: nextName } : null,
         nextEmail !== client.email ? { field: "email", from: client.email, to: nextEmail } : null,
-        nextRegion !== client.region ? { field: "region", from: client.region, to: nextRegion } : null,
+        nextRegion !== client.region
+          ? { field: "region", from: client.region, to: nextRegion }
+          : null,
       ].filter((value): value is { field: string; from: string; to: string } => value !== null);
 
       if (changes.length === 0) {
@@ -500,6 +649,30 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
       }
 
       if (payload.action === "send-reset-email") {
+        const cooldownUntil = addMinutes(new Date(), -1);
+        const accountForCooldown = await prisma.account.findUnique({
+          where: { email: client.email },
+          select: { id: true },
+        });
+        if (accountForCooldown) {
+          const recentReset = await prisma.passwordResetRequest.findFirst({
+            where: {
+              accountId: accountForCooldown.id,
+              createdAt: { gt: cooldownUntil },
+            },
+            orderBy: { createdAt: "desc" },
+          });
+
+          if (recentReset) {
+            const resetAvailableAt = addMinutes(recentReset.createdAt, 1);
+            reply.code(429);
+            return {
+              error: "Wait before sending another password reset email.",
+              resetAvailableAt: resetAvailableAt.toISOString(),
+            };
+          }
+        }
+
         const previewToken = createOpaqueToken(32);
         const expiresAt = addHours(new Date(), 24);
 
@@ -554,6 +727,7 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
         return {
           message: `Password reset email queued for ${client.email}.`,
           previewUrl: `${env.APP_ORIGIN}/sign-in?reset=${previewToken}`,
+          resetAvailableAt: addMinutes(new Date(), 1).toISOString(),
         };
       }
 
@@ -616,12 +790,19 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
         const updatedClient = await tx.client.update({
           where: { id: client.id },
           data: {
-            accessEndsAt: payload.plan === "free" ? null : nextGraceAccessDate(payload.plan, client.accessEndsAt),
+            accessEndsAt:
+              payload.plan === "free"
+                ? null
+                : nextGraceAccessDate(payload.plan, client.accessEndsAt),
             plan: payload.plan,
             status: payload.plan === "free" ? "active" : client.status,
           },
         });
-        await syncClientDeviceEntitlements(tx, client.id, payload.plan !== "free" ? client.status === "active" : true);
+        await syncClientDeviceEntitlements(
+          tx,
+          client.id,
+          payload.plan !== "free" ? client.status === "active" : true,
+        );
 
         await logActivityEvent(tx, {
           clientEmail: updatedClient.email,
@@ -694,13 +875,14 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
         reply.code(403);
         return { error: "Customer portal is currently disabled." };
       }
-      if (!session.account.clientId) {
+      const clientId = session.account.clientId;
+      if (!clientId) {
         reply.code(404);
         return { error: "Customer account is not linked to a client record." };
       }
 
       return {
-        devices: await listClientDevices(prisma, session.account.clientId),
+        devices: await listClientDevices(prisma, clientId),
       };
     } catch (error) {
       const authError = error as AuthError;
@@ -788,7 +970,8 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
       const { deviceId } = meDeviceParamsSchema.parse(request.params);
       const payload = meDeviceActionSchema.parse(request.body);
 
-      if (!session.account.clientId) {
+      const clientId = session.account.clientId;
+      if (!clientId) {
         reply.code(404);
         return { error: "Customer account is not linked to a client record." };
       }
@@ -800,7 +983,7 @@ export const registerClientRoutes: FastifyPluginAsync = async (app) => {
 
       const revoked = await prisma.$transaction((tx) =>
         revokeClientDevice(tx, {
-          clientId: session.account.clientId!,
+          clientId,
           deviceId,
         }),
       );

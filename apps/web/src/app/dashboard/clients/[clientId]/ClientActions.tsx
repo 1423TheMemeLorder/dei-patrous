@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
+import { ConfirmModal } from "../../../components/ConfirmModal";
 import { ReactivationActionButton } from "../ReactivationAction";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -16,6 +17,7 @@ type ClientData = {
   region: string;
   plan: string;
   status: string;
+  lastPasswordResetAt: string | null;
 };
 
 type ActionState =
@@ -27,12 +29,43 @@ type ActionState =
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const REGIONS = [
-  "amsterdam", "athens", "berlin", "brussels", "budapest", "chicago",
-  "copenhagen", "dallas", "dubai", "frankfurt", "helsinki", "hong kong",
-  "lisbon", "london", "los angeles", "madrid", "miami", "milan",
-  "montreal", "moscow", "mumbai", "new york", "oslo", "paris",
-  "prague", "rome", "seattle", "singapore", "seoul", "stockholm",
-  "sydney", "taipei", "tokyo", "toronto", "vienna", "warsaw", "zurich",
+  "amsterdam",
+  "athens",
+  "berlin",
+  "brussels",
+  "budapest",
+  "chicago",
+  "copenhagen",
+  "dallas",
+  "dubai",
+  "frankfurt",
+  "helsinki",
+  "hong kong",
+  "lisbon",
+  "london",
+  "los angeles",
+  "madrid",
+  "miami",
+  "milan",
+  "montreal",
+  "moscow",
+  "mumbai",
+  "new york",
+  "oslo",
+  "paris",
+  "prague",
+  "rome",
+  "seattle",
+  "singapore",
+  "seoul",
+  "stockholm",
+  "sydney",
+  "taipei",
+  "tokyo",
+  "toronto",
+  "vienna",
+  "warsaw",
+  "zurich",
 ];
 
 function titleCase(value: string) {
@@ -107,21 +140,35 @@ function EditModal({
   const busy = state.type === "busy";
 
   return createPortal(
-    <div
+    <dialog
+      open
       className="modal-overlay"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="edit-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+      tabIndex={-1}
     >
       <div className="modal" style={{ width: 520 }}>
         <div className="modal-hdr">
-          <div className="modal-title" id="edit-modal-title">Edit client profile</div>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+          <div className="modal-title" id="edit-modal-title">
+            Edit client profile
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            onClick={onClose}
+            aria-label="Close"
+          >
             <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+              <path
+                fillRule="evenodd"
+                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                clipRule="evenodd"
+              />
             </svg>
           </button>
         </div>
@@ -129,14 +176,20 @@ function EditModal({
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
             {state.type === "error" && (
-              <div className="alert alert-danger" style={{ marginBottom: 16 }}>{state.message}</div>
+              <div className="alert alert-danger" style={{ marginBottom: 16 }}>
+                {state.message}
+              </div>
             )}
             {state.type === "success" && (
-              <div className="alert alert-success" style={{ marginBottom: 16 }}>{state.message}</div>
+              <div className="alert alert-success" style={{ marginBottom: 16 }}>
+                {state.message}
+              </div>
             )}
 
             <div className="form-field">
-              <label htmlFor="edit-name" className="form-label">Full name</label>
+              <label htmlFor="edit-name" className="form-label">
+                Full name
+              </label>
               <input
                 ref={nameRef}
                 id="edit-name"
@@ -153,7 +206,9 @@ function EditModal({
             </div>
 
             <div className="form-field">
-              <label htmlFor="edit-email" className="form-label">Email address</label>
+              <label htmlFor="edit-email" className="form-label">
+                Email address
+              </label>
               <input
                 id="edit-email"
                 type="email"
@@ -164,11 +219,15 @@ function EditModal({
                 disabled={busy}
                 required
               />
-              <div className="form-hint">Changing email migrates all activity and billing records.</div>
+              <div className="form-hint">
+                Changing email migrates all activity and billing records.
+              </div>
             </div>
 
             <div className="form-field" style={{ marginBottom: 0 }}>
-              <label htmlFor="edit-region" className="form-label">Region</label>
+              <label htmlFor="edit-region" className="form-label">
+                Region
+              </label>
               <select
                 id="edit-region"
                 className="select"
@@ -178,7 +237,9 @@ function EditModal({
                 disabled={busy}
               >
                 {REGIONS.map((r) => (
-                  <option key={r} value={r}>{titleCase(r)}</option>
+                  <option key={r} value={r}>
+                    {titleCase(r)}
+                  </option>
                 ))}
               </select>
             </div>
@@ -194,7 +255,7 @@ function EditModal({
           </div>
         </form>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }
@@ -203,17 +264,30 @@ function EditModal({
 
 function ResetPasswordModal({
   client,
+  onSent,
   onClose,
 }: {
   client: ClientData;
+  onSent: (resetAvailableAt: string) => void;
   onClose: () => void;
 }) {
   const [state, setState] = useState<ActionState>({ type: "idle" });
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [resetAvailableAt, setResetAvailableAt] = useState<string | null>(
+    client.lastPasswordResetAt
+      ? new Date(new Date(client.lastPasswordResetAt).getTime() + 60_000).toISOString()
+      : null,
+  );
+  const [now, setNow] = useState(Date.now());
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
   }, []);
 
   useEffect(() => {
@@ -232,15 +306,25 @@ function ResetPasswordModal({
         headers: { "content-type": "application/json" },
         method: "POST",
       });
-      const body = (await res.json()) as { message?: string; previewUrl?: string; error?: string };
+      const body = (await res.json()) as {
+        message?: string;
+        previewUrl?: string;
+        resetAvailableAt?: string;
+        error?: string;
+      };
 
       if (!res.ok) {
         setState({ type: "error", message: body.error ?? "Request failed." });
+        if (body.resetAvailableAt) setResetAvailableAt(body.resetAvailableAt);
         return;
       }
 
       setState({ type: "success", message: body.message ?? "Reset email queued." });
       setPreviewUrl(body.previewUrl ?? null);
+      if (body.resetAvailableAt) {
+        setResetAvailableAt(body.resetAvailableAt);
+        onSent(body.resetAvailableAt);
+      }
     } catch {
       setState({ type: "error", message: "Network error. Please try again." });
     }
@@ -250,24 +334,48 @@ function ResetPasswordModal({
 
   const busy = state.type === "busy";
   const done = state.type === "success";
+  const remainingSeconds = resetAvailableAt
+    ? Math.max(0, Math.ceil((new Date(resetAvailableAt).getTime() - now) / 1000))
+    : 0;
+  const blocked = remainingSeconds > 0 && !done;
 
   return createPortal(
-    <div
+    <dialog
+      open
       className="modal-overlay"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="reset-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) onClose();
       }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !busy) onClose();
+      }}
+      tabIndex={-1}
     >
       <div className="modal">
         <div className="modal-hdr">
-          <div className="modal-title" id="reset-modal-title">Send password reset</div>
+          <div className="modal-title" id="reset-modal-title">
+            Send password reset
+          </div>
           {!busy && (
-            <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
               </svg>
             </button>
           )}
@@ -277,7 +385,14 @@ function ResetPasswordModal({
           {!done ? (
             <>
               {state.type === "error" && (
-                <div className="alert alert-danger" style={{ marginBottom: 16 }}>{state.message}</div>
+                <div className="alert alert-danger" style={{ marginBottom: 16 }}>
+                  {state.message}
+                </div>
+              )}
+              {blocked && (
+                <div className="alert alert-info" style={{ marginBottom: 16 }}>
+                  You can send another reset email in {remainingSeconds}s.
+                </div>
               )}
               <p style={{ color: "var(--text-2)", fontSize: 13, lineHeight: 1.6, margin: 0 }}>
                 This will generate a 24-hour password reset link for{" "}
@@ -292,10 +407,17 @@ function ResetPasswordModal({
               </div>
               {previewUrl && (
                 <div>
-                  <div className="form-label" style={{ marginBottom: 6 }}>Reset link (dev preview)</div>
+                  <div className="form-label" style={{ marginBottom: 6 }}>
+                    Reset link (dev preview)
+                  </div>
                   <div className="ca-copy-row">
                     <code className="ca-code">{previewUrl}</code>
-                    <a href={previewUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+                    <a
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-secondary btn-sm"
+                    >
                       Open
                     </a>
                   </div>
@@ -310,13 +432,18 @@ function ResetPasswordModal({
             {done ? "Close" : "Cancel"}
           </button>
           {!done && (
-            <button type="button" className="btn btn-primary" onClick={handleSend} disabled={busy}>
-              {busy ? "Sending…" : "Send reset email"}
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleSend}
+              disabled={busy || blocked}
+            >
+              {busy ? "Sending…" : blocked ? `Send in ${remainingSeconds}s` : "Send reset email"}
             </button>
           )}
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }
@@ -331,6 +458,7 @@ function StatusActionButton({
   onDone: (nextStatus: string) => void;
 }) {
   const [state, setState] = useState<ActionState>({ type: "idle" });
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isSuspended = client.status === "suspended";
   const label = isSuspended ? "Reactivate" : "Suspend";
@@ -350,9 +478,7 @@ function StatusActionButton({
   }
 
   async function handleClick() {
-    if (!confirm(`${label} client ${client.name}?`)) return;
-
-    setState({ type: "busy", label: label + "…" });
+    setState({ type: "busy", label: `${label}…` });
     try {
       const res = await fetch(`/api/admin/clients/${client.id}/actions`, {
         body: JSON.stringify({ action: "suspend" }),
@@ -374,22 +500,32 @@ function StatusActionButton({
   }
 
   if (state.type === "error") {
-    return (
-      <span style={{ color: "var(--red)", fontSize: 12 }}>{state.message}</span>
-    );
+    return <span style={{ color: "var(--red)", fontSize: 12 }}>{state.message}</span>;
   }
 
   return (
-    <button
-      type="button"
-      className={btnClass}
-      onClick={handleClick}
-      disabled={state.type === "busy"}
-    >
-      {state.type === "busy"
-        ? (state as { type: "busy"; label: string }).label
-        : label}
-    </button>
+    <>
+      <ConfirmModal
+        open={confirmOpen}
+        title={`Suspend client ${client.name}?`}
+        message={`${client.name} will lose VPN service until an operator reactivates the account.`}
+        confirmLabel="Suspend"
+        variant="danger"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          void handleClick();
+        }}
+      />
+      <button
+        type="button"
+        className={btnClass}
+        onClick={() => setConfirmOpen(true)}
+        disabled={state.type === "busy"}
+      >
+        {state.type === "busy" ? (state as { type: "busy"; label: string }).label : label}
+      </button>
+    </>
   );
 }
 
@@ -409,6 +545,13 @@ export function ClientActions({ initialClient }: { initialClient: ClientData }) 
   function handleStatusChange(nextStatus: string) {
     setClient((prev) => ({ ...prev, status: nextStatus }));
     router.refresh();
+  }
+
+  function handleResetSent(resetAvailableAt: string) {
+    setClient((prev) => ({
+      ...prev,
+      lastPasswordResetAt: new Date(new Date(resetAvailableAt).getTime() - 60_000).toISOString(),
+    }));
   }
 
   return (
@@ -431,14 +574,21 @@ export function ClientActions({ initialClient }: { initialClient: ClientData }) 
           onClick={() => setShowReset(true)}
         >
           <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+              clipRule="evenodd"
+            />
           </svg>
           Reset password
         </button>
 
         <StatusActionButton client={client} onDone={handleStatusChange} />
 
-        <Link href={`/dashboard/clients/${client.id}/activity`} className="btn btn-secondary btn-sm">
+        <Link
+          href={`/dashboard/clients/${client.id}/activity`}
+          className="btn btn-secondary btn-sm"
+        >
           Activity log
         </Link>
 
@@ -448,16 +598,13 @@ export function ClientActions({ initialClient }: { initialClient: ClientData }) 
       </div>
 
       {showEdit && (
-        <EditModal
-          client={client}
-          onClose={() => setShowEdit(false)}
-          onSaved={handleSaved}
-        />
+        <EditModal client={client} onClose={() => setShowEdit(false)} onSaved={handleSaved} />
       )}
 
       {showReset && (
         <ResetPasswordModal
           client={client}
+          onSent={handleResetSent}
           onClose={() => setShowReset(false)}
         />
       )}

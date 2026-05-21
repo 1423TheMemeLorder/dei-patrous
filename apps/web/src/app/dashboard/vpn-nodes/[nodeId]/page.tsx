@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 
 import { apiFetchJson } from "../../../_lib/auth";
 import { FlagImg } from "../../../components/FlagImg";
-import { Table, TableEmpty, Td, Th, Tr } from "../../../components/Table";
-import { MutationActionButton } from "../../components/TableActions";
+import { NodeControls } from "./NodeControls";
 
 export const metadata: Metadata = {
   title: "Node Detail",
@@ -101,12 +100,6 @@ function adminBadge(adminState: string) {
   return <span className="badge badge-gray">{titleCase(adminState)}</span>;
 }
 
-function severityBadge(severity: string) {
-  if (severity === "error") return <span className="badge badge-red">Error</span>;
-  if (severity === "warn") return <span className="badge badge-yellow">Warn</span>;
-  return <span className="badge badge-blue">Info</span>;
-}
-
 function metricValue(value: number | null, suffix = "") {
   return value === null ? "N/A" : `${value}${suffix}`;
 }
@@ -152,6 +145,8 @@ export default async function NodeDetailPage({
         event.message.toLowerCase().includes(node.city.toLowerCase()),
     )
     .slice(0, 12);
+  const recentErrors = relatedEvents.filter((event) => event.severity === "error").length;
+  const recentWarnings = relatedEvents.filter((event) => event.severity === "warn").length;
 
   return (
     <div className="app-content node-page">
@@ -197,36 +192,22 @@ export default async function NodeDetailPage({
           </div>
         </div>
         <div className="node-actions">
-          <Link href={`/dashboard/activity?node=${logLabel}`} className="btn btn-secondary btn-sm">
-            View logs
+          <Link href={`/dashboard/vpn-nodes/${node.id}/logs`} className="btn btn-secondary btn-sm">
+            Node logs
           </Link>
-          {node.adminState === "active" && (
-            <MutationActionButton
-              action="maintenance"
-              url={`/api/admin/nodes/${node.id}`}
-              label="Maintain"
-              variant="ghost"
-              confirm={`Put ${node.city} into maintenance mode? It will stop accepting new connections.`}
-            />
-          )}
-          {node.adminState === "maintenance" && (
-            <MutationActionButton
-              action="activate"
-              url={`/api/admin/nodes/${node.id}`}
-              label="Activate"
-              variant="success"
-              confirm={`Activate ${node.city}? It will resume accepting connections.`}
-            />
-          )}
-          {node.adminState !== "disabled" && node.adminState !== "draining" && (
-            <MutationActionButton
-              action="drain"
-              url={`/api/admin/nodes/${node.id}`}
-              label="Drain"
-              variant="danger"
-              confirm={`Drain ${node.city}?`}
-            />
-          )}
+          <NodeControls
+            node={{
+              adminState: node.adminState,
+              availableSlots: node.availableSlots,
+              city: node.city,
+              countryCode: node.countryCode,
+              countryName: node.countryName,
+              hostname: node.hostname,
+              id: node.id,
+              listenPort: node.listenPort,
+              publicIp: node.publicIp,
+            }}
+          />
         </div>
       </section>
 
@@ -304,11 +285,13 @@ export default async function NodeDetailPage({
               <div className="node-check">
                 <span
                   className={
-                    staleness(node.lastSeenAt, staleAfterSeconds) === "online" ? "dot dot-green" : "dot dot-yellow"
+                    staleness(node.lastSeenAt, staleAfterSeconds) === "online"
+                      ? "dot dot-green"
+                      : "dot dot-yellow"
                   }
                 />
-                Heartbeat is {staleness(node.lastSeenAt, staleAfterSeconds)}; stale nodes should be checked for agent
-                service health.
+                Heartbeat is {staleness(node.lastSeenAt, staleAfterSeconds)}; stale nodes should be
+                checked for agent service health.
               </div>
               <div className="node-check">
                 <span className={capacityPct > 85 ? "dot dot-yellow" : "dot dot-green"} />
@@ -330,51 +313,17 @@ export default async function NodeDetailPage({
         </article>
       </section>
 
-      <section className="card">
-        <div className="table-toolbar">
-          <div className="table-toolbar-footer">
-            <Link href={`/dashboard/activity?node=${logLabel}`} className="btn btn-ghost btn-sm">
-              Open full log
-            </Link>
+      <section className="node-ops-band">
+        <div>
+          <div className="node-ops-title">Log analysis moved to its own page</div>
+          <div className="node-ops-sub">
+            {relatedEvents.length} correlated events loaded here, with {recentWarnings} warnings and{" "}
+            {recentErrors} errors.
           </div>
         </div>
-        <Table>
-          <thead>
-            <tr>
-              <Th>Time</Th>
-              <Th>Severity</Th>
-              <Th>Type</Th>
-              <Th>Message</Th>
-              <Th>Client</Th>
-              <Th>Source IP</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {relatedEvents.length === 0 && (
-              <TableEmpty
-                colSpan={6}
-                title="No correlated events"
-                sub="Node-specific events will appear here as the agent reports activity."
-              />
-            )}
-            {relatedEvents.map((event) => (
-              <Tr key={event.id}>
-                <Td variant="muted">{timeAgo(event.createdAt)}</Td>
-                <Td>{severityBadge(event.severity)}</Td>
-                <Td>
-                  <span className="badge badge-gray">{titleCase(event.type)}</span>
-                </Td>
-                <Td style={{ maxWidth: 420 }}>
-                  <span className="truncate" style={{ display: "block" }}>
-                    {event.message}
-                  </span>
-                </Td>
-                <Td variant="muted">{event.clientEmail ?? "N/A"}</Td>
-                <Td variant="mono">{event.sourceIp ?? "N/A"}</Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+        <Link href={`/dashboard/vpn-nodes/${node.id}/logs`} className="btn btn-primary btn-sm">
+          Open node logs
+        </Link>
       </section>
     </div>
   );

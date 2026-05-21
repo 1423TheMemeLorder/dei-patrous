@@ -9,6 +9,12 @@ type PlatformSettings = {
   clientDeviceLimit: number;
   customerPortalEnabled: boolean;
   dnsServer: string;
+  ldapBaseDn: string;
+  ldapBindDn: string;
+  ldapEnabled: boolean;
+  ldapImportGroup: string;
+  ldapUrl: string;
+  ldapUserFilter: string;
   nodeStaleAfterSeconds: number;
   providerName: string;
   supportEmail: string;
@@ -22,6 +28,12 @@ export default async function SettingsPage() {
       clientDeviceLimit: Number(process.env.CLIENT_DEVICE_LIMIT ?? 3),
       customerPortalEnabled: true,
       dnsServer: process.env.DEFAULT_DNS_SERVER ?? "1.1.1.1",
+      ldapBaseDn: process.env.LDAP_BASE_DN ?? "",
+      ldapBindDn: process.env.LDAP_BIND_DN ?? "",
+      ldapEnabled: process.env.LDAP_ENABLED === "true",
+      ldapImportGroup: process.env.LDAP_IMPORT_GROUP ?? "",
+      ldapUrl: process.env.LDAP_URL ?? "",
+      ldapUserFilter: process.env.LDAP_USER_FILTER ?? "(objectClass=person)",
       nodeStaleAfterSeconds: Number(process.env.NODE_STALE_AFTER_SECONDS ?? 90),
       providerName: process.env.PROVIDER_NAME ?? "Dei Patrous",
       supportEmail: process.env.SUPPORT_EMAIL ?? "support@example.com",
@@ -42,4 +54,3 @@ export default async function SettingsPage() {
 
   return <SettingsShell config={config} />;
 }
-

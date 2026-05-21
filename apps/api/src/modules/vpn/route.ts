@@ -1,11 +1,12 @@
+import type { Prisma } from "@prisma/client";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
+import { env } from "../../lib/env.js";
+import { prisma } from "../../lib/prisma.js";
 import { logActivityEvent } from "../activity/log-event.js";
 import { AuthError, requireRole } from "../auth/session.js";
 import { listDesiredPeersForNode } from "../clients/device-service.js";
-import { prisma } from "../../lib/prisma.js";
-import { env } from "../../lib/env.js";
 import { buildInstallerScript } from "./install-script.js";
 import { readNodeAgentBundle } from "./node-agent-bundle.js";
 import {
@@ -62,6 +63,20 @@ const nodeActionParamsSchema = z.object({
 const nodeActionSchema = z.object({
   action: z.enum(["activate", "maintenance", "drain", "disable"]),
 });
+
+const nodeUpdateSchema = z
+  .object({
+    availableSlots: z.coerce.number().int().nonnegative().max(10_000).optional(),
+    city: z.string().trim().min(2).max(120).optional(),
+    countryCode: z.string().trim().toUpperCase().length(2).optional(),
+    countryName: z.string().trim().min(2).max(120).optional(),
+    hostname: z.string().trim().min(2).max(255).optional(),
+    listenPort: z.coerce.number().int().positive().max(65535).optional(),
+    publicIp: z.string().ip().optional(),
+  })
+  .refine((value) => Object.values(value).some((entry) => entry !== undefined), {
+    message: "Provide at least one node field to update.",
+  });
 
 const installerRequestSchema = z.object({
   city: z.string().min(2).max(120),
@@ -135,6 +150,56 @@ export const registerVpnRoutes: FastifyPluginAsync = async (app) => {
     });
 
     return { node: updatedNode };
+  });
+
+  app.patch("/nodes/:nodeId", async (request, reply) => {
+    try {
+      const session = await requireRole(request, "admin");
+      const { nodeId } = nodeActionParamsSchema.parse(request.params);
+      const payload = nodeUpdateSchema.parse(request.body);
+
+      const existingNode = await prisma.vpnNode.findUnique({ where: { id: nodeId } });
+      if (!existingNode) {
+        reply.code(404);
+        return { error: "Node not found." };
+      }
+
+      const updatedNode = await prisma.$transaction(async (tx) => {
+        const data: Prisma.VpnNodeUpdateInput = {};
+        if (payload.availableSlots !== undefined) data.availableSlots = payload.availableSlots;
+        if (payload.city !== undefined) data.city = payload.city;
+        if (payload.countryCode !== undefined) data.countryCode = payload.countryCode;
+        if (payload.countryName !== undefined) data.countryName = payload.countryName;
+        if (payload.hostname !== undefined) data.hostname = payload.hostname;
+        if (payload.listenPort !== undefined) data.listenPort = payload.listenPort;
+        if (payload.publicIp !== undefined) data.publicIp = payload.publicIp;
+
+        const updated = await tx.vpnNode.update({
+          where: { id: existingNode.id },
+          data,
+        });
+
+        await logActivityEvent(tx, {
+          message: `${session.account.email} updated node ${updated.hostname}`,
+          nodeLabel: `${updated.countryCode.toLowerCase()}-${updated.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+          severity: "info",
+          sourceIp: request.ip,
+          type: "admin",
+        });
+
+        return updated;
+      });
+
+      return { node: updatedNode };
+    } catch (error) {
+      if (error instanceof AuthError) {
+        reply.code(error.statusCode);
+        return { error: error.message };
+      }
+
+      reply.code(400);
+      return { error: error instanceof Error ? error.message : "Node update failed." };
+    }
   });
 
   app.get("/enrollment-tokens", async (request, reply) => {

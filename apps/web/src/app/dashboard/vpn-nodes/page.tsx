@@ -31,19 +31,6 @@ type Node = {
   lastSeenAt: string;
 };
 
-type Pool = {
-  id: string;
-  name: string;
-  cidr: string;
-  gateway: string;
-  countryCode: string;
-  region: string;
-  status: string;
-  assignedIps: number;
-  totalIps: number;
-  createdAt: string;
-};
-
 type SettingsResponse = {
   settings: {
     nodeStaleAfterSeconds: number;
@@ -51,9 +38,8 @@ type SettingsResponse = {
 };
 
 export default async function VpnNodesPage() {
-  const [nodes, pools, settings] = await Promise.all([
+  const [nodes, settings] = await Promise.all([
     apiFetchJson<{ nodes: Node[] }>("/vpn/nodes", { nodes: [] }),
-    apiFetchJson<{ pools: Pool[] }>("/ip-pools", { pools: [] }),
     apiFetchJson<SettingsResponse>("/settings", {
       settings: { nodeStaleAfterSeconds: Number(process.env.NODE_STALE_AFTER_SECONDS ?? 90) },
     }),
@@ -63,7 +49,6 @@ export default async function VpnNodesPage() {
     <div className="app-content">
       <InfrastructureView
         nodes={nodes.nodes}
-        pools={pools.pools}
         staleAfterSeconds={settings.settings.nodeStaleAfterSeconds}
       />
     </div>
