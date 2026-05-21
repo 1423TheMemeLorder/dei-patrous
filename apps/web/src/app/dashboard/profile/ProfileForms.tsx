@@ -21,7 +21,10 @@ const SpinIcon = () => (
 );
 
 /* ── Identity tab ─────────────────────────────────────────── */
-function IdentityForm({ initialEmail, initialName }: { initialEmail: string; initialName: string }) {
+function IdentityForm({
+  initialEmail,
+  initialName,
+}: { initialEmail: string; initialName: string }) {
   const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
   const [name, setName] = useState(initialName);
@@ -93,7 +96,13 @@ function IdentityForm({ initialEmail, initialName }: { initialEmail: string; ini
       </div>
       <div className="pf2-form-footer">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? <><SpinIcon /> Saving…</> : "Save changes"}
+          {busy ? (
+            <>
+              <SpinIcon /> Saving…
+            </>
+          ) : (
+            "Save changes"
+          )}
         </button>
       </div>
     </form>
@@ -133,7 +142,12 @@ function SessionsForm() {
             Keep this browser signed in and revoke every other session for your admin account.
           </div>
         </div>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={revokeOtherSessions}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={busy}
+          onClick={revokeOtherSessions}
+        >
           {busy ? "Signing out..." : "Sign out other sessions"}
         </button>
       </div>
@@ -222,10 +236,7 @@ function SecurityForm() {
           <div className="pf2-strength">
             <div className="pf2-strength-bars">
               {[1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className={`pf2-strength-bar ${strength >= n ? strengthClass : ""}`}
-                />
+                <div key={n} className={`pf2-strength-bar ${strength >= n ? strengthClass : ""}`} />
               ))}
             </div>
             <span className={`pf2-strength-label ${strengthClass}`}>{strengthLabel}</span>
@@ -251,7 +262,13 @@ function SecurityForm() {
       </div>
       <div className="pf2-form-footer">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? <><SpinIcon /> Updating…</> : "Update password"}
+          {busy ? (
+            <>
+              <SpinIcon /> Updating…
+            </>
+          ) : (
+            "Update password"
+          )}
         </button>
       </div>
     </form>
@@ -259,7 +276,10 @@ function SecurityForm() {
 }
 
 /* ── Exported tabbed shell ────────────────────────────────── */
-export function ProfileTabs({ initialEmail, initialName }: { initialEmail: string; initialName: string }) {
+export function ProfileTabs({
+  initialEmail,
+  initialName,
+}: { initialEmail: string; initialName: string }) {
   const [tab, setTab] = useState<Tab>("identity");
 
   return (

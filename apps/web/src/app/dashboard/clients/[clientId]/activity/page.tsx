@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { apiFetchJson } from "../../../../_lib/auth";
 import { Table, TableEmpty, Td, Th, Tr } from "../../../../components/Table";
@@ -71,10 +71,7 @@ export default async function ClientActivityPage({
   const page = Math.max(1, Number(sp.page ?? 1));
   const pageSize = [15, 25, 50, 100].includes(Number(sp.size)) ? Number(sp.size) : 25;
 
-  const data = await apiFetchJson<ActivityResponse | null>(
-    `/clients/${clientId}/activity`,
-    null,
-  );
+  const data = await apiFetchJson<ActivityResponse | null>(`/clients/${clientId}/activity`, null);
 
   if (!data) notFound();
 
@@ -93,9 +90,13 @@ export default async function ClientActivityPage({
   const filtered = events.filter((e) => {
     if (typeFilter !== "all" && e.type !== typeFilter) return false;
     if (severityFilter !== "all" && e.severity !== severityFilter) return false;
-    if (searchFilter && !e.message.toLowerCase().includes(searchFilter) &&
-        !(e.nodeLabel ?? "").toLowerCase().includes(searchFilter) &&
-        !(e.sourceIp ?? "").toLowerCase().includes(searchFilter)) return false;
+    if (
+      searchFilter &&
+      !e.message.toLowerCase().includes(searchFilter) &&
+      !(e.nodeLabel ?? "").toLowerCase().includes(searchFilter) &&
+      !(e.sourceIp ?? "").toLowerCase().includes(searchFilter)
+    )
+      return false;
     return true;
   });
 
@@ -109,7 +110,11 @@ export default async function ClientActivityPage({
       <nav className="client-nav">
         <Link href="/dashboard/clients" className="client-nav-back">
           <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
+              clipRule="evenodd"
+            />
           </svg>
           All Clients
         </Link>
@@ -147,7 +152,9 @@ export default async function ClientActivityPage({
         <div className="stat-card">
           <div className="stat-label">Warnings / Errors</div>
           <div className="stat-value">{counts.warn + counts.error}</div>
-          <div className="stat-sub">{counts.error} errors · {counts.warn} warnings</div>
+          <div className="stat-sub">
+            {counts.error} errors · {counts.warn} warnings
+          </div>
         </div>
       </div>
 

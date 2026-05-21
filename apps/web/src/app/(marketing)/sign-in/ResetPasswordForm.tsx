@@ -45,30 +45,67 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
   if (success) {
     return (
-      <>
-        <h2 className="signin-box-title">Password updated</h2>
-        <div className="alert alert-success">
-          Your password has been changed. Redirecting to sign-in…
+      <div style={{ textAlign: "center" }}>
+        <h2
+          className="dp-signin-right-title dp-text-glow-gradient"
+          style={{ marginBottom: "16px" }}
+        >
+          Security Passphrase Updated
+        </h2>
+        <div
+          style={{
+            background: "rgba(52, 211, 153, 0.08)",
+            border: "1px solid rgba(52, 211, 153, 0.2)",
+            color: "var(--dp-accent-3)",
+            padding: "16px",
+            borderRadius: "8px",
+            fontSize: "14px",
+          }}
+        >
+          Your security passphrase has been changed successfully. Initializing routing session
+          redirect...
         </div>
-      </>
+      </div>
     );
   }
 
   return (
     <>
-      <h2 className="signin-box-title">Set new password</h2>
+      <div className="dp-signin-right-hdr">
+        <h2 className="dp-signin-right-title dp-text-glow-gradient">Set New Passphrase</h2>
+        <p className="dp-signin-right-sub">
+          Define a new cryptographically robust passcode to authenticate your VPN node control
+          session.
+        </p>
+      </div>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && (
+        <div className="dp-alert-error">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{error}</span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
-        <div className="form-field">
-          <label className="form-label" htmlFor="password">
-            New password
+        <div className="dp-form-field">
+          <label className="dp-form-label" htmlFor="password">
+            New Security Passphrase
           </label>
           <input
             id="password"
             type="password"
-            className="input w-full"
+            className="dp-form-input"
             placeholder="At least 8 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -77,23 +114,28 @@ export default function ResetPasswordForm({ token }: { token: string }) {
             disabled={busy}
           />
         </div>
-        <div className="form-field" style={{ marginBottom: 20 }}>
-          <label className="form-label" htmlFor="confirm">
-            Confirm password
+        <div className="dp-form-field" style={{ marginBottom: 24 }}>
+          <label className="dp-form-label" htmlFor="confirm">
+            Confirm Passphrase
           </label>
           <input
             id="confirm"
             type="password"
-            className="input w-full"
-            placeholder="Repeat password"
+            className="dp-form-input"
+            placeholder="Repeat passphrase"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             required
             disabled={busy}
           />
         </div>
-        <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={busy}>
-          {busy ? "Updating…" : "Update password"}
+        <button
+          type="submit"
+          className="dp-btn dp-btn-primary"
+          disabled={busy}
+          style={{ width: "100%", border: "none", padding: "14px" }}
+        >
+          {busy ? "Updating Gateway Keys..." : "Update Gateway Keys"}
         </button>
       </form>
     </>

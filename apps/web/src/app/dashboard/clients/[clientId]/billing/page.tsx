@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { apiFetchJson } from "../../../../_lib/auth";
 import { Table, TableEmpty, Td, Th, Tr } from "../../../../components/Table";
@@ -107,9 +107,7 @@ export default async function ClientBillingPage({
   if (searchFilter) {
     const q = searchFilter.toLowerCase();
     filtered = filtered.filter(
-      (t) =>
-        t.btcpayId.toLowerCase().includes(q) ||
-        t.id.toLowerCase().includes(q),
+      (t) => t.btcpayId.toLowerCase().includes(q) || t.id.toLowerCase().includes(q),
     );
   }
 
@@ -135,7 +133,11 @@ export default async function ClientBillingPage({
       <nav className="client-nav">
         <Link href="/dashboard/clients" className="client-nav-back">
           <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+            <path
+              fillRule="evenodd"
+              d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
+              clipRule="evenodd"
+            />
           </svg>
           All Clients
         </Link>
@@ -158,16 +160,22 @@ export default async function ClientBillingPage({
         <div className="stat-card">
           <div className="stat-label">Total invoices</div>
           <div className="stat-value">{commercial.totalTransactions}</div>
-          <div className="stat-sub">{settledCount} settled · {pendingCount} pending</div>
+          <div className="stat-sub">
+            {settledCount} settled · {pendingCount} pending
+          </div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Settled revenue</div>
-          <div className="stat-value" style={{ fontSize: 22 }}>{money(commercial.settledRevenueUsd)}</div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            {money(commercial.settledRevenueUsd)}
+          </div>
           <div className="stat-sub">Confirmed payments</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Pending revenue</div>
-          <div className="stat-value" style={{ fontSize: 22 }}>{money(pendingRevenue)}</div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            {money(pendingRevenue)}
+          </div>
           <div className="stat-sub">Awaiting confirmation</div>
         </div>
       </div>
@@ -213,7 +221,9 @@ export default async function ClientBillingPage({
               pageItems.map((invoice) => (
                 <Tr key={invoice.id}>
                   <Td>
-                    <span className="client-table-primary">#{invoice.btcpayId.slice(0, 12).toUpperCase()}</span>
+                    <span className="client-table-primary">
+                      #{invoice.btcpayId.slice(0, 12).toUpperCase()}
+                    </span>
                     <div className="client-table-sub">{invoice.confirmations} confirmations</div>
                   </Td>
                   <Td>{invoiceBadge(invoice.status)}</Td>
@@ -225,7 +235,10 @@ export default async function ClientBillingPage({
                   <Td variant="muted">{formatDateTime(invoice.createdAt)}</Td>
                   <Td variant="muted">{formatDateTime(invoice.settledAt)}</Td>
                   <Td>
-                    <Link href={`/dashboard/billing/${invoice.id}`} className="btn btn-secondary btn-xs">
+                    <Link
+                      href={`/dashboard/billing/${invoice.id}`}
+                      className="btn btn-secondary btn-xs"
+                    >
                       View PDF
                     </Link>
                   </Td>
@@ -255,4 +268,3 @@ export default async function ClientBillingPage({
     </div>
   );
 }
-

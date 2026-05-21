@@ -118,7 +118,8 @@ export default async function DashboardPage() {
   const serviceReadyNodes = nodeList.filter(
     (n) => nodeStaleness(n.lastSeenAt) === "online" && n.adminState === "active",
   ).length;
-  const fleetReadiness = nodeList.length > 0 ? Math.round((serviceReadyNodes / nodeList.length) * 100) : 0;
+  const fleetReadiness =
+    nodeList.length > 0 ? Math.round((serviceReadyNodes / nodeList.length) * 100) : 0;
   const exitRegions = new Set(nodeList.map((n) => n.countryCode)).size;
   const rxMbps = nodeList.reduce((s, n) => s + (n.rxMbps ?? 0), 0);
   const txMbps = nodeList.reduce((s, n) => s + (n.txMbps ?? 0), 0);
@@ -342,10 +343,7 @@ export default async function DashboardPage() {
           </div>
           <div className="stat-card">
             <div className="stat-label">Traffic now</div>
-            <div
-              className="stat-value"
-              style={{ fontSize: 24 }}
-            >
+            <div className="stat-value" style={{ fontSize: 24 }}>
               {(rxMbps + txMbps).toFixed(1)}
             </div>
             <div className="stat-sub">

@@ -3,7 +3,11 @@ import type { FastifyPluginAsync } from "fastify";
 import { prisma } from "../../lib/prisma.js";
 import { logActivityEvent } from "../activity/log-event.js";
 import { AuthError, requireRole } from "../auth/session.js";
-import { readPlatformSettings, settingsPatchSchema, updatePlatformSettings } from "./platform-settings.js";
+import {
+  readPlatformSettings,
+  settingsPatchSchema,
+  updatePlatformSettings,
+} from "./platform-settings.js";
 
 export const registerSettingsRoutes: FastifyPluginAsync = async (app) => {
   app.get("/", async (request, reply) => {

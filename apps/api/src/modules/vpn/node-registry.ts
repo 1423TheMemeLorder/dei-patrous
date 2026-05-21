@@ -105,30 +105,33 @@ function redactToken(token: string) {
   return `${token.slice(0, 6)}...${token.slice(-4)}`;
 }
 
-function toNodeRecord(node: {
-  adminState: string;
-  agentVersion: string;
-  availableSlots: number;
-  city: string;
-  connectedClients: number;
-  countryCode: string;
-  countryName: string;
-  cpuLoadPct: number | null;
-  enrolledAt: Date;
-  engine: string;
-  hostname: string;
-  id: string;
-  handshakeAgeSeconds: number | null;
-  lastSeenAt: Date;
-  latencyMs: number | null;
-  listenPort: number;
-  memoryUsedPct: number | null;
-  packetLossPct: number | null;
-  publicIp: string;
-  rxMbps: number | null;
-  txMbps: number | null;
-  wireguardPublicKey: string | null;
-}, staleAfterMs = env.NODE_STALE_AFTER_SECONDS * 1000): NodeRecord {
+function toNodeRecord(
+  node: {
+    adminState: string;
+    agentVersion: string;
+    availableSlots: number;
+    city: string;
+    connectedClients: number;
+    countryCode: string;
+    countryName: string;
+    cpuLoadPct: number | null;
+    enrolledAt: Date;
+    engine: string;
+    hostname: string;
+    id: string;
+    handshakeAgeSeconds: number | null;
+    lastSeenAt: Date;
+    latencyMs: number | null;
+    listenPort: number;
+    memoryUsedPct: number | null;
+    packetLossPct: number | null;
+    publicIp: string;
+    rxMbps: number | null;
+    txMbps: number | null;
+    wireguardPublicKey: string | null;
+  },
+  staleAfterMs = env.NODE_STALE_AFTER_SECONDS * 1000,
+): NodeRecord {
   return {
     agentVersion: node.agentVersion,
     adminState: node.adminState,
@@ -343,7 +346,9 @@ export async function heartbeatNode(input: HeartbeatInput) {
       availableSlots: input.availableSlots,
       connectedClients: input.connectedClients,
       ...(input.cpuLoadPct !== undefined ? { cpuLoadPct: input.cpuLoadPct } : {}),
-      ...(input.handshakeAgeSeconds !== undefined ? { handshakeAgeSeconds: input.handshakeAgeSeconds } : {}),
+      ...(input.handshakeAgeSeconds !== undefined
+        ? { handshakeAgeSeconds: input.handshakeAgeSeconds }
+        : {}),
       lastSeenAt: new Date(),
       ...(input.latencyMs !== undefined ? { latencyMs: input.latencyMs } : {}),
       ...(input.memoryUsedPct !== undefined ? { memoryUsedPct: input.memoryUsedPct } : {}),

@@ -25,7 +25,9 @@ export function ConfirmModal({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (open) cancelRef.current?.focus();
@@ -77,17 +79,14 @@ export function ConfirmModal({
         <div className="cm-body">
           {icon}
           <div className="cm-content">
-            <div className="cm-title" id="cm-title">{title}</div>
+            <div className="cm-title" id="cm-title">
+              {title}
+            </div>
             <div className="cm-message">{message}</div>
           </div>
         </div>
         <div className="modal-ftr">
-          <button
-            ref={cancelRef}
-            type="button"
-            className="btn btn-ghost"
-            onClick={onCancel}
-          >
+          <button ref={cancelRef} type="button" className="btn btn-ghost" onClick={onCancel}>
             {cancelLabel}
           </button>
           <button
@@ -118,7 +117,9 @@ export function AlertModal({
   const closeRef = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (open) closeRef.current?.focus();
@@ -155,17 +156,14 @@ export function AlertModal({
             </svg>
           </div>
           <div className="cm-content">
-            <div className="cm-title" id="am-title">{title ?? "Something went wrong"}</div>
+            <div className="cm-title" id="am-title">
+              {title ?? "Something went wrong"}
+            </div>
             <div className="cm-message">{message}</div>
           </div>
         </div>
         <div className="modal-ftr">
-          <button
-            ref={closeRef}
-            type="button"
-            className="btn btn-primary"
-            onClick={onClose}
-          >
+          <button ref={closeRef} type="button" className="btn btn-primary" onClick={onClose}>
             OK
           </button>
         </div>

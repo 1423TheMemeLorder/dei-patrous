@@ -44,9 +44,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const fileName = `dei-patrous-node-${payload.label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")}.sh`;
+  const fileName = `dei-patrous-node-${payload.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.sh`;
 
   return new Response(body, {
     headers: {

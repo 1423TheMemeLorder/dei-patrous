@@ -1,9 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
-import { logActivityEvent } from "../activity/log-event.js";
-import { AuthError, requireRole } from "../auth/session.js";
 import { prisma } from "../../lib/prisma.js";
+import { logActivityEvent } from "../activity/log-event.js";
+import { type AuthError, requireRole } from "../auth/session.js";
 
 const poolParamsSchema = z.object({
   poolId: z.string().min(1),

@@ -13,8 +13,7 @@ type NodeRecord = {
 
 function parseLatency(output: string) {
   const match =
-    output.match(/time[=<]\s*(\d+(?:\.\d+)?)\s*ms/i) ??
-    output.match(/Average = (\d+)ms/i);
+    output.match(/time[=<]\s*(\d+(?:\.\d+)?)\s*ms/i) ?? output.match(/Average = (\d+)ms/i);
   return match?.[1] ? Number(match[1]) : null;
 }
 
@@ -45,7 +44,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ no
 
   const isWindows = process.platform === "win32";
   const command = "ping";
-  const args = isWindows ? ["-n", "1", "-w", "1500", node.publicIp] : ["-c", "1", "-W", "2", node.publicIp];
+  const args = isWindows
+    ? ["-n", "1", "-w", "1500", node.publicIp]
+    : ["-c", "1", "-W", "2", node.publicIp];
 
   try {
     const { stdout } = await execFileAsync(command, args, { timeout: 3000 });

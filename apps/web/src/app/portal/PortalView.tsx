@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { BrandMark, BRAND_NAME } from "../components/Brand";
+import { BRAND_NAME, BrandMark } from "../components/Brand";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { Table, Td, Th, TableEmpty, Tr } from "../components/Table";
+import { Table, TableEmpty, Td, Th, Tr } from "../components/Table";
 
 type ClientProfile = {
   client: {
@@ -431,9 +431,7 @@ export default function PortalView({
                   <Td>
                     {d.status === "active" && <span className="badge badge-green">Active</span>}
                     {d.status === "revoked" && <span className="badge badge-red">Revoked</span>}
-                    {d.status === "disabled" && (
-                      <span className="badge badge-gray">Disabled</span>
-                    )}
+                    {d.status === "disabled" && <span className="badge badge-gray">Disabled</span>}
                   </Td>
                   <Td variant="mono">{d.ipv4Address}</Td>
                   <Td variant="muted">

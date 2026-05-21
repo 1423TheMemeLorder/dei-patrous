@@ -111,11 +111,16 @@ function mutationIcon(action: string, variant: "ghost" | "danger" | "success") {
   );
 }
 
-export function TableActions({ children, label = "Operations" }: { children: React.ReactNode; label?: string }) {
+export function TableActions({
+  children,
+  label = "Operations",
+}: { children: React.ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmConfig | null>(null);
-  const [pendingDialog, setPendingDialog] = useState<((close: () => void) => React.ReactNode) | null>(null);
+  const [pendingDialog, setPendingDialog] = useState<
+    ((close: () => void) => React.ReactNode) | null
+  >(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   function requestConfirm(config: ConfirmConfig) {

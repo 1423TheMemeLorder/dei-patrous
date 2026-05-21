@@ -1,10 +1,16 @@
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
-import { logActivityEvent } from "../activity/log-event.js";
-import { AuthError, requireRole } from "../auth/session.js";
-import { expireInvoice, invalidateInvoice, provisionClientAccessFromInvoice, reconcileExpiredClientAccess, serializeInvoice } from "./lifecycle.js";
 import { prisma } from "../../lib/prisma.js";
+import { logActivityEvent } from "../activity/log-event.js";
+import { type AuthError, requireRole } from "../auth/session.js";
+import {
+  expireInvoice,
+  invalidateInvoice,
+  provisionClientAccessFromInvoice,
+  reconcileExpiredClientAccess,
+  serializeInvoice,
+} from "./lifecycle.js";
 
 const invoiceParamsSchema = z.object({
   invoiceId: z.string().min(1),
@@ -117,7 +123,9 @@ export const registerBillingRoutes: FastifyPluginAsync = async (app) => {
         return provisionClientAccessFromInvoice(
           tx,
           invoice,
-          payload.confirmations === undefined ? undefined : { confirmations: payload.confirmations },
+          payload.confirmations === undefined
+            ? undefined
+            : { confirmations: payload.confirmations },
         );
       }
 
@@ -159,7 +167,9 @@ export const registerBillingRoutes: FastifyPluginAsync = async (app) => {
         provisionClientAccessFromInvoice(
           tx,
           invoice,
-          payload.confirmations === undefined ? undefined : { confirmations: payload.confirmations },
+          payload.confirmations === undefined
+            ? undefined
+            : { confirmations: payload.confirmations },
         ),
       );
     } else if (status.includes("expire")) {

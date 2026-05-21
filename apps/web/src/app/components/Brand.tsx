@@ -20,22 +20,94 @@ export function BrandMark({
       role="img"
       aria-label={label}
     >
-      {/* Central hub node */}
-      <circle cx="12" cy="12" r="2.8" fill="currentColor" />
-      {/* Spokes */}
-      <line x1="12" y1="9.2" x2="12" y2="4.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-      <line x1="14.4" y1="10.6" x2="18.6" y2="8.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-      <line x1="14.4" y1="13.4" x2="18.6" y2="15.9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.5" />
-      <line x1="12" y1="14.8" x2="12" y2="19.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-      <line x1="9.6" y1="13.4" x2="5.4" y2="15.9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.5" />
-      <line x1="9.6" y1="10.6" x2="5.4" y2="8.1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-      {/* Outer nodes — varying opacity for depth */}
-      <circle cx="12" cy="3" r="1.9" fill="currentColor" opacity="0.9" />
-      <circle cx="20" cy="7.5" r="1.9" fill="currentColor" opacity="0.7" />
-      <circle cx="20" cy="16.5" r="1.9" fill="currentColor" opacity="0.45" />
-      <circle cx="12" cy="21" r="1.9" fill="currentColor" opacity="0.7" />
-      <circle cx="4" cy="16.5" r="1.9" fill="currentColor" opacity="0.45" />
-      <circle cx="4" cy="7.5" r="1.9" fill="currentColor" opacity="0.9" />
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+      <path
+        d="M12 4.8a7.2 7.2 0 0 1 0 14.4"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        fill="none"
+        opacity="0.25"
+      />
+      <path
+        d="M6.8 7.7a9.2 9.2 0 0 1 10.3 0"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        fill="none"
+        opacity="0.18"
+      />
+      <path
+        d="M17.6 16.7a6.9 6.9 0 0 1-11.6-2"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        fill="none"
+        opacity="0.18"
+      />
+      <line
+        x1="12"
+        y1="5"
+        x2="12"
+        y2="2.7"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      <line
+        x1="18.3"
+        y1="9.5"
+        x2="21.3"
+        y2="7.4"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      <line
+        x1="18.3"
+        y1="14.5"
+        x2="21.3"
+        y2="17.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.65"
+      />
+      <line
+        x1="12"
+        y1="19"
+        x2="12"
+        y2="21.6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      <line
+        x1="5.7"
+        y1="14.5"
+        x2="2.7"
+        y2="17.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.65"
+      />
+      <line
+        x1="5.7"
+        y1="9.5"
+        x2="2.7"
+        y2="7.4"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      <circle cx="12" cy="3.2" r="1.5" fill="currentColor" opacity="0.9" />
+      <circle cx="20.4" cy="8" r="1.5" fill="currentColor" opacity="0.75" />
+      <circle cx="19.2" cy="17.2" r="1.5" fill="currentColor" opacity="0.6" />
+      <circle cx="12" cy="20.8" r="1.5" fill="currentColor" opacity="0.75" />
+      <circle cx="4.8" cy="17.2" r="1.5" fill="currentColor" opacity="0.6" />
+      <circle cx="3.6" cy="8" r="1.5" fill="currentColor" opacity="0.9" />
     </svg>
   );
 }

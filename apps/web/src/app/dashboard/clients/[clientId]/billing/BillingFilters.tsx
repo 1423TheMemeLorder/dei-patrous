@@ -58,8 +58,19 @@ export function BillingFilters({
       {/* ── Filter bar ── */}
       <div className="act-filter-bar">
         <div className="act-search-wrap">
-          <svg className="act-search-icon" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
+          <svg
+            className="act-search-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fillRule="evenodd"
+              d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+              clipRule="evenodd"
+            />
           </svg>
           <input
             type="search"
@@ -72,7 +83,9 @@ export function BillingFilters({
         </div>
 
         <div className="act-filter-selects">
-          <label className="act-filter-label" htmlFor="filter-status">Status</label>
+          <label className="act-filter-label" htmlFor="filter-status">
+            Status
+          </label>
           <select
             id="filter-status"
             className="select act-filter-select"
@@ -86,7 +99,9 @@ export function BillingFilters({
             <option value="invalid">Invalid</option>
           </select>
 
-          <label className="act-filter-label" htmlFor="filter-plan">Plan</label>
+          <label className="act-filter-label" htmlFor="filter-plan">
+            Plan
+          </label>
           <select
             id="filter-plan"
             className="select act-filter-select"
@@ -105,8 +120,18 @@ export function BillingFilters({
               className="btn btn-ghost btn-sm act-clear-btn"
               onClick={() => push({ status: null, plan: null, q: null })}
             >
-              <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
               </svg>
               Clear filters
             </button>
@@ -121,7 +146,11 @@ export function BillingFilters({
             "No results"
           ) : (
             <>
-              Showing <strong>{from}–{to}</strong> of <strong>{filtered}</strong>
+              Showing{" "}
+              <strong>
+                {from}–{to}
+              </strong>{" "}
+              of <strong>{filtered}</strong>
               {filtered !== total && <> (filtered from {total})</>}
             </>
           )}
@@ -135,7 +164,9 @@ export function BillingFilters({
             onChange={(e) => push({ size: e.target.value, page: null })}
           >
             {PAGE_SIZES.map((s) => (
-              <option key={s} value={s}>{s}</option>
+              <option key={s} value={s}>
+                {s}
+              </option>
             ))}
           </select>
 
@@ -148,11 +179,23 @@ export function BillingFilters({
                 onClick={() => push({ page: String(page - 1) })}
                 aria-label="Previous page"
               >
-                <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
                 </svg>
               </button>
-              <span className="pag-info pag-page">{page} / {totalPages || 1}</span>
+              <span className="pag-info pag-page">
+                {page} / {totalPages || 1}
+              </span>
               <button
                 type="button"
                 className="pag-btn"
@@ -160,8 +203,18 @@ export function BillingFilters({
                 onClick={() => push({ page: String(page + 1) })}
                 aria-label="Next page"
               >
-                <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                    clipRule="evenodd"
+                  />
                 </svg>
               </button>
             </div>

@@ -26,8 +26,7 @@ export function Th({
   width?: number | string;
   style?: CSSProperties;
 }) {
-  const merged: CSSProperties | undefined =
-    width !== undefined ? { width, ...style } : style;
+  const merged: CSSProperties | undefined = width !== undefined ? { width, ...style } : style;
   return (
     <th className="tbl-th" style={merged}>
       {children}

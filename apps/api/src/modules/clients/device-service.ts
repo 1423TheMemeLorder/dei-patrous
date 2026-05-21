@@ -1,12 +1,21 @@
 import type { Client, Prisma, PrismaClient } from "@prisma/client";
 
 import { generateWireGuardKeyPair } from "../auth/security.js";
-import { getClientDeviceLimit, getDefaultDnsServer, getNodeStaleAfterSeconds } from "../settings/platform-settings.js";
+import {
+  getClientDeviceLimit,
+  getDefaultDnsServer,
+  getNodeStaleAfterSeconds,
+} from "../settings/platform-settings.js";
 
 type DbClient = Prisma.TransactionClient | PrismaClient;
 
 function sanitizeFileSegment(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "device";
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "device"
+  );
 }
 
 function addCandidateHosts(cidr: string, usedIps: Set<string>, gateway: string) {
@@ -47,7 +56,9 @@ export async function getPlanDeviceLimit(_plan: string) {
   return getClientDeviceLimit();
 }
 
-export function ensureClientHasVpnAccess(client: Pick<Client, "accessEndsAt" | "email" | "plan" | "status">) {
+export function ensureClientHasVpnAccess(
+  client: Pick<Client, "accessEndsAt" | "email" | "plan" | "status">,
+) {
   if (!statusAllowsVpn(client)) {
     throw new Error(`VPN access is not active for ${client.email}.`);
   }
@@ -218,7 +229,11 @@ export async function listClientDevices(db: DbClient, clientId: string) {
   }));
 }
 
-export async function syncClientDeviceEntitlements(db: DbClient, clientId: string, enabled: boolean) {
+export async function syncClientDeviceEntitlements(
+  db: DbClient,
+  clientId: string,
+  enabled: boolean,
+) {
   if (enabled) {
     await db.clientDevice.updateMany({
       where: {
@@ -243,7 +258,10 @@ export async function issueClientDevice(
   db: DbClient,
   input: {
     accountId: string;
-    client: Pick<Client, "accessEndsAt" | "devices" | "email" | "id" | "name" | "plan" | "region" | "status">;
+    client: Pick<
+      Client,
+      "accessEndsAt" | "devices" | "email" | "id" | "name" | "plan" | "region" | "status"
+    >;
     deviceName: string;
     platform: string;
   },

@@ -127,7 +127,9 @@ export async function requireRole(request: FastifyRequest, role: SessionRole) {
   return session;
 }
 
-export function serializeSession(session: NonNullable<Awaited<ReturnType<typeof getSessionByToken>>>) {
+export function serializeSession(
+  session: NonNullable<Awaited<ReturnType<typeof getSessionByToken>>>,
+) {
   return {
     account: {
       email: session.account.email,

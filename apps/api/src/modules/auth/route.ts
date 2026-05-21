@@ -4,8 +4,13 @@ import { z } from "zod";
 import { prisma } from "../../lib/prisma.js";
 import { logActivityEvent } from "../activity/log-event.js";
 import { reconcileExpiredClientAccess } from "../billing/lifecycle.js";
-import { createSession, destroySession, getSessionFromRequest, serializeSession } from "./session.js";
 import { hashOpaqueToken, hashPassword, verifyPassword } from "./security.js";
+import {
+  createSession,
+  destroySession,
+  getSessionFromRequest,
+  serializeSession,
+} from "./session.js";
 
 const signInSchema = z.object({
   email: z.string().email(),
@@ -24,9 +29,13 @@ const updateAccountSchema = z
     name: z.string().trim().min(2).max(80).optional(),
     newPassword: z.string().min(8).optional(),
   })
-  .refine((value) => value.email !== undefined || value.name !== undefined || value.newPassword !== undefined, {
-    message: "Nothing to update.",
-  })
+  .refine(
+    (value) =>
+      value.email !== undefined || value.name !== undefined || value.newPassword !== undefined,
+    {
+      message: "Nothing to update.",
+    },
+  )
   .refine((value) => !value.newPassword || Boolean(value.currentPassword), {
     message: "Current password is required.",
     path: ["currentPassword"],
@@ -103,7 +112,11 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
       },
     });
 
-    if (!resetRequest || resetRequest.consumedAt || resetRequest.expiresAt.getTime() <= Date.now()) {
+    if (
+      !resetRequest ||
+      resetRequest.consumedAt ||
+      resetRequest.expiresAt.getTime() <= Date.now()
+    ) {
       reply.code(400);
       return { error: "This password reset link is invalid or expired." };
     }
@@ -154,7 +167,10 @@ export const registerAuthRoutes: FastifyPluginAsync = async (app) => {
       return { error: "Account not found." };
     }
 
-    if (payload.newPassword && !verifyPassword(payload.currentPassword ?? "", account.passwordHash)) {
+    if (
+      payload.newPassword &&
+      !verifyPassword(payload.currentPassword ?? "", account.passwordHash)
+    ) {
       reply.code(400);
       return { error: "Current password is incorrect." };
     }

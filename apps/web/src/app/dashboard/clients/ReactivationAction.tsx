@@ -97,7 +97,8 @@ function ReactivationDialog({
         return;
       }
 
-      const reactivationPeriodDays = selection === "forever" ? null : selection === "custom" ? undefined : Number(selection);
+      const reactivationPeriodDays =
+        selection === "forever" ? null : selection === "custom" ? undefined : Number(selection);
       const reactivationEndsAt = selection === "custom" ? dateInputToIso(customDate) : undefined;
       const response = await fetch(url, {
         method: "POST",
@@ -135,11 +136,28 @@ function ReactivationDialog({
     >
       <div className="modal" style={{ width: 460 }}>
         <div className="modal-hdr">
-          <div className="modal-title" id="reactivation-modal-title">Reactivate client</div>
+          <div className="modal-title" id="reactivation-modal-title">
+            Reactivate client
+          </div>
           {!busy && (
-            <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
               </svg>
             </button>
           )}
@@ -147,29 +165,42 @@ function ReactivationDialog({
 
         <div className="modal-body">
           <p style={{ color: "var(--text-2)", fontSize: 13, lineHeight: 1.6, margin: "0 0 16px" }}>
-            Choose how long <strong style={{ color: "var(--text-1)" }}>{clientName}</strong> should stay active after reactivation.
+            Choose how long <strong style={{ color: "var(--text-1)" }}>{clientName}</strong> should
+            stay active after reactivation.
           </p>
-          {errorMsg && <div className="alert alert-danger" style={{ marginBottom: 16 }}>{errorMsg}</div>}
+          {errorMsg && (
+            <div className="alert alert-danger" style={{ marginBottom: 16 }}>
+              {errorMsg}
+            </div>
+          )}
 
           <div className="form-field" style={{ marginBottom: 12 }}>
-            <label htmlFor={`reactivation-period-${clientId}`} className="form-label">Access window</label>
+            <label htmlFor={`reactivation-period-${clientId}`} className="form-label">
+              Access window
+            </label>
             <select
               id={`reactivation-period-${clientId}`}
               className="select"
               style={{ width: "100%" }}
               value={selection}
-              onChange={(event) => setSelection(event.target.value as (typeof REACTIVATION_OPTIONS)[number]["value"])}
+              onChange={(event) =>
+                setSelection(event.target.value as (typeof REACTIVATION_OPTIONS)[number]["value"])
+              }
               disabled={busy}
             >
               {REACTIVATION_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
               ))}
             </select>
           </div>
 
           {selection === "custom" && (
             <div className="form-field" style={{ marginBottom: 12 }}>
-              <label htmlFor={`reactivation-date-${clientId}`} className="form-label">Access until</label>
+              <label htmlFor={`reactivation-date-${clientId}`} className="form-label">
+                Access until
+              </label>
               <input
                 id={`reactivation-date-${clientId}`}
                 type="date"

@@ -1,4 +1,10 @@
-import { createHash, generateKeyPairSync, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  generateKeyPairSync,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
 
 const PASSWORD_KEY_LENGTH = 64;
 

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Table, TableEmpty, Td, Th, Tr } from "../../components/Table";
 import { Pagination } from "../components/Pagination";
-import { Table, Td, Th, TableEmpty, Tr } from "../../components/Table";
 
 type Event = {
   id: string;

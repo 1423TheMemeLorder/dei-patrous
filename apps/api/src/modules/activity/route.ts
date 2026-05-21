@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 
 import { prisma } from "../../lib/prisma.js";
-import { AuthError, requireRole } from "../auth/session.js";
+import { type AuthError, requireRole } from "../auth/session.js";
 
 export const registerActivityRoutes: FastifyPluginAsync = async (app) => {
   app.get("/", async (request, reply) => {
