@@ -45,43 +45,43 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
   if (success) {
     return (
-      <div style={{ textAlign: "center" }}>
+      <div style={{ width: "100%", maxWidth: "340px", textAlign: "center" }}>
         <h2
           className="dp-signin-right-title dp-text-glow-gradient"
           style={{ marginBottom: "16px" }}
         >
-          Security Passphrase Updated
+          Password updated
         </h2>
         <div
           style={{
             background: "rgba(52, 211, 153, 0.08)",
             border: "1px solid rgba(52, 211, 153, 0.2)",
-            color: "var(--dp-accent-3)",
+            color: "var(--dp-accent-emerald)",
             padding: "16px",
             borderRadius: "8px",
             fontSize: "14px",
+            lineHeight: "1.5",
           }}
         >
-          Your security passphrase has been changed successfully. Initializing routing session
-          redirect...
+          Your password has been reset successfully. Redirecting to sign in...
         </div>
       </div>
     );
   }
 
   return (
-    <>
+    <div className="dp-signin-form-box">
       <div className="dp-signin-right-hdr">
-        <h2 className="dp-signin-right-title dp-text-glow-gradient">Set New Passphrase</h2>
+        <h2 className="dp-signin-right-title dp-text-glow-gradient">New password</h2>
         <p className="dp-signin-right-sub">
-          Define a new cryptographically robust passcode to authenticate your VPN node control
-          session.
+          Choose a password with at least 8 characters to regain access.
         </p>
       </div>
 
       {error && (
         <div className="dp-alert-error">
           <svg
+            aria-hidden="true"
             width="16"
             height="16"
             viewBox="0 0 24 24"
@@ -97,47 +97,95 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="dp-signin-form-element">
         <div className="dp-form-field">
           <label className="dp-form-label" htmlFor="password">
-            New Security Passphrase
+            New password
           </label>
-          <input
-            id="password"
-            type="password"
-            className="dp-form-input"
-            placeholder="At least 8 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            disabled={busy}
-          />
+          <div className="dp-input-wrapper">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="dp-input-icon"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <input
+              id="password"
+              type="password"
+              className="dp-form-input dp-has-icon"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              disabled={busy}
+            />
+          </div>
         </div>
-        <div className="dp-form-field" style={{ marginBottom: 24 }}>
+        <div className="dp-form-field">
           <label className="dp-form-label" htmlFor="confirm">
-            Confirm Passphrase
+            Confirm password
           </label>
-          <input
-            id="confirm"
-            type="password"
-            className="dp-form-input"
-            placeholder="Repeat passphrase"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            required
-            disabled={busy}
-          />
+          <div className="dp-input-wrapper">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="dp-input-icon"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <input
+              id="confirm"
+              type="password"
+              className="dp-form-input dp-has-icon"
+              placeholder="Repeat password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              required
+              disabled={busy}
+            />
+          </div>
         </div>
         <button
           type="submit"
           className="dp-btn dp-btn-primary"
           disabled={busy}
-          style={{ width: "100%", border: "none", padding: "14px" }}
+          style={{ width: "100%", marginTop: "8px" }}
         >
-          {busy ? "Updating Gateway Keys..." : "Update Gateway Keys"}
+          {busy ? (
+            <span className="dp-btn-spinner-wrapper">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                className="dp-spinner"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+              Resetting...
+            </span>
+          ) : (
+            "Save new password"
+          )}
         </button>
       </form>
-    </>
+    </div>
   );
 }

@@ -10,6 +10,17 @@ import {
 } from "./platform-settings.js";
 
 export const registerSettingsRoutes: FastifyPluginAsync = async (app) => {
+  app.get("/public", async () => {
+    const settings = await readPlatformSettings();
+    return {
+      settings: {
+        loginPageAsLandingPage: settings.loginPageAsLandingPage,
+        providerName: settings.providerName,
+        publicLandingPageEnabled: settings.publicLandingPageEnabled,
+      },
+    };
+  });
+
   app.get("/", async (request, reply) => {
     try {
       await requireRole(request, "admin");

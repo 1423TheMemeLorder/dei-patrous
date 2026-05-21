@@ -1,29 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-export default function SignInForm({
-  role: initialRole,
-  next,
-}: {
-  role?: "admin" | "customer";
-  next?: string;
-}) {
+export default function SignInForm({ next }: { next?: string }) {
   const router = useRouter();
-  const [role, setRole] = useState<"admin" | "customer">(initialRole || "admin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  // Sync state if initialRole prop changes
-  useEffect(() => {
-    if (initialRole) {
-      setRole(initialRole);
-    }
-  }, [initialRole]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,70 +37,15 @@ export default function SignInForm({
 
   return (
     <div className="dp-signin-form-box">
-      {/* Role Toggle Tabs */}
-      <div className="dp-signin-tabs">
-        <button
-          type="button"
-          className={`dp-signin-tab ${role === "admin" ? "active" : ""}`}
-          onClick={() => {
-            setRole("admin");
-            setError("");
-          }}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            className="dp-tab-icon"
-          >
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
-          Operations Gate
-        </button>
-        <button
-          type="button"
-          className={`dp-signin-tab ${role === "customer" ? "active" : ""}`}
-          onClick={() => {
-            setRole("customer");
-            setError("");
-          }}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            className="dp-tab-icon"
-          >
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          Subscriber Portal
-        </button>
-      </div>
-
       <div className="dp-signin-right-hdr">
-        <h2 className="dp-signin-right-title dp-text-glow-gradient">
-          {role === "admin" ? "Console Authentication" : "Subscriber Portal"}
-        </h2>
-        <p className="dp-signin-right-sub">
-          {role === "admin"
-            ? "Manage exit node topography, active telemetry, automated billing, and network credentials."
-            : "Download active configuration profiles, view transaction receipts, and register client devices."}
-        </p>
+        <h2 className="dp-signin-right-title dp-text-glow-gradient">Sign in</h2>
+        <p className="dp-signin-right-sub">Enter your credentials to access your control plane</p>
       </div>
 
       {error && (
         <div className="dp-alert-error">
           <svg
+            aria-hidden="true"
             width="16"
             height="16"
             viewBox="0 0 24 24"
@@ -133,10 +64,11 @@ export default function SignInForm({
       <form onSubmit={handleSubmit} className="dp-signin-form-element">
         <div className="dp-form-field">
           <label className="dp-form-label" htmlFor="email">
-            Security Identifier
+            Email address
           </label>
           <div className="dp-input-wrapper">
             <svg
+              aria-hidden="true"
               width="16"
               height="16"
               viewBox="0 0 24 24"
@@ -152,9 +84,7 @@ export default function SignInForm({
               id="email"
               type="email"
               className="dp-form-input dp-has-icon"
-              placeholder={
-                role === "admin" ? "operator@dei-patrous.local" : "subscriber@domain.com"
-              }
+              placeholder="name@company.com"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -164,12 +94,13 @@ export default function SignInForm({
           </div>
         </div>
 
-        <div className="dp-form-field" style={{ marginBottom: 28 }}>
+        <div className="dp-form-field">
           <label className="dp-form-label" htmlFor="password">
-            Cryptographic Passphrase
+            Password
           </label>
           <div className="dp-input-wrapper">
             <svg
+              aria-hidden="true"
               width="16"
               height="16"
               viewBox="0 0 24 24"
@@ -202,6 +133,7 @@ export default function SignInForm({
             >
               {showPassword ? (
                 <svg
+                  aria-hidden="true"
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
@@ -214,6 +146,7 @@ export default function SignInForm({
                 </svg>
               ) : (
                 <svg
+                  aria-hidden="true"
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
@@ -233,7 +166,7 @@ export default function SignInForm({
           type="submit"
           className="dp-btn dp-btn-primary"
           disabled={busy}
-          style={{ width: "100%", border: "none", padding: "14px" }}
+          style={{ width: "100%", marginTop: "8px" }}
         >
           {busy ? (
             <span className="dp-btn-spinner-wrapper">
@@ -249,10 +182,10 @@ export default function SignInForm({
               >
                 <path d="M21 12a9 9 0 1 1-6.219-8.56" />
               </svg>
-              Authenticating...
+              Signing in...
             </span>
           ) : (
-            "Authenticate Gateway"
+            "Continue"
           )}
         </button>
       </form>

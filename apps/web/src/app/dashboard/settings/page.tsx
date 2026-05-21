@@ -15,8 +15,10 @@ type PlatformSettings = {
   ldapImportGroup: string;
   ldapUrl: string;
   ldapUserFilter: string;
+  loginPageAsLandingPage: boolean;
   nodeStaleAfterSeconds: number;
   providerName: string;
+  publicLandingPageEnabled: boolean;
   supportEmail: string;
 };
 
@@ -34,8 +36,10 @@ export default async function SettingsPage() {
       ldapImportGroup: process.env.LDAP_IMPORT_GROUP ?? "",
       ldapUrl: process.env.LDAP_URL ?? "",
       ldapUserFilter: process.env.LDAP_USER_FILTER ?? "(objectClass=person)",
+      loginPageAsLandingPage: process.env.LOGIN_PAGE_AS_LANDING_PAGE === "true",
       nodeStaleAfterSeconds: Number(process.env.NODE_STALE_AFTER_SECONDS ?? 90),
       providerName: process.env.PROVIDER_NAME ?? "Dei Patrous",
+      publicLandingPageEnabled: process.env.PUBLIC_LANDING_PAGE_ENABLED !== "false",
       supportEmail: process.env.SUPPORT_EMAIL ?? "support@example.com",
     },
   });

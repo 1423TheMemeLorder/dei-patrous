@@ -15,8 +15,10 @@ const settingsSchema = z.object({
   ldapImportGroup: z.string().trim().max(160),
   ldapUrl: z.string().trim().max(240),
   ldapUserFilter: z.string().trim().min(1).max(240),
+  loginPageAsLandingPage: z.boolean(),
   nodeStaleAfterSeconds: z.number().int().min(30).max(900),
   providerName: z.string().trim().min(2).max(80),
+  publicLandingPageEnabled: z.boolean(),
   supportEmail: z.string().email(),
 });
 
@@ -43,8 +45,10 @@ const defaultSettings: PlatformSettings = {
   ldapImportGroup: process.env.LDAP_IMPORT_GROUP ?? "",
   ldapUrl: process.env.LDAP_URL ?? "",
   ldapUserFilter: process.env.LDAP_USER_FILTER ?? "(objectClass=person)",
+  loginPageAsLandingPage: process.env.LOGIN_PAGE_AS_LANDING_PAGE === "true",
   nodeStaleAfterSeconds: env.NODE_STALE_AFTER_SECONDS,
   providerName: process.env.PROVIDER_NAME ?? "Dei Patrous",
+  publicLandingPageEnabled: process.env.PUBLIC_LANDING_PAGE_ENABLED !== "false",
   supportEmail: process.env.SUPPORT_EMAIL ?? "support@example.com",
 };
 

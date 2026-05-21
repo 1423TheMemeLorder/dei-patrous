@@ -16,8 +16,10 @@ type PlatformSettings = {
   ldapImportGroup: string;
   ldapUrl: string;
   ldapUserFilter: string;
+  loginPageAsLandingPage: boolean;
   nodeStaleAfterSeconds: number;
   providerName: string;
+  publicLandingPageEnabled: boolean;
   supportEmail: string;
 };
 
@@ -227,6 +229,8 @@ function AccessSection({
   const router = useRouter();
   const [deviceLimit, setDeviceLimit] = useState(String(settings.clientDeviceLimit));
   const [portalEnabled, setPortalEnabled] = useState(settings.customerPortalEnabled);
+  const [landingEnabled, setLandingEnabled] = useState(settings.publicLandingPageEnabled);
+  const [loginAsLanding, setLoginAsLanding] = useState(settings.loginPageAsLandingPage);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -242,6 +246,8 @@ function AccessSection({
         body: JSON.stringify({
           clientDeviceLimit: Number(deviceLimit),
           customerPortalEnabled: portalEnabled,
+          loginPageAsLandingPage: loginAsLanding,
+          publicLandingPageEnabled: landingEnabled,
         }),
       });
       const payload = (await response.json()) as { settings?: PlatformSettings; error?: string };
@@ -252,6 +258,8 @@ function AccessSection({
       onSettings(payload.settings);
       setDeviceLimit(String(payload.settings.clientDeviceLimit));
       setPortalEnabled(payload.settings.customerPortalEnabled);
+      setLandingEnabled(payload.settings.publicLandingPageEnabled);
+      setLoginAsLanding(payload.settings.loginPageAsLandingPage);
       setMessage({ type: "success", text: "Access policy saved." });
       router.refresh();
     } finally {
@@ -272,6 +280,44 @@ function AccessSection({
       <form className="pf2-form" onSubmit={save}>
         {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
         <div className="grid-2" style={{ gap: 14 }}>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="landing-enabled">
+              Public landing page
+            </label>
+            <p className="pf2-field-hint">
+              Shows the marketing banner at /. Disable it to send visitors to sign in.
+            </p>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+              <input
+                id="landing-enabled"
+                type="checkbox"
+                checked={landingEnabled}
+                onChange={(event) => setLandingEnabled(event.target.checked)}
+              />
+              <span className={landingEnabled ? "badge badge-green" : "badge badge-gray"}>
+                {landingEnabled ? "Enabled" : "Disabled"}
+              </span>
+            </label>
+          </div>
+          <div className="pf2-field-group">
+            <label className="pf2-field-label" htmlFor="login-as-landing">
+              Login page as homepage
+            </label>
+            <p className="pf2-field-hint">
+              Sends / directly to the sign-in page while keeping the portal login available.
+            </p>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+              <input
+                id="login-as-landing"
+                type="checkbox"
+                checked={loginAsLanding}
+                onChange={(event) => setLoginAsLanding(event.target.checked)}
+              />
+              <span className={loginAsLanding ? "badge badge-blue" : "badge badge-gray"}>
+                {loginAsLanding ? "Login first" : "Marketing first"}
+              </span>
+            </label>
+          </div>
           <div className="pf2-field-group">
             <label className="pf2-field-label" htmlFor="device-limit">
               Device limit per customer
