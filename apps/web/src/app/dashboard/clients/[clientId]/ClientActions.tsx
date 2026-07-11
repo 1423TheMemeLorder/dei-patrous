@@ -8,8 +8,6 @@ import { createPortal } from "react-dom";
 import { ConfirmModal } from "../../../components/ConfirmModal";
 import { ReactivationActionButton } from "../ReactivationAction";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 type ClientData = {
   id: string;
   name: string;
@@ -25,8 +23,6 @@ type ActionState =
   | { type: "busy"; label: string }
   | { type: "success"; message: string }
   | { type: "error"; message: string };
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const REGIONS = [
   "amsterdam",
@@ -75,8 +71,6 @@ function titleCase(value: string) {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 }
-
-// ─── Edit Modal ───────────────────────────────────────────────────────────────
 
 function EditModal({
   client,
@@ -259,8 +253,6 @@ function EditModal({
     document.body,
   );
 }
-
-// ─── Reset Password Confirmation Modal ───────────────────────────────────────
 
 function ResetPasswordModal({
   client,
@@ -448,8 +440,6 @@ function ResetPasswordModal({
   );
 }
 
-// ─── Status Action Button ─────────────────────────────────────────────────────
-
 function StatusActionButton({
   client,
   onDone,
@@ -528,8 +518,6 @@ function StatusActionButton({
     </>
   );
 }
-
-// ─── Main exported component ──────────────────────────────────────────────────
 
 export function ClientActions({ initialClient }: { initialClient: ClientData }) {
   const [client, setClient] = useState(initialClient);

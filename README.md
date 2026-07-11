@@ -1,137 +1,212 @@
 # Dei Patrous VPN Platform
 
-This repository starts the control plane for a VPN provider: customer sign-in, subscription tracking, Bitcoin payment integration, VPN inventory management, and an operations dashboard.
+Dei Patrous is a TypeScript control plane for operating a small VPN service. It includes an admin dashboard, customer portal, Fastify API, Prisma data model, Docker Compose development stack, and a lightweight node agent for enrolling WireGuard servers.
 
-## Technology choice
+The project is early-stage and suitable for local development, review, and extension. Do not run it as a public production service without replacing the sample secrets, reviewing the authentication and billing flows, and hardening the node provisioning path for your environment.
 
-- Next.js with TypeScript for the dashboard and customer portal
-- Fastify with TypeScript for the control-plane API
-- PostgreSQL for customers, subscriptions, invoices, and assigned IP inventory
-- Redis for sessions, queues, and rate limiting
-- BTCPay Server integration for Bitcoin payments
-- Biome plus strict TypeScript for consistent code standards
+## Maintainer Note
 
-This split keeps the web experience fast while leaving the API free to grow into billing, node orchestration, and provisioning workflows.
+This started as a personal project I worked on in my free time. Recent chat-control proposals in Europe pushed me to open source it earlier than planned, while it is still under active development. The project is not production-ready yet.
 
-## Workspace layout
+## Features
 
-- `apps/web`: customer and admin dashboard
-- `apps/api`: authentication, billing, client, and VPN management API
-- `apps/node-agent`: lightweight server agent that enrolls country nodes into the control plane
-- `docker-compose.yml`: local Postgres and Redis services
+- Admin dashboard for clients, invoices, IP pools, activity, settings, and VPN nodes
+- Customer portal for account and device management
+- Fastify API for authentication, billing, client records, activity, settings, and node enrollment
+- Prisma schema and migrations for PostgreSQL
+- Redis-ready local stack for sessions, queues, and rate limiting work
+- BTCPay Server configuration hooks for Bitcoin invoice integration
+- Node agent bootstrap flow for registering country or city VPN servers
+- Docker Compose setup for local Postgres, API, and web services
 
-## Docker testing
+## Repository Layout
 
-The repository can now be tested end-to-end with Docker Compose:
-
-- `postgres` and `redis` run with healthchecks and persistent volumes
-- `api` applies the Prisma schema on startup before serving traffic
-- `api` runs the Fastify control plane on port `4000`
-- `web` runs the Next.js dashboard on port `3000`
-
-Start the stack with:
-
-```bash
-docker compose up --build --remove-orphans
+```text
+apps/
+  api/          Fastify API, Prisma schema, migrations, seed data
+  node-agent/   Server-side enrollment and heartbeat agent
+  web/          Next.js admin dashboard and customer portal
+ops/
+  node-agent/   Installer script helpers
+docker-compose.yml
+package.json
 ```
 
-Then open `http://localhost:3000` for the dashboard and `http://localhost:4000/health` for the API health endpoint.
+## Requirements
 
-If you want to override local defaults, create a `.env` file with values such as `POSTGRES_PASSWORD`, `JWT_SECRET`, `API_PORT`, and `WEB_PORT`.
+- Node.js 22 or newer
+- npm 10 or newer
+- Docker and Docker Compose
+- PostgreSQL if you run the API outside Docker
 
-## Production foundation
+## Quick Start
 
-- PostgreSQL is the source of truth for node inventory and one-time enrollment tokens.
-- Prisma schema and an initial migration live under `apps/api/prisma`.
-- The node agent persists its node token and local machine secret with `0600` file permissions so restarts do not re-enroll the server.
-- The bootstrap installer downloads a bundled node-agent build, installs WireGuard, creates a dedicated system user, writes a locked-down systemd service, and starts the node automatically.
-- The dashboard exposes a one-click bootstrap download form for each new country node.
-
-## Node model
-
-Treat each country server as a node.
-
-- Install the VPN engine on the server. Start with WireGuard.
-- Install the Dei Patrous node agent on that same server.
-- Create a one-time enrollment token from the API or dashboard.
-- Start the node agent with the token and region metadata.
-- The control plane stores only the token hash, registers the node, and issues a long-lived node token for heartbeats.
-
-This keeps the operator experience simple: a server becomes a node by running the agent, and the dashboard can assign customers to that node by country.
-
-### Current enrollment endpoints
-
-- `POST /vpn/enrollment-tokens`: create a one-time enrollment token for a country node
-- `GET /vpn/enrollment-tokens`: list issued tokens without exposing raw secrets
-- `POST /vpn/agents/register`: exchange the enrollment token for a registered node and node token
-- `POST /vpn/agents/heartbeat`: keep node health and capacity fresh in the dashboard
-- `POST /vpn/installers/script`: mint a fresh enrollment token and return a downloadable bootstrap script
-- `GET /vpn/node-agent/bundle`: serve the bundled node-agent runtime used by the bootstrap script
-- `GET /vpn/nodes`: list the current node inventory
-
-### Easy install flow
-
-From the dashboard, use the bootstrap form and click the download button. That produces a one-time installer script for the selected country and city.
-
-If you need to call the API directly instead:
-
-```bash
-curl -X POST http://localhost:4000/vpn/installers/script \
-	-H "content-type: application/json" \
-	-d '{
-		"label": "Germany bootstrap node",
-		"countryCode": "DE",
-		"countryName": "Germany",
-		"city": "Frankfurt",
-		"expiresInHours": 24
-	}' \
-	-o dei-patrous-node-de-frankfurt.sh
-
-chmod +x dei-patrous-node-de-frankfurt.sh
-sudo ./dei-patrous-node-de-frankfurt.sh
-```
-
-The script installs WireGuard, downloads the bundled agent, creates folders and permissions, writes a hardened systemd service, generates the local machine secret, and starts the agent so the server appears as a node.
-
-### Recommended engine
-
-Use WireGuard as the first VPN engine under the node agent. Keep routing and firewall details hidden behind the server image or future provisioning automation. The agent should focus on registration, health, capacity, and config delivery, not low-level networking rules.
-
-## First commands
+Install dependencies:
 
 ```bash
 npm install
-npm run db:generate --workspace @dei-patrous/api
-npm run db:push --workspace @dei-patrous/api
-npm run typecheck
-npm run lint
 ```
 
-To bring up the local database services first:
+Create a local environment file:
+
+```bash
+cp .env.example .env
+```
+
+Start Postgres and Redis:
 
 ```bash
 docker compose up -d postgres redis
 ```
 
-To run the full stack in containers instead:
+Prepare the database:
+
+```bash
+npm run db:generate --workspace @dei-patrous/api
+npm run db:push --workspace @dei-patrous/api
+npm run db:seed --workspace @dei-patrous/api
+```
+
+Run the API and web app in separate terminals:
+
+```bash
+npm run dev:api
+npm run dev:web
+```
+
+Open the dashboard at `http://localhost:3000` and the API health endpoint at `http://localhost:4000/health`.
+
+## Docker
+
+The full local stack can run through Docker Compose:
 
 ```bash
 docker compose up --build --remove-orphans
 ```
 
-To run the apps independently:
+Useful scripts:
 
 ```bash
-npm run dev:web
-npm run dev:api
+npm run docker:up
+npm run docker:up:detached
+npm run docker:logs
+npm run docker:down
 ```
 
-## Suggested roadmap
+The compose file exposes services on localhost:
 
-1. Add a proper database layer with Prisma or Drizzle.
-2. Replace the in-memory node registry with persistent node and enrollment tables.
-3. Integrate BTCPay Server webhooks for invoice settlement.
-4. Add session-based or token-based authentication with MFA.
-5. Build a provisioning worker for WireGuard and region or IP assignment.
-6. Add audit logs, abuse controls, and admin approval flows.
+- Web: `http://localhost:3000`
+- API: `http://localhost:4000`
+- Postgres: `127.0.0.1:5432`
 
+## Environment Variables
+
+Copy `.env.example` before running locally. The most important settings are:
+
+| Name | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string used by Prisma |
+| `JWT_SECRET` | Secret used to sign application sessions |
+| `APP_ORIGIN` | Browser origin allowed by the API |
+| `API_BASE_URL` | Internal API URL used by the Next.js app |
+| `CONTROL_PLANE_PUBLIC_URL` | Public API URL used by node installers |
+| `NODE_STALE_AFTER_SECONDS` | Heartbeat age after which a node is treated as stale |
+| `BTCPAY_SERVER_URL` | BTCPay Server base URL |
+| `BTCPAY_API_KEY` | BTCPay Server API key |
+| `BTCPAY_WEBHOOK_SECRET` | BTCPay webhook signing secret |
+
+Replace all `replace-me` and example values before using the stack outside local development.
+
+## Seed Data
+
+`apps/api/prisma/seed.ts` creates local demo records for nodes, clients, invoices, activity events, and accounts.
+
+Development login examples:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `ops@dei-patrous.local` | `Admin!2026` |
+| Customer | `alice@acme.com` | `Client!2026` |
+
+These credentials are only for local seed data. Do not deploy them.
+
+## Node Enrollment
+
+A VPN server becomes a managed node by running the node agent with a one-time enrollment token. The control plane stores the token hash, registers the node, and returns a long-lived node token for future heartbeats.
+
+Current node endpoints:
+
+- `POST /vpn/enrollment-tokens`
+- `GET /vpn/enrollment-tokens`
+- `POST /vpn/agents/register`
+- `POST /vpn/agents/heartbeat`
+- `POST /vpn/installers/script`
+- `GET /vpn/node-agent/bundle`
+- `GET /vpn/nodes`
+
+Create an installer script directly:
+
+```bash
+curl -X POST http://localhost:4000/vpn/installers/script \
+  -H "content-type: application/json" \
+  -d '{
+    "label": "Germany bootstrap node",
+    "countryCode": "DE",
+    "countryName": "Germany",
+    "city": "Frankfurt",
+    "expiresInHours": 24
+  }' \
+  -o dei-patrous-node-de-frankfurt.sh
+
+chmod +x dei-patrous-node-de-frankfurt.sh
+sudo ./dei-patrous-node-de-frankfurt.sh
+```
+
+The installer sets up WireGuard dependencies, downloads the bundled agent, writes service files, stores the local machine secret, and starts the agent.
+
+## Development Commands
+
+```bash
+npm run build
+npm run typecheck
+npm run lint
+npm run format
+npm run dev:api
+npm run dev:web
+npm run dev:node-agent
+```
+
+Prisma commands:
+
+```bash
+npm run db:generate --workspace @dei-patrous/api
+npm run db:push --workspace @dei-patrous/api
+npm run db:migrate:dev --workspace @dei-patrous/api
+npm run db:seed --workspace @dei-patrous/api
+```
+
+## Security Notes
+
+- Treat `.env` files, node tokens, BTCPay keys, and database dumps as secrets.
+- Rotate `JWT_SECRET` and payment credentials before any shared deployment.
+- Review the bootstrap installer before running it on a server you do not control.
+- The seed data uses reserved and example IP ranges in places, but it should still be treated as development data only.
+- Report security issues privately to the maintainers instead of opening a public issue with exploit details.
+
+## Contributing
+
+Contributions are welcome. Please keep changes focused and include enough context for reviewers to reproduce the behavior.
+
+Before opening a pull request:
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+
+When changing the database schema, include the Prisma migration and note any seed data changes in the pull request.
+
+## License
+
+This project is released under the MIT License. See [LICENSE](LICENSE).

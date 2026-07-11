@@ -1,12 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 type TdVariant = "primary" | "muted" | "mono" | "num" | "actions";
 
-// ─── Table ────────────────────────────────────────────────────────────────────
-
-/** Outer wrapper — handles overflow scroll and renders the <table> element. */
 export function Table({ children }: { children: ReactNode }) {
   return (
     <div className="tbl-wrap">
@@ -14,8 +9,6 @@ export function Table({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-// ─── Header cell ──────────────────────────────────────────────────────────────
 
 export function Th({
   children,
@@ -34,13 +27,9 @@ export function Th({
   );
 }
 
-// ─── Body row ─────────────────────────────────────────────────────────────────
-
 export function Tr({ children }: { children: ReactNode }) {
   return <tr className="tbl-tr">{children}</tr>;
 }
-
-// ─── Data cell ────────────────────────────────────────────────────────────────
 
 export function Td({
   children,
@@ -66,8 +55,6 @@ export function Td({
     </td>
   );
 }
-
-// ─── Empty-state row ──────────────────────────────────────────────────────────
 
 export function TableEmpty({
   colSpan,
