@@ -35,7 +35,7 @@ function generateWireGuardPublicKey() {
 }
 
 async function main() {
-  // ── VPN Nodes ─────────────────────────────────────────────
+  // VPN nodes
   const nodes = [
     {
       id: "node_de_fra_01",
@@ -182,7 +182,7 @@ async function main() {
   }
   console.log(`Seeded ${nodes.length} VPN nodes`);
 
-  // ── Clients ───────────────────────────────────────────────
+  // Clients
   const clients = [
     {
       name: "Alice Cooper",
@@ -347,8 +347,8 @@ async function main() {
   }
   console.log(`Seeded ${clients.length} clients`);
 
-  // ── Activity Events ───────────────────────────────────────
-  // Clear old seed events to avoid duplicates on re-run
+  // Activity events
+  // Clear old seed events to avoid duplicates on re-run.
   await prisma.activityEvent.deleteMany({ where: { message: { startsWith: "[seed]" } } });
 
   const events = [
@@ -627,7 +627,7 @@ async function main() {
   await prisma.activityEvent.createMany({ data: events });
   console.log(`Seeded ${events.length} activity events`);
 
-  // ── IP Pools ──────────────────────────────────────────────
+  // IP pools
   const pools = [
     {
       name: "DE-Frankfurt-Pool-1",
@@ -745,7 +745,7 @@ async function main() {
   }
   console.log(`Seeded ${pools.length} IP pools`);
 
-  // ── Invoices ──────────────────────────────────────────────
+  // Invoices
   await prisma.invoice.deleteMany({ where: { btcpayId: { startsWith: "SEED_" } } });
 
   const invoices = [
@@ -977,7 +977,7 @@ async function main() {
   }
   console.log(`Seeded ${invoices.length} invoices`);
 
-  // ── Accounts ──────────────────────────────────────────────
+  // Accounts
   const seededClients = await prisma.client.findMany({
     orderBy: { email: "asc" },
   });

@@ -20,7 +20,6 @@ const SpinIcon = () => (
   </svg>
 );
 
-/* ── Identity tab ─────────────────────────────────────────── */
 function IdentityForm({
   initialEmail,
   initialName,
@@ -155,7 +154,6 @@ function SessionsForm() {
   );
 }
 
-/* ── Security tab ─────────────────────────────────────────── */
 function SecurityForm() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -275,7 +273,6 @@ function SecurityForm() {
   );
 }
 
-/* ── Exported tabbed shell ────────────────────────────────── */
 export function ProfileTabs({
   initialEmail,
   initialName,
